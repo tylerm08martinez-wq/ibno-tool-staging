@@ -3151,7 +3151,7 @@
         filter: brightness(.79) saturate(.94); pointer-events: none;
       }
     }
-    .ready-last-scan { display: block; margin-top: 3px; font-size: 11px; color: var(--text-muted); }
+    .inbound-scanner, .ready-last-scan { display: block; overflow-wrap: anywhere; margin-top: 3px; font-size: 11px; color: var(--text-muted); }
 </style>
   <link rel="stylesheet" href="theme.css">
   <script>(function(){try{if(localStorage.getItem('dashboard_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
@@ -6969,7 +6969,7 @@ function buildHistoryRow(r, inToday) {
   const d = r.detail;
   const inner = d
     ? [['Recipient', d.firm], ['Address', d.address], ['Work Area', d.ibWork],
-       ['Category', d.category || r.category], ['Scan Time', d.scanTime], ['Last Inbound', d.lastDate]]
+       ['Category', d.category || r.category], ['Scan Time', d.scanTime], ['Inbound scanner', d.ibScanName], ['Last Inbound', d.lastDate]]
         .map(function (p) {
           return '<div class="srec-field"><span class="k">' + esc(p[0]) + '</span>' +
                  '<span class="v">' + esc(p[1] || '—') + '</span></div>';
@@ -14970,11 +14970,22 @@ function copyRowBtn(e) {
 // ─── MANUAL RESOLVE ───────────────────────────────────────────────────────────
 let resolvedItems = [];
 
+function inboundScanHtml(item) {
+  const time = item.ibScanTime;
+  const scanner = item.ibScanName;
+  const nameLine = time || scanner
+    ? '<span class="inbound-scanner">Inbound · ' + ToolHelpers.escapeHtml(scanner || 'scanner unreported') + '</span>'
+    : '';
+  return ToolHelpers.escapeHtml(time || '—') + nameLine;
+}
+
 function buildAutoRow(item, idx) {
   const { label, code, category, firm, address, inboundDate, ibScanTime } = item;
   const evidence = IbnoScanActivity.evidence(item);
   const scan = evidence.last;
-  const scanText = scan.kind ? [scan.kind, scan.time !== ibScanTime && scan.time, scan.name || 'scanner unreported'].filter(Boolean).join(' · ') : 'No scan reported';
+  const sameInbound = scan.kind === 'Inbound' && scan.time === (ibScanTime || '') && scan.name === (item.ibScanName || '');
+  const lastText = scan.kind ? [scan.kind, scan.time, scan.name || 'scanner unreported'].filter(Boolean).join(' · ') : 'No scan reported';
+  const lastLine = sameInbound ? '' : '<span class="ready-last-scan">' + ToolHelpers.escapeHtml(lastText) + '</span>';
   const status = IbnoScanActivity.readyStatus(item, evidence);
   const isClosure = category === 'Closure Portal';
   const tr = document.createElement('tr');
@@ -15005,7 +15016,7 @@ function buildAutoRow(item, idx) {
     '<td class="cat-text">' + ToolHelpers.escapeHtml(category) + '</td>' +
     '<td class="cat-text">' + ToolHelpers.escapeHtml(inboundDate || '—') + '</td>' +
     '<td class="cat-text"><span class="ready-scan-status" data-status="' + status.kind + '">' + status.label + '</span>' +
-    ToolHelpers.escapeHtml(ibScanTime || '—') + '<span class="ready-last-scan">' + ToolHelpers.escapeHtml(scanText) + '</span></td>' +
+    inboundScanHtml(item) + lastLine + '</td>' +
     '<td>' + recipHtml + '</td>' +
     '<td>' + servicePillHtml(item) + '</td>' +
     '<td></td>';
@@ -24328,7 +24339,7 @@ function laneBarcodeEntries(cfg) {
 // again, it is one line: PostSortLane.fullReportBarcodeIsUnusable(itemByLabel(l)).
 
 function buildManualRow(item, bucket) {
-  const { label, category, ibWork, firm, reason, address, express, inboundDate, ibScanTime } = item;
+  const { label, category, ibWork, firm, reason, address, express, inboundDate } = item;
   // Issue #662: the Post Sort "early" lane's rows are built by THIS SAME
   // function now, marked by item.provenance === 'early' (set by
   // earlyReviewFields, never by the coding cascade -- a normal manual-review
@@ -24458,7 +24469,7 @@ function buildManualRow(item, bucket) {
         (isEarly ? earlyBarcodeChip(item) : barcodeChip(item)) + streetChip(item) + eopsChip(item) + '</span></td>' +
     '<td class="cat-text">' + categoryHtml + '</td>' +
     '<td class="cat-text">' + ToolHelpers.escapeHtml(inboundDate || '\u2014') + '</td>' +
-    '<td class="cat-text">' + ToolHelpers.escapeHtml(ibScanTime || '\u2014') + '</td>' +
+    '<td class="cat-text">' + inboundScanHtml(item) + '</td>' +
     '<td class="cat-text">' + ToolHelpers.escapeHtml(ibWork) + '</td>' +
     streetCell(item) +
     // earlyLane: true for an early row -- commitPostSortGoesTo fills siblings

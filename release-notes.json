@@ -1457,6 +1457,24 @@
       "mergedAt": null,
       "commit": null,
       "shippedAt": null
+    },
+    {
+      "id": "pr-1170",
+      "pr": 1170,
+      "issue": 1169,
+      "tool": "ibno-coder",
+      "title": "See who scanned a package inbound",
+      "summary": "The scan time now shows the inbound scanner underneath it. Ready to Enter keeps later van and delivery activity on a separate line.",
+      "watchFor": [
+        "When a report gives a time without a name, the row says scanner unreported."
+      ],
+      "howToSee": [
+        "Load an inbound report and open Needs Manual Review.",
+        "Look under the scan time for the name recorded on the inbound scan."
+      ],
+      "mergedAt": null,
+      "commit": null,
+      "shippedAt": null
     }
   ],
   "queueIssue": 1025
