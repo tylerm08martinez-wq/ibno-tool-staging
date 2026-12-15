@@ -1293,35 +1293,36 @@
     tr.expandable { cursor: pointer; }
     tr.expandable:hover td { background: var(--hover-row) !important; }
     .expand-indicator {
-      display: inline-block;
-      font-size: 9px;
-      color: var(--text-fainter);
-      margin-right: 6px;
-      transition: transform 0.15s;
-      vertical-align: middle;
+      display: inline-grid; place-items: center; width: 24px; height: 24px; padding: 0;
+      margin-right: 4px; vertical-align: middle; font: inherit; font-size: 10px;
+      color: var(--text-muted); background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 5px; cursor: pointer;
     }
-    tr.row-open .expand-indicator { transform: rotate(90deg); color: var(--brand-ink); }
+    tr.row-open .expand-indicator { color: var(--brand-ink); border-color: currentColor; }
+    tr.row-open .expand-indicator span { transform: rotate(90deg); }
     .detail-row td { padding: 0 !important; border-bottom: 1px solid var(--border); }
     .detail-panel {
-      background: var(--surface-2);
-      border-top: 1px solid var(--border);
-      padding: 14px 20px;
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 12px 28px;
+      position: sticky; left: 0; box-sizing: border-box; max-width: min(950px, calc(100vw - 48px));
+      background: var(--surface-2); border-inline-start: 4px solid var(--brand-ink);
+      padding: 16px 18px; white-space: normal; text-align: left;
     }
-    .detail-field .detail-label {
-      font-size: 10px;
-      font-weight: 700;
-      color: var(--text-faint);
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      margin-bottom: 3px;
-    }
-    .detail-field .detail-value {
-      font-size: 13px;
-      color: var(--text);
-      font-family: 'Consolas', 'Courier New', monospace;
+    .package-record-head, .barcode-record-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px 18px; flex-wrap: wrap; }
+    .package-record-head strong, .barcode-record-head h2 { margin: 0; color: var(--text); font-size: 17px; line-height: 1.25; font-weight: 700; }
+    .package-record-source, #barcode-record-source { font-size: 12px; color: var(--text-muted); }
+    .package-record-groups { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 12px; }
+    .package-record-group { min-width: 0; border-top: 1px solid var(--border-strong); padding-top: 7px; }
+    .package-record-group h4 { margin: 0 0 8px; color: var(--brand-ink); font-size: 12px; }
+    .package-record-group dl { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px 18px; margin: 0; }
+    .detail-field .detail-label { color: var(--text-muted); font-size: 11px; }
+    .detail-field .detail-value { margin: 2px 0 0; color: var(--text); font-size: 13px; white-space: normal; overflow-wrap: anywhere; }
+    .barcode-record-head { border-bottom: 1px solid var(--border); margin-bottom: 14px; padding-bottom: 10px; }
+    #barcode-record-tracking { display: block; margin-top: 4px; font-size: 13px; color: var(--text-muted); }
+    #barcode-dialog .barcode-card { max-height: calc(100dvh - 40px); overflow-y: auto; }
+    #barcode-dialog .barcode-actions { border-top: 1px solid var(--border); padding-top: 12px; }
+    #barcode-dialog .barcode-addr { text-align: left; color: var(--text-muted); }
+    @media (max-width: 640px) {
+      .detail-panel { padding: 12px; }
+      .package-record-groups { grid-template-columns: 1fr; gap: 12px; }
     }
 
     /* ── Repeat History panel (#166, ADR-0007) ───────────────────────────────── */
@@ -2876,6 +2877,109 @@
     }
     @media print { .ibno-workspace #desk-tools, .ibno-workspace .desk-tools-disclosure { display: none; } }
 
+    #set-aside-line .set-aside-tab { min-height: 32px; border-radius: 5px; padding-inline: 10px; }
+    #set-aside-line .set-aside-tab[aria-selected="true"] { color: var(--brand-ink); border-color: currentColor; box-shadow: inset 0 -3px currentColor; }
+    .queue-view-switch { display: inline-flex; gap: 2px; border: 1px solid var(--border-strong); background: var(--surface-2); border-radius: 6px; padding: 2px; }
+    .queue-view-switch button { color: var(--text-muted); background: transparent; font: inherit; font-weight: 650; padding: 4px 9px; border: 0; border-radius: 4px; cursor: pointer; }
+    .queue-view-switch [aria-pressed="true"] { color: var(--surface); background: var(--brand-ink); }
+    body.work-mode .manual-body tr.work-active > td .expand-indicator { color: var(--surface); background: transparent; border-color: currentColor; opacity: 1; }
+    @media (min-width: 900px) {
+      body.work-mode #work-bar {
+        display: grid; grid-template-columns: minmax(190px,1fr) auto auto auto auto;
+        gap: 5px 14px;
+      }
+      #work-bar > div:first-child { grid-area: 1 / 1; }
+      #work-bar .work-copied { grid-area: 1 / 2; }
+      #work-bar label { grid-area: 1 / 3; }
+      #work-advance { grid-area: 1 / 4; }
+      #work-bar > .btn-gray { grid-area: 1 / 5; }
+      #work-bar .work-prog { grid-area: 2 / 1; width: 100%; }
+      #work-bar .work-prog-note { grid-area: 2 / 2 / 3 / 4; }
+      #work-bar .work-hint { grid-area: 2 / 4 / 3 / 6; justify-self: end; }
+    }
+    body.work-mode .manual-body tr.work-active { scroll-margin-top: calc(var(--header-h, 56px) + var(--work-bar-h, 0px)); }
+    body.work-mode .section-header { position: static; }
+    @media (min-width: 900px) and (min-height: 720px) {
+      body.work-mode .section-header { position: sticky; top: calc(var(--header-h, 56px) + var(--work-bar-h, 0px)); }
+    }
+    .work-tracking { font: 600 11px/1.4 ui-monospace, monospace; letter-spacing: .03em; }
+    #work-advance { background: var(--brand-ink); color: var(--surface); border: 1px solid currentColor; }
+    @media screen {
+      body[data-queue-view="cards"] :is(#manual-section:not(.collapsed),#other-areas-body) > table { display: block; width: 100%; overflow: visible; }
+      body[data-queue-view="cards"] :is(#manual-section,#other-areas-body) > table > thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      body[data-queue-view="cards"] .manual-body { display: grid; gap: 12px; padding: 12px; background: var(--surface-2); }
+      body[data-queue-view="cards"] .manual-body > tr { min-width: 0; }
+      body[data-queue-view="cards"] .manual-body > tr[data-label] {
+        display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); border: 1px solid var(--border-strong);
+        border-inline-start: 4px solid var(--brand-ink); border-radius: 8px; background: var(--surface); padding: 7px;
+      }
+      body.work-mode[data-queue-view="cards"] .manual-body > tr.work-active { background: var(--brand-ink); }
+      body[data-queue-view="cards"] .manual-body > tr[data-label] > td {
+        min-width: 0!important; width: auto!important; max-width: none!important; padding: 6px 9px;
+        white-space: normal; overflow-wrap: anywhere; border: 0;
+      }
+      body[data-queue-view="cards"] .manual-body td[data-field-label]::before {
+        content: attr(data-field-label); display: block; font: 650 10px/1.4 system-ui,sans-serif;
+        letter-spacing: .055em; text-transform: uppercase; margin-bottom: 3px;
+      }
+      body[data-queue-view="cards"] .manual-body td:is([data-col="reason"],[data-col="recipient"]) { grid-column: span 2; }
+      body[data-queue-view="cards"] .manual-body td[data-col="code"] { grid-column: 1/-1; border-top: 1px solid var(--border); }
+      body[data-queue-view="cards"] .manual-body td[data-col="label"] { grid-column: span 3; }
+      body[data-queue-view="cards"] .manual-body > tr:not([data-label]) > td { display: block; }
+    }
+    @media screen and (max-width: 700px) {
+      .ibno-workspace #work-bar { gap: 5px 8px; }
+      #work-bar .work-hint { display: none; }
+      #work-bar .work-prog { order: 1; flex: 1 1 30%; }
+      #work-bar .work-prog-note { order: 2; }
+      #work-bar .work-copied { margin-right: auto; }
+      #work-bar > .btn-gray { margin-left: auto; }
+      body[data-queue-view="cards"] .manual-body { padding: 7px; }
+      body[data-queue-view="cards"] .manual-body > tr[data-label] { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      body[data-queue-view="cards"] .manual-body td[data-col="label"] { grid-column: auto; }
+    }
+
+    .ibno-workspace .desk-reference[id] {
+      border: 1px solid var(--shell-rule); border-top: 3px solid var(--brand-ink);
+      border-radius: 6px; background: var(--shell-paper);
+      box-shadow: none; color: var(--shell-ink); scroll-margin-top: 14px;
+    }
+    .ibno-workspace .desk-reference .hist-head {
+      display: grid; gap: 5px; justify-content: start; padding: 19px clamp(14px,2vw,28px);
+      background: var(--shell-ground); border-bottom: 1px solid var(--shell-rule);
+    }
+    .ibno-workspace .desk-reference[id] .hist-head h2 {
+      margin: 0; color: var(--shell-ink); font: 600 clamp(23px,2.4vw,32px)/1.1 Georgia,serif;
+    }
+    .ibno-workspace .desk-reference .hist-sub { color: var(--shell-muted); font-size: 13px; }
+    .ibno-workspace .desk-reference .hist-toolbar {
+      padding: 14px clamp(14px,2vw,28px); background: var(--shell-paper);
+      flex-wrap: wrap; gap: 10px;
+    }
+    .ibno-workspace .desk-reference .hist-search {
+      flex: 1 1 240px; min-width: 0; max-width: 580px; min-height: 38px;
+    }
+    .hs-chip .hs-pick { border: 0; padding: 3px 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+    .desk-history-scroll { overflow-x: auto; }
+    .desk-history-scroll table { min-width: 680px; }
+    .desk-history-scroll .hist-caret {
+      border: 1px solid var(--shell-rule); background: var(--shell-paper); color: var(--brand-ink);
+      width: 26px; height: 26px; border-radius: 3px; cursor: pointer;
+    }
+    #code-lookup-results:has(.lookup-hit) { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit,minmax(min(100%,245px),1fr)); }
+    #code-lookup-results .lookup-hit { margin: 0; padding: 16px; background: var(--shell-ground); border: 1px solid var(--shell-rule); }
+    #settings-panel.desk-reference .panel-body { padding: 0; }
+    .desk-setting { border-bottom: 1px solid var(--shell-rule); }
+    .desk-setting:last-child { border-bottom: 0; }
+    .desk-setting summary { cursor: pointer; padding: 15px clamp(14px,2vw,28px); font-weight: 700; color: var(--shell-ink); }
+    .desk-setting summary::marker { color: var(--brand-ink); }
+    .desk-setting summary:hover { background: var(--shell-ground); }
+    .setting-body { padding: 0 clamp(14px,2vw,28px) 18px; max-width: 900px; }
+    #settings-panel .setting-body .hint-text { font-size: 13px; line-height: 1.5; color: var(--shell-muted); max-width: 85ch; }
+    #settings-panel .sync-fields:has(.setting-field) { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,230px),1fr)); gap: 12px; }
+    #settings-panel .setting-field { display: grid; min-width: 0; gap: 5px; margin: 0; }
+    #settings-panel .setting-field input { width: 100%; min-width: 0; }
+    #settings-panel .settings-actions { flex-wrap: wrap; }
 </style>
   <link rel="stylesheet" href="theme.css">
   <script>(function(){try{if(localStorage.getItem('dashboard_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
@@ -2940,11 +3044,13 @@
   <div>
     <div class="work-context" id="work-context"></div>
     <div class="work-street" id="work-street"></div>
+    <div class="work-tracking" id="work-tracking"></div>
   </div>
   <span class="work-copied" id="work-copied">&#10003; on your clipboard</span>
   <label style="display:flex;align-items:center;gap:7px;font-size:11px;font-weight:700;color:var(--text-muted)">GOES TO
     <input type="text" id="work-area" maxlength="24" placeholder="area" autocomplete="off" aria-label="Work area for the package being worked">
   </label>
+  <button class="btn" id="work-advance" type="button" onclick="commitAndAdvanceWorkArea()">Save &amp; next</button>
   <!-- Worked (faint) and scanned (solid) share one track. The note beside it
        spells out both numbers, because a bar alone cannot be read off a
        monitor at arm's length mid-sort. -->
@@ -2964,15 +3070,15 @@
 
 <div id="day-export-status" role="status" style="display:none;margin-bottom:16px;font-size:13px;color:var(--text-muted);"></div>
 
-<div id="search-panel">
+<div id="search-panel" class="desk-reference" role="region" aria-labelledby="search-title">
   <div class="hist-head">
-    <h2>&#128269; Search Data</h2>
-    <span class="hist-sub">all loaded CSVs &middot; device-local &middot; not synced</span>
+    <h2 id="search-title">Search Data</h2>
+    <span class="hist-sub">Search the past 30 days of reports loaded on this device.</span>
   </div>
   <div class="hist-toolbar">
-    <input type="text" id="data-search" class="hist-search" placeholder="Search any tracking # or address&hellip;" oninput="renderSearch()">
+    <input type="search" aria-label="Search archive by tracking number or address" id="data-search" class="hist-search" placeholder="Search any tracking # or address&hellip;" oninput="renderSearch()">
     <span class="hist-spacer"></span>
-    <span class="hint-text" id="search-count"></span>
+    <span class="hint-text" id="search-count" role="status"></span>
     <button class="btn btn-gray" onclick="clearSearchData()">Clear search data</button>
   </div>
   <div id="search-results"></div>
@@ -2997,31 +3103,31 @@
 <!-- Read-only QA scan-code reference (#201). Looking up a code NEVER touches the
      coding session, the auto/manual/resolved buckets, or any export — it only
      reads from lib/scan-codes.js and renders into #code-lookup-results. -->
-<div id="code-lookup-panel">
+<div id="code-lookup-panel" class="desk-reference" role="region" aria-labelledby="code-lookup-title">
   <div class="hist-head">
-    <h2>&#128214; Code Lookup</h2>
-    <span class="hist-sub">read-only &middot; OP-324 + Vision routing + label codes</span>
+    <h2 id="code-lookup-title">Code Lookup</h2>
+    <span class="hist-sub">Find status, routing and label codes across three references.</span>
   </div>
   <div class="hist-toolbar">
-    <input type="text" id="code-lookup-input" class="hist-search" placeholder="Enter or scan a code&hellip;" oninput="renderCodeLookup()" autocomplete="off">
+    <input type="search" list="common-codes" aria-label="Scan code" id="code-lookup-input" class="hist-search" placeholder="Enter or scan a code&hellip;" oninput="renderCodeLookup()" autocomplete="off">
     <span class="hist-spacer"></span>
-    <span class="hint-text">Never changes the coding session.</span>
+    <span class="hint-text">Read-only reference</span>
   </div>
-  <div id="code-lookup-results"></div>
+  <div id="code-lookup-results" aria-live="polite"></div>
 </div>
 
-<div id="history-panel">
+<div id="history-panel" class="desk-reference" role="region" aria-labelledby="history-title">
   <div class="hist-head">
-    <h2>&#128257; Repeat History</h2>
-    <span class="hist-sub">device-local &middot; 30-day detection window</span>
+    <h2 id="history-title">Repeat History</h2>
+    <span class="hist-sub">Browse packages seen on multiple inbound dates, or search for any tracked package.</span>
   </div>
   <div class="hist-toolbar">
-    <input type="text" id="hist-search" class="hist-search" placeholder="Search tracking #&hellip;" oninput="renderHistory()">
+    <input type="search" aria-label="Search history by tracking number" id="hist-search" class="hist-search" placeholder="Search tracking #&hellip;" oninput="renderHistory()">
     <span class="hint-text">Window:</span>
     <span class="hist-seg" id="hist-window">
-      <button data-w="7" onclick="setHistWindow(7)">7d</button>
-      <button data-w="14" onclick="setHistWindow(14)">14d</button>
-      <button data-w="30" class="on" onclick="setHistWindow(30)">30d</button>
+      <button data-w="7" aria-pressed="false" onclick="setHistWindow(7)">7d</button>
+      <button data-w="14" aria-pressed="false" onclick="setHistWindow(14)">14d</button>
+      <button data-w="30" aria-pressed="true" class="on" onclick="setHistWindow(30)">30d</button>
     </span>
     <span class="hist-spacer"></span>
     <span id="ibno-sync-status" class="ibno-sync-status" title="Cross-device sync status"></span>
@@ -3030,17 +3136,19 @@
     <button class="btn btn-gray" onclick="clearRepeatHistory()">Clear all</button>
   </div>
   <div id="hist-hotspots" class="hist-hotspots"></div>
-  <table>
+  <div class="desk-history-scroll" tabindex="0" role="region" aria-label="Package history table"><table>
     <thead>
       <tr><th>Tracking #</th><th>Times Seen</th><th>Last Seen</th><th>Inbound Dates</th><th>Category</th><th></th></tr>
     </thead>
     <tbody id="hist-tbody"></tbody>
-  </table>
+  </table></div>
   <div class="hist-foot" id="hist-foot"></div>
 </div>
 
-<div id="settings-panel">
+<div id="settings-panel" class="desk-reference" role="region" aria-labelledby="settings-title">
+  <div class="hist-head"><h2 id="settings-title">Settings</h2><span class="hist-sub">Manage review rules, device preferences and shared data.</span></div>
   <div class="panel-body">
+    <details class="desk-setting" open><summary>Manual review rules</summary><div class="setting-body">
     <label for="flagged-areas-input">Flagged Work Areas</label>
     <div class="hint-text">One per line or comma-separated. Packages whose IB_WORK_AREA matches any of these are sent to Manual Review.</div>
     <textarea id="flagged-areas-input" spellcheck="false"></textarea>
@@ -3050,6 +3158,8 @@
       <button class="btn btn-gray" onclick="clearRepeatHistory()">Clear repeat history</button>
       <span id="settings-status">&#10003; Saved</span>
     </div>
+
+    </div></details>
 
     <!-- ── THE STATION CONFIG EDITOR (#1001, spec #996 stories 29/30) ──────
          SUPERVISOR DEVICES ONLY, and the section is hidden outright on an
@@ -3063,9 +3173,7 @@
          number, name, street and zip are facts about the building and are shown
          read-only so a typo cannot empty the zip gate and match every street in
          the country. -->
-    <div id="station-config-settings">
-    <hr class="settings-divider">
-    <label>Station packages (Station tab)</label>
+    <details class="desk-setting" id="station-config-settings"><summary>Station packages</summary><div class="setting-body">
     <div class="hint-text">Packages addressed to the station itself are pulled out of Manual Review into the Station tab. These are the station's facts, read-only: <span id="station-config-facts"></span>. Route 103 is a hint only — a neighbor on 103 stays in Manual Review, and a station package arriving on another route still counts.</div>
     <div class="hint-text"><strong>Saving here means this device stops taking later updates.</strong> Exactly like the Flagged Work Areas list: once a config is saved on this device, a new default shipped in a later build is ignored here until you press Reset station config.</div>
     <label for="station-aliases-input">Address aliases</label>
@@ -3088,9 +3196,10 @@
     </div>
     </div>
 
-    <hr class="settings-divider">
+    </details>
+    <details class="desk-setting"><summary>Device identity</summary><div class="setting-body">
     <label for="device-name-input">This device's name</label>
-    <div class="hint-text">Optional, typed once. Every work area typed on this device is recorded against this name, so a repeated wrong-belt pattern can be traced back to a person. Plain text — no staff list is stored or sent anywhere. Leave it blank and nothing is recorded; the tool works exactly as it does today. <strong>Set it once and leave it.</strong> Renaming re-attributes nothing: rows already answered keep the old name and will show it as someone else's until they are typed again.</div>
+    <div class="hint-text">Work areas entered here carry this name. Leave it blank for unattributed local work. Previously answered rows keep the name they were entered under.</div>
     <div class="sync-fields">
       <input type="text" id="device-name-input" class="sync-field" placeholder="e.g. Marisol" maxlength="40" autocomplete="off" spellcheck="false">
     </div>
@@ -3099,47 +3208,48 @@
       <span id="device-name-status">&#10003; Saved</span>
     </div>
 
+    </div></details>
+
     <!-- ── THE ADDRESS CHIP (Tyler, 2026-10-26) ─────────────────────────────
          SUPERVISOR DEVICES ONLY, gated like the station config editor above
          (fillFtrackAddressSettings). The admins work no-address rows from the
          FTrack history page on purpose; this is Tyler's shortcut to the
          delivery page when he just needs the address. A UI permission, not a
          security boundary — see lib/desk-roles.js. -->
-    <div id="ftrack-address-settings">
-    <hr class="settings-divider">
-    <label>FTrack Address chip</label>
+    <details class="desk-setting" id="ftrack-address-settings"><summary>FTrack Address chip</summary><div class="setting-body">
     <div class="hint-text">Adds an <strong>Address &#8599;</strong> chip beside FTrack on rows with no house number and street (the same rows <em>Hide no-address</em> counts). It opens FTrack's delivery page, which shows the address, one click sooner than the history page. The FTrack chip still opens the full history. This device only, and saved as soon as you tick it.</div>
     <label class="settings-check" for="ftrack-address-toggle"><input type="checkbox" id="ftrack-address-toggle" onchange="setFtrackAddressChip(this.checked)"> Show the Address chip on no-address rows</label>
     </div>
 
-    <hr class="settings-divider">
-    <label>Repeat History sync (cross-device)</label>
+    </details>
+    <details class="desk-setting"><summary>Repeat History sync</summary><div class="setting-body">
     <div class="hint-text">Optional. Syncs the Repeat History across devices via a private GitHub file. The token is stored only on this device and never written to any file. Leave blank to keep history local-only.</div>
     <div class="sync-fields">
-      <input type="password" id="sync-token" class="sync-field" placeholder="GitHub token (fine-grained, Contents R/W)" autocomplete="off" spellcheck="false">
-      <input type="text" id="sync-owner" class="sync-field" placeholder="Repo owner" autocomplete="off" spellcheck="false">
-      <input type="text" id="sync-repo" class="sync-field" placeholder="Repo name" autocomplete="off" spellcheck="false">
-      <input type="text" id="sync-branch" class="sync-field" placeholder="Data branch (e.g. ibno-data)" autocomplete="off" spellcheck="false">
+      <label class="setting-field">GitHub token<input type="password" id="sync-token" class="sync-field" placeholder="GitHub token (fine-grained, Contents R/W)" autocomplete="off" spellcheck="false"></label>
+      <label class="setting-field">Repository owner<input type="text" id="sync-owner" class="sync-field" placeholder="Repo owner" autocomplete="off" spellcheck="false"></label>
+      <label class="setting-field">Repository name<input type="text" id="sync-repo" class="sync-field" placeholder="Repo name" autocomplete="off" spellcheck="false"></label>
+      <label class="setting-field">Data branch<input type="text" id="sync-branch" class="sync-field" placeholder="Data branch (e.g. ibno-data)" autocomplete="off" spellcheck="false"></label>
     </div>
     <div class="settings-actions">
       <button class="btn btn-purple" onclick="saveSyncSettings()">Save sync settings</button>
       <span id="sync-settings-status">&#10003; Saved</span>
     </div>
 
-    <hr class="settings-divider">
-    <label>999 Desk area sync (live, between desks)</label>
-    <div class="hint-text">Optional, and <strong>separate from the Repeat History sync above on purpose</strong> — its own private data-only repo and its own token, so neither one can reach the other's data. Publishes the work areas you type today and picks up the other desk's, marked with their name. <strong>Areas only.</strong> Filed rows and Park never travel on this loop. Needs <em>This device's name</em> above to be set: an unnamed device neither publishes nor reads, because an area it cannot attribute would land in a Goes To box looking like your own work. Saving here saves that name too, so this button on its own is enough. <strong>Owner, repo and branch are already filled in</strong> — every desk in the station points at the same repo, so all a new machine needs is a token and a device name. Type over them only for a different station or a test repo.</div>
+    </div></details>
+    <details class="desk-setting"><summary>999 Desk area sync</summary><div class="setting-body">
+    <div class="hint-text">Share today’s work areas between named desks. Filed and parked rows stay local. Use a separate private repository and token from Repeat History. Station repository details are prefilled. Enter a device name under Device identity and a token below, then save to enable sync.</div>
     <div class="sync-fields">
-      <input type="password" id="desk-token" class="sync-field" placeholder="GitHub token (fine-grained, Contents R/W, this repo only)" autocomplete="off" spellcheck="false">
-      <input type="text" id="desk-owner" class="sync-field" placeholder="Repo owner" autocomplete="off" spellcheck="false">
-      <input type="text" id="desk-repo" class="sync-field" placeholder="Repo name (e.g. ibno-desk-areas)" autocomplete="off" spellcheck="false">
-      <input type="text" id="desk-branch" class="sync-field" placeholder="Branch (e.g. main)" autocomplete="off" spellcheck="false">
+      <label class="setting-field">GitHub token<input type="password" id="desk-token" class="sync-field" placeholder="GitHub token (fine-grained, Contents R/W, this repo only)" autocomplete="off" spellcheck="false"></label>
+      <label class="setting-field">Repository owner<input type="text" id="desk-owner" class="sync-field" placeholder="Repo owner" autocomplete="off" spellcheck="false"></label>
+      <label class="setting-field">Repository name<input type="text" id="desk-repo" class="sync-field" placeholder="Repo name (e.g. ibno-desk-areas)" autocomplete="off" spellcheck="false"></label>
+      <label class="setting-field">Data branch<input type="text" id="desk-branch" class="sync-field" placeholder="Branch (e.g. main)" autocomplete="off" spellcheck="false"></label>
     </div>
     <div class="settings-actions">
       <button class="btn btn-purple" onclick="saveDeskSettings()">Save 999 Desk sync</button>
       <span id="desk-settings-status">&#10003; Saved</span>
       <span id="desk-sync-status" class="ibno-sync-status" title="999 Desk area sync status"></span>
     </div>
+    </div></details>
   </div>
 </div>
 
@@ -3447,6 +3557,10 @@
           title="Rows you confirmed you assigned, whether or not a card was printed for them (#993). They wait in the Set aside group at the page bottom, still fully codeable, and reset on a new sort day. Click to open them."></button>
       </div>
       <div class="tb-view-controls">
+          <div class="queue-view-switch" role="group" aria-label="Queue presentation">
+            <button type="button" id="manual-view-table" data-queue-view="table" aria-pressed="true">Table</button>
+            <button type="button" id="manual-view-cards" data-queue-view="cards" aria-pressed="false">Cards</button>
+          </div>
         <!-- The Columns panel (#701). One config for the merged manual section,
              shared with Other work areas below it (same rows, same columns). The
              button prints its own hidden count so a hidden column always leaves a
@@ -3706,6 +3820,10 @@
       <div class="tb-row tb-view">
         <span class="filter-note">same rows, same columns, same coding controls</span>
         <div class="tb-view-controls">
+          <div class="queue-view-switch" role="group" aria-label="Queue presentation">
+            <button type="button" id="other-areas-view-table" data-queue-view="table" aria-pressed="true">Table</button>
+            <button type="button" id="other-areas-view-cards" data-queue-view="cards" aria-pressed="false">Cards</button>
+          </div>
           <select class="sort-select queue-search-scope" id="other-areas-search-scope" aria-label="Search field for other work areas">
             <option value="">Row text</option>
             <option value="tracking">Tracking #</option>
@@ -4160,13 +4278,17 @@
      its "Goes to" area editable right here so the two are decided together.
      Deliberately light-on-dark-proof: the barcode stage stays white in dark
      mode, because a scanner needs dark bars on a light field. -->
-<div id="barcode-dialog" role="dialog" aria-modal="true" aria-label="Package barcode"
+<div id="barcode-dialog" role="dialog" aria-modal="true" aria-labelledby="barcode-record-heading"
      onclick="if (event.target === this) closeBarcodeDialog()">
   <div class="barcode-card">
+    <div class="barcode-record-head">
+      <div><h2 id="barcode-record-heading">Package barcode</h2><span id="barcode-record-tracking" class="mono"></span></div>
+      <span id="barcode-record-source"></span>
+    </div>
     <div id="barcode-dialog-body"></div>
     <div class="barcode-actions">
       <button class="btn btn-purple" onclick="printBarcodeDialog()">&#128424; Print</button>
-      <button class="btn btn-gray" onclick="closeBarcodeDialog()">Close</button>
+      <button id="barcode-dialog-close" class="btn btn-gray" onclick="closeBarcodeDialog()">Close</button>
     </div>
   </div>
 </div>
@@ -5472,7 +5594,11 @@ function toggleHistory() {
 
 function setHistWindow(w) {
   histWindow = w;
-  document.querySelectorAll('#hist-window button').forEach(b => b.classList.toggle('on', Number(b.dataset.w) === w));
+  document.querySelectorAll('#hist-window button').forEach(b => {
+    const active = Number(b.dataset.w) === w;
+    b.classList.toggle('on', active);
+    b.setAttribute('aria-pressed', String(active));
+  });
   renderHistory();
 }
 
@@ -5823,7 +5949,7 @@ function toggleSearch() {
   const open = panel.style.display === 'block';
   document.getElementById('search-toggle').setAttribute('aria-expanded', String(!open));
   panel.style.display = open ? 'none' : 'block';
-  if (!open) renderSearch();
+  if (!open) { document.getElementById('data-search').focus(); renderSearch(); }
 }
 
 // THE WARNING NAMES THE DAY EXPORT BECAUSE THIS BUTTON NOW EMPTIES IT (#855).
@@ -6096,8 +6222,10 @@ function refreshRawViewerPillsIfOpen() {
 // Update just the "N row(s) saved" hint (after an ingest, even if no query yet).
 async function renderSearchCount() {
   const host = document.getElementById('search-results');
-  if (!host || (document.getElementById('data-search').value || '').trim()) return;
+  const input = document.getElementById('data-search');
+  if (!host || input.value.trim()) return;
   const total = await ArchiveStore.count();
+  if (input.value.trim()) return;
   host.innerHTML = '<div class="empty-state">' + total +
     ' row(s) saved from loaded CSVs. Type a tracking # or address to search.</div>';
 }
@@ -6106,16 +6234,18 @@ async function renderSearch() {
   const host = document.getElementById('search-results');
   const countEl = document.getElementById('search-count');
   if (!host) return;
-  const q = (document.getElementById('data-search').value || '').trim();
+  const input = document.getElementById('data-search');
+  const q = input.value.trim();
   if (!q) {
     countEl.textContent = '';
     await renderSearchCount();
     return;
   }
-  const hits = await ArchiveStore.search(q, 200);
-  countEl.textContent = hits.length + ' match(es)';
+  const hits = await ArchiveStore.search(q, 201);
+  if (input.value.trim() !== q) return;
+  countEl.textContent = hits.length > 200 ? 'First 200 matches · narrow your search' : hits.length + ' match(es)';
   host.innerHTML = hits.length
-    ? hits.map(rec => IbnoArchive.buildSearchRecord(rec)).join('')
+    ? hits.slice(0, 200).map(rec => IbnoArchive.buildSearchRecord(rec)).join('')
     : '<div class="empty-state">No row matches “' + ToolHelpers.escapeHtml(q) + '”.</div>';
 }
 
@@ -6198,11 +6328,12 @@ function renderHistory() {
 
   // Repeat Hotspot rollup (#306): recurring packages grouped by work area,
   // worst-first, so prevention targets the area that keeps generating repeats.
+  if (q) histAreaFilter = null;
   renderHotspots(IbnoRules.repeatHotspots(recurring));
 
   // A search query takes over; otherwise the active hotspot filter (if any) narrows the list.
   let rows;
-  if (q) { rows = all.filter(r => r.tracking.includes(q)); histAreaFilter = null; }
+  if (q) { rows = all.filter(r => r.tracking.includes(q)); }
   else if (histAreaFilter) { rows = recurring.filter(r => histAreaOf(r) === histAreaFilter); }
   else { rows = recurring; }
 
@@ -6240,18 +6371,27 @@ function renderHotspots(hotspots) {
   let html = '<span class="hs-label">Hotspots</span>';
   shown.forEach(h => {
     const on = histAreaFilter === h.area ? ' on' : '';
-    html += '<span class="hs-chip' + on + '" onclick="filterHotspot(' + JSON.stringify(h.area).replace(/"/g, '&quot;') + ')">' +
-      '<span class="hs-area">' + esc(h.area) + '</span>' +
-      '<span class="hs-count">&times;' + h.count + '</span>' +
-      '<button class="hs-copy" title="Copy this area\'s tracking #s" ' +
-        'onclick="event.stopPropagation();copyHotspotArea(' + JSON.stringify(h.area).replace(/"/g, '&quot;') + ',this)">&#128203;</button>' +
-    '</span>';
+    html += '<span class="hs-chip' + on + '" data-area="' + esc(h.area) + '">' +
+      '<button type="button" class="hs-pick" aria-pressed="' + Boolean(on) + '">' +
+        '<span class="hs-area">' + esc(h.area) + '</span> <span class="hs-count">&times;' + h.count + '</span></button>' +
+      '<button type="button" class="hs-copy" title="Copy tracking numbers for ' + esc(h.area) + '">&#128203;</button></span>';
   });
   if (histAreaFilter) html += '<button class="hs-clear" onclick="filterHotspot(null)">clear filter</button>';
   host.innerHTML = html;
+  host.querySelectorAll('.hs-chip').forEach(chip => {
+    chip.onclick = e => {
+      if (e.target.closest('.hs-copy')) {
+        copyHotspotArea(chip.dataset.area, chip.querySelector('.hs-copy'));
+        return;
+      }
+      filterHotspot(chip.dataset.area);
+      Array.from(host.querySelectorAll('.hs-chip')).find(el => el.dataset.area === chip.dataset.area)?.querySelector('.hs-pick').focus();
+    };
+  });
 }
 
 function filterHotspot(area) {
+  if (area !== null) document.getElementById('hist-search').value = '';
   histAreaFilter = (area === histAreaFilter) ? null : area;
   renderHistory();
 }
@@ -6386,7 +6526,7 @@ function buildHistoryRow(r, inToday) {
   tr.className = 'hist-row';
   const cls = r.timesSeen >= 3 ? 'hot' : (r.timesSeen === 2 ? 'warn2' : '');
   tr.innerHTML =
-    '<td class="mono"><span class="hist-caret">▸</span> <span class="label-copy" title="Click to copy">' + esc(r.tracking) + '</span>' + FTrack.ftrackLink(r.tracking) +
+    '<td class="mono"><button type="button" class="hist-caret" aria-expanded="false" aria-label="Package details for ' + esc(r.tracking) + '">▸</button> <span class="label-copy" title="Click to copy">' + esc(r.tracking) + '</span>' + FTrack.ftrackLink(r.tracking) +
       (inToday ? '<span class="today-tag" title="Also in the report loaded now">in today</span>' : '') + '</td>' +
     '<td><span class="times-pill ' + cls + '">&times;' + r.timesSeen + '</span></td>' +
     '<td class="hist-dates">' + esc(ToolHelpers.daysAgoLabel(r.lastSeen)) + '</td>' +
@@ -6415,7 +6555,9 @@ function buildHistoryRow(r, inToday) {
     if (e.target.closest('.label-copy') || e.target.closest('.hist-prune') || e.target.closest('.ftrack-link') || e.target.closest('.eops-link') || e.target.closest('.addr-copy')) return;
     const open = detailTr.style.display !== 'none';
     detailTr.style.display = open ? 'none' : 'table-row';
-    tr.querySelector('.hist-caret').textContent = open ? '▸' : '▾';
+    const caret = tr.querySelector('.hist-caret');
+    caret.textContent = open ? '▸' : '▾';
+    caret.setAttribute('aria-expanded', String(!open));
   });
   attachLabelCopy(tr, r.tracking);
   tr.querySelector('.hist-prune').addEventListener('click', (e) => { e.stopPropagation(); pruneHistoryEntry(r.tracking); });
@@ -7724,7 +7866,7 @@ function openLanes(ids, itemByRow) {
 function appendLaneRow(tbody, tr, item, open, span) {
   tbody.appendChild(tr);
   if (open.has(item.label)) {
-    tr.classList.add('row-open');
+    setDetailExpanded(tr, true);
     tbody.appendChild(buildDetailRow(item, span));
   }
 }
@@ -13923,43 +14065,54 @@ function downloadRepeatTable() {
   ToolHelpers.downloadTSV('ibno-repeats-' + today + '.tsv', content);
 }
 
+function detailToggleHtml(label) {
+  return '<button type="button" class="expand-indicator" aria-expanded="false" aria-label="Package details for ' +
+    ToolHelpers.escapeHtml(label) + '"><span aria-hidden="true">&#9654;</span></button>';
+}
+
+function setDetailExpanded(tr, expanded) {
+  tr.classList.toggle('row-open', expanded);
+  const button = tr.querySelector('.expand-indicator');
+  if (button) button.setAttribute('aria-expanded', String(expanded));
+}
+
 function toggleDetailRow(tr, item, colspan) {
   const next = tr.nextElementSibling;
   if (next && next.classList.contains('detail-row')) {
     next.remove();
-    tr.classList.remove('row-open');
+    setDetailExpanded(tr, false);
   } else {
     tr.parentNode.insertBefore(buildDetailRow(item, colspan), tr.nextSibling);
-    tr.classList.add('row-open');
+    setDetailExpanded(tr, true);
   }
 }
 
 function buildDetailRow(item, colspan) {
-  const { issueType, ibWork, sortSid, ibScanName, category, vanTime, vanWork, vanName, weight } = item;
+  const esc = ToolHelpers.escapeHtml;
+  function group(title, fields) {
+    return '<section class="package-record-group"><h4>' + title + '</h4><dl>' +
+      fields.map(([name, value]) => '<div class="detail-field"><dt class="detail-label">' + name +
+        '</dt><dd class="detail-value">' + esc(value == null || value === '' ? '—' : String(value)) +
+        '</dd></div>').join('') + '</dl></section>';
+  }
 
-  const workSort  = [ibWork, sortSid].filter(Boolean).join('-') || '—';
-  const vanParts  = [vanTime, vanWork, vanName].filter(Boolean);
-  const vanDisplay = vanParts.length ? vanParts.join(' · ') : '—';
-
-  const fields = [
-    { label: 'Issue Type',      value: issueType  || '—' },
-    { label: 'Work Area / Sort', value: workSort },
-    { label: 'IB Scanner',      value: ibScanName || '—' },
-    { label: 'PLA Lookup',      value: category   || '—' },
-    { label: 'Van Scan',        value: vanDisplay },
-    { label: 'Weight',          value: weight     || '—' },
-  ];
-
-  const fieldsHtml = fields.map(f =>
-    '<div class="detail-field">' +
-      '<div class="detail-label">' + ToolHelpers.escapeHtml(f.label) + '</div>' +
-      '<div class="detail-value">' + ToolHelpers.escapeHtml(String(f.value)) + '</div>' +
-    '</div>'
-  ).join('');
-
+  const scans = group('Scan history', [
+    ['Inbound scan', [item.inboundDate, item.ibScanTime].filter(Boolean).join(' · ')],
+    ['IB Scanner', item.ibScanName],
+    ['Work Area / Sort', [item.ibWork, item.sortSid].filter(Boolean).join('-')],
+    ['Van Scan', [item.vanTime, item.vanWork, item.vanName].filter(Boolean).join(' · ')]
+  ]);
+  const facts = group('Package details', [
+    ['Issue Type', item.issueType], ['PLA Lookup', item.category], ['Weight', item.weight],
+    ['Recipient', [item.firm, item.address].filter(Boolean).join(' · ')]
+  ]);
+  const source = item.provenance === 'early' ? 'Post Sort' : 'Inbound and Van Scans';
   const tr = document.createElement('tr');
   tr.className = 'detail-row';
-  tr.innerHTML = '<td colspan="' + colspan + '"><div class="detail-panel">' + fieldsHtml + '</div></td>';
+  tr.innerHTML = '<td colspan="' + colspan + '"><div class="detail-panel">' +
+    '<div class="package-record-head"><strong class="mono">' + esc(item.label) + '</strong>' +
+    '<span class="package-record-source">' + source + '</span></div>' +
+    '<div class="package-record-groups">' + scans + facts + '</div></div></td>';
   return tr;
 }
 
@@ -14190,7 +14343,7 @@ function buildAutoRow(item, idx) {
     codeCellHtml = '<span class="code-pill">' + ToolHelpers.escapeHtml(code) + '</span>';
   }
   tr.innerHTML =
-    '<td class="mono"><span class="expand-indicator">&#9654;</span><span class="label-copy" title="Click to copy">' + ToolHelpers.escapeHtml(label) + '</span>' + recurringPill(label) + FTrack.ftrackLink(label) + addressChip(item) + barcodeChip(item) + streetChip(item) + eopsChip(item) + '</td>' +
+    '<td class="mono">' + detailToggleHtml(label) + '<span class="label-copy" title="Click to copy">' + ToolHelpers.escapeHtml(label) + '</span>' + recurringPill(label) + FTrack.ftrackLink(label) + addressChip(item) + barcodeChip(item) + streetChip(item) + eopsChip(item) + '</td>' +
     '<td>' + codeCellHtml + '</td>' +
     '<td class="cat-text">' + ToolHelpers.escapeHtml(category) + '</td>' +
     '<td class="cat-text">' + ToolHelpers.escapeHtml(inboundDate || '—') + '</td>' +
@@ -17037,6 +17190,7 @@ function layoutRow(tr, key) {
   IbnoColumnLayout.columnsFor(spec, columnLayoutFor(key)).forEach(col => {
     const td = cells.filter(c => c.dataset.col === col.key)[0];
     if (!td) return;
+    if (key === 'manual') td.dataset.fieldLabel = col.label;
     tr.appendChild(td);                       // re-append in render order
     // '' rather than 'table-cell': the Street column's visibility is owned by
     // Work mode's CSS (body.work-mode .street-cell), and an inline table-cell
@@ -21109,7 +21263,7 @@ function paintWorkBar(tr, keepDraft) {
   // TYPING WINS (#901), the same decision and the same shape as repaintGoesTo's
   // guard: focused AND disagreeing. Focused-and-agreeing falls through to
   // paintArea on purpose, so `data-painted` keeps up with a store that agrees.
-  if (!workBarCommitting && document.activeElement === input && input.value !== value) {
+  if (!workBarCommitting && (document.activeElement === input || document.activeElement.id === 'work-advance') && input.value !== value) {
     // ...BUT ONLY THE RACE GETS SHADOWED (PR #935 review finding 1). The row
     // lane gets this for free: repaintGoesTo only ever runs for the label whose
     // store just changed, so a shadow written there IS a store change.
@@ -21186,6 +21340,8 @@ function refreshWorkBar(visibleRows, keepDraft) {
     ? (workContextOf(tr) + '  ·  ' + (workIndex + 1) + ' of ' + rows.length + '  ·  ' + prog.worked + ' with an area')
     : (offScreen ? ('Open Needs Manual Review to work the list  ·  ' + prog.total + ' waiting')
                  : 'No rows to work');
+  document.getElementById('work-tracking').textContent = tr ? tr.dataset.label : '';
+  document.getElementById('work-advance').disabled = !tr;
   if (st) st.textContent = street || (tr ? '(no street on this row)' : '—');
   if (cp) cp.style.display = street ? '' : 'none';
   if (pr) pr.style.width = prog.workedPct + '%';
@@ -21194,6 +21350,10 @@ function refreshWorkBar(visibleRows, keepDraft) {
   const track = document.getElementById('work-prog-track');
   if (track) track.title = IbnoWorkLoop.progressText(prog) +
     ' (a dock-flexed package is worked; only a package you scanned is scanned)';
+}
+
+function commitAndAdvanceWorkArea() {
+  if (commitWorkArea()) stepWork(1);
 }
 
 // Move to the next package that still needs an area. Skipping the ones an
@@ -21804,7 +21964,7 @@ document.addEventListener('keydown', e => {
   if (inBar) {
     if (e.key === 'Enter') {
       e.preventDefault();
-      if (commitWorkArea()) stepWork(1);
+      commitAndAdvanceWorkArea();
     }
     else if (e.key === 'Escape') { e.preventDefault(); setWorkMode(false); }
     return;
@@ -22154,8 +22314,7 @@ function openBarcodeDialog(label) {
     commitGoesTo(dialogLabel, input.value);
   });
 
-  document.getElementById('barcode-dialog').style.display = 'flex';
-  input.focus();
+  showPackageBarcode(input, label, 'Inbound and Van Scans');
 }
 
 // openEarlyBarcodeDialog(label) -> the same scannable-barcode dialog for an
@@ -22228,8 +22387,7 @@ function openEarlyBarcodeDialog(label) {
     commitPostSortGoesTo(dialogLabel, input.value);
   });
 
-  document.getElementById('barcode-dialog').style.display = 'flex';
-  input.focus();
+  showPackageBarcode(input, label, 'Post Sort');
 }
 
 // Keep the dialog's own field in step when a commit (possibly from the row
@@ -22270,9 +22428,37 @@ function syncBarcodeDialogArea(label) {
   input.classList.toggle('has-area', ActualArea.isAnswered(actualAreaStore, barcodeDialogLabel));
 }
 
+let barcodeOpener = null;
+
+// The area input handles its own key events, so catch the two Tab boundaries
+// during capture. Inside the dialog the browser handles the normal tab order.
+document.getElementById('barcode-dialog').addEventListener('keydown', function (event) {
+  if (event.key !== 'Tab') return;
+  const first = this.querySelector('#barcode-area-input');
+  const last = this.querySelector('#barcode-dialog-close');
+  if (event.shiftKey && event.target === first) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && event.target === last) {
+    event.preventDefault();
+    first.focus();
+  }
+}, true);
+
+function showPackageBarcode(input, label, source) {
+  const active = document.activeElement;
+  if (active && active.matches('.barcode-chip')) barcodeOpener = active;
+  document.getElementById('barcode-record-source').textContent = source;
+  document.getElementById('barcode-record-tracking').textContent = label;
+  document.getElementById('barcode-dialog').style.display = 'flex';
+  input.focus();
+}
+
 function closeBarcodeDialog() {
   barcodeDialogLabel = '';
   document.getElementById('barcode-dialog').style.display = 'none';
+  if (barcodeOpener && barcodeOpener.isConnected) barcodeOpener.focus();
+  barcodeOpener = null;
 }
 
 function printBarcodeDialog() {
@@ -23471,7 +23657,7 @@ function buildManualRow(item, bucket) {
   tr.innerHTML =
     '<td class="chk-cell"><input type="checkbox" class="manual-check' + (isEarly ? ' postsort-check' : '') +
       '" aria-label="select for ' + (isEarly ? 'copy' : 'batch coding') + '"></td>' +
-    '<td class="mono"><span class="expand-indicator">&#9654;</span><span class="label-copy" title="Click to copy">' + ToolHelpers.escapeHtml(label) + '</span>' +
+    '<td class="mono">' + detailToggleHtml(label) + '<span class="label-copy" title="Click to copy">' + ToolHelpers.escapeHtml(label) + '</span>' +
       // #735: arrived on this drop, not the one before it. Beside the tracking
       // number with the other wherever-the-row-is-seen tags (.early-tag,
       // .bc-flag), and on BOTH kinds of row — a Post Sort row is a row of the
@@ -23997,7 +24183,7 @@ function resolveItem(item, tr) {
     // the next repaint — a Post Sort event, a sort change, another row's Undo —
     // resurrect the detail panel under the row Tyler just coded, which is the same
     // annoyance #1039 exists to remove.
-    tr.classList.remove('row-open');
+    setDetailExpanded(tr, false);
     // #697 (spec #690 story 32, #612 decision 2). The row used to be REMOVED
     // here. Tyler's call: "they should stay but let me filter them out." Dock
     // flex settles several rows at once, so rows vanishing in clumps while his
@@ -24150,7 +24336,7 @@ function renderResolvedSection() {
       ? '<span class="express-pill express-yes">Express</span>'
       : '<span class="express-pill express-no">Ground</span>';
     tr.innerHTML =
-      '<td class="mono"><span class="expand-indicator">&#9654;</span><span class="label-copy" title="Click to copy">' + ToolHelpers.escapeHtml(label) + '</span>' + recurringPill(label) + FTrack.ftrackLink(label) + eopsChip(item) + '</td>' +
+      '<td class="mono">' + detailToggleHtml(label) + '<span class="label-copy" title="Click to copy">' + ToolHelpers.escapeHtml(label) + '</span>' + recurringPill(label) + FTrack.ftrackLink(label) + eopsChip(item) + '</td>' +
       '<td>' + codeHtml + '</td>' +
       '<td class="cat-text">' + ToolHelpers.escapeHtml(category) + '</td>' +
       '<td class="cat-text">' + ToolHelpers.escapeHtml(ibWork || '—') + '</td>' +
@@ -24179,7 +24365,7 @@ function renderResolvedSection() {
     });
     tbody.appendChild(tr);
     if (open.has(item.label)) {
-      tr.classList.add('row-open');
+      setDetailExpanded(tr, true);
       tbody.appendChild(buildDetailRow(item, 8));
     }
   });
@@ -26169,6 +26355,13 @@ initCollapsibleSections();
 // initCollapsibleSections(), which is what inserts the chevron into each
 // section's h2 — the strip's labels are read off those h2s.
 initPageNav();
+if (typeof ResizeObserver === 'function') {
+  const workBar = document.getElementById('work-bar');
+  new ResizeObserver(() => {
+    document.documentElement.style.setProperty('--work-bar-h', workBar.offsetHeight + 'px');
+  }).observe(workBar);
+}
+IbnoColumnLayout.bindQueuePresentation(document, toolStorage);
 initSortControls();
 initMergedShortcuts();   // the All chip's `A` (#696). C / B / W are untouched.
 // Tyler's column arrangement (#701). Runs before any restore renders rows, so

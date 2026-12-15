@@ -1325,6 +1325,24 @@
       "mergedAt": null,
       "commit": null,
       "shippedAt": null
+    },
+    {
+      "id": "pr-1156",
+      "pr": 1156,
+      "issue": 1155,
+      "tool": "ibno-coder",
+      "title": "Package cards and a deeper working desk",
+      "summary": "Choose Table or Cards to review packages, then use Save & next in Work mode to move through the queue. Open a package or barcode to see its tracking number and report source.",
+      "watchFor": [
+        "Table is the default. Switching views keeps the same rows and saves your layout choice on this device."
+      ],
+      "howToSee": [
+        "Load a report, open Needs Manual Review, and choose Cards.",
+        "Expand a package or open its barcode. In Work mode, enter its Goes To area and choose Save & next."
+      ],
+      "mergedAt": null,
+      "commit": null,
+      "shippedAt": null
     }
   ],
   "queueIssue": 1025
