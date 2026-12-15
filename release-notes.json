@@ -1307,6 +1307,24 @@
       "mergedAt": null,
       "commit": null,
       "shippedAt": null
+    },
+    {
+      "id": "pr-1154",
+      "pr": 1154,
+      "issue": 1153,
+      "tool": "ibno-coder",
+      "title": "A new desk layout for intake and coding",
+      "summary": "Report intake has an illustrated opening screen. The working desk groups tools in a navigation rail, shows queue totals together, and gives the active package a clearer place in Work mode.",
+      "watchFor": [
+        "At smaller widths, open Desk tools from the header."
+      ],
+      "howToSee": [
+        "Open the coder at the beginning of a sort.",
+        "Load a report, open Work area breakdown, and review the active package in Work mode."
+      ],
+      "mergedAt": null,
+      "commit": null,
+      "shippedAt": null
     }
   ],
   "queueIssue": 1025

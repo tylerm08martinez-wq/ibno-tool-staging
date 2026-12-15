@@ -2474,6 +2474,159 @@
        two answers by size rather than by contrast. */
     .ac-day { color: var(--text-muted); font-size: 11.5px; white-space: nowrap; }
     .ac-spacer { flex: 1; }
+    /* Loaded report. Keep the instruments, controls and package rows legible
+       at different densities, using the same theme-aware working surfaces. */
+    :root {
+      --desk-paper: color-mix(in srgb, var(--surface) 97%, darkorange);
+      --desk-rule: color-mix(in srgb, var(--text-muted) 32%, var(--surface));
+      --desk-type: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+    }
+    body.ibno-workspace #summary {
+      gap: 1px; padding: 1px; margin-bottom: 16px;
+      background: var(--desk-rule); border-radius: 5px;
+    }
+    .ibno-workspace #summary .stat-card {
+      position: relative; display: flex; flex-direction: column; justify-content: center;
+      align-items: flex-start; gap: 8px; min-width: 0; padding: 14px clamp(13px, 2.1vw, 32px);
+      border: 0; border-radius: 0; box-shadow: none;
+      background: var(--desk-paper); color: var(--text);
+    }
+    .ibno-workspace #summary .stat-card:first-child { border-radius: 4px 0 0 4px; }
+    .ibno-workspace #summary .stat-card:last-child { border-radius: 0 4px 4px 0; }
+    .ibno-workspace #summary .stat-card .label {
+      display: flex; align-items: center; gap: 6px; margin: 0; color: var(--text-muted);
+      font: 700 10px/1.35 var(--desk-type); letter-spacing: .055em;
+    }
+    .ibno-workspace #summary .stat-card .label::before {
+      content: ""; width: 7px; height: 7px; flex: none; background: var(--stat-mark, currentColor);
+    }
+    .ibno-workspace #summary .green { --stat-mark: var(--ok-ink); }
+    .ibno-workspace #summary .orange { --stat-mark: var(--warn-ink); }
+    .ibno-workspace #summary .blue { --stat-mark: var(--text-muted); }
+    .ibno-workspace #summary .purple {
+      --stat-mark: darkorange; color: white; background: rgb(55 27 71);
+    }
+    .ibno-workspace #summary .purple .label { color: rgb(241 226 246); }
+    .ibno-workspace #summary .stat-card .value {
+      font: 600 clamp(28px, 3.3vw, 44px)/1 var(--desk-type);
+      color: inherit; letter-spacing: -.07em;
+    }
+    .ibno-workspace #summary button.stat-card:hover {
+      transform: none; background: var(--hover-soft); box-shadow: inset 0 -3px var(--stat-mark, currentColor);
+    }
+    .ibno-workspace #summary button.stat-card:focus-visible {
+      z-index: 1; outline-offset: -3px; outline: 2px solid var(--brand-ink);
+    }
+    body.ibno-workspace .section {
+      border: 1px solid var(--desk-rule); border-radius: 5px; box-shadow: none;
+    }
+    body.ibno-workspace .section > .section-header {
+      border-radius: 4px 4px 0 0; background: var(--desk-paper);
+      border-bottom-color: var(--desk-rule); column-gap: 12px;
+    }
+    body.ibno-workspace .section > .section-header:hover { background: var(--hover-soft); }
+    body.ibno-workspace .section .section-header h2,
+    .ibno-workspace #raw-viewer-panel .hist-head h2 {
+      font: 700 clamp(17px, 1.6vw, 23px)/1.15 Georgia, "Times New Roman", serif;
+      letter-spacing: -.035em;
+    }
+    body.ibno-workspace #manual-section { border-top: 3px solid var(--warn-ink); }
+    body.ibno-workspace .section .section-header .badge,
+    body.ibno-workspace .section .scope-cap,
+    body.ibno-workspace .section .showing-note {
+      font-family: var(--desk-type); font-variant-numeric: tabular-nums;
+    }
+    body.ibno-workspace .section .section-header .badge {
+      border-radius: 3px; border: 1px solid var(--desk-rule); padding: 2px 6px;
+    }
+    body.ibno-workspace .section .grouped-toolbar .tb-view > div:first-child { flex-wrap: wrap; }
+    body.ibno-workspace .section .grouped-toolbar .tb-actions {
+      border-top: 1px dashed var(--desk-rule); padding-top: 8px;
+    }
+    body.ibno-workspace .section .grouped-toolbar .btn,
+    body.ibno-workspace .section :is(.manual-search,.sort-select) { border-radius: 4px; }
+    body.ibno-workspace .section table thead th {
+      background: var(--surface-2); border-bottom-color: var(--desk-rule);
+      font: 700 10px/1.35 var(--desk-type); letter-spacing: .04em;
+    }
+    /* The table is its own horizontal viewport. Keeping it directly under
+       the section preserves the fold controls and the sticky toolbar. */
+    @media screen {
+      .ibno-workspace .section:not(.collapsed) table {
+        display: block; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain;
+      }
+      .ibno-workspace .section > .section-header,
+      .ibno-workspace .section > .section-header > :is(div:first-child,.right) {
+        min-width: 0; flex-wrap: wrap;
+      }
+    }
+    .ibno-workspace .section table tbody tr[data-label]:focus-within:not(.work-active) > td:first-child {
+      box-shadow: inset 4px 0 darkorange;
+    }
+    .ibno-workspace #work-bar {
+      border-radius: 4px; border-color: var(--desk-rule); border-left: 5px solid darkorange;
+      background: var(--desk-paper); box-shadow: 0 3px 0 color-mix(in srgb, var(--text) 12%, transparent);
+    }
+    .ibno-workspace #work-context, .ibno-workspace #work-prog-note,
+    .ibno-workspace #work-area { font-family: var(--desk-type); font-variant-numeric: tabular-nums; }
+    .ibno-workspace #work-street { font-size: clamp(16px, 1.65vw, 23px); font-weight: 750; line-height: 1.17; }
+    .ibno-workspace #work-area { border-radius: 3px; }
+    .ibno-workspace #work-bar .work-prog { height: 7px; border-radius: 2px; }
+    .ibno-workspace #review-stats { background: var(--desk-paper); }
+    .ibno-workspace #review-area-counts {
+      display: grid; grid-template-columns: repeat(auto-fill,minmax(min(145px,100%),1fr)); gap: 6px 18px;
+    }
+    .ibno-workspace #review-area-counts li {
+      background: transparent; padding: 3px 0; font: 600 12px/1.4 var(--desk-type);
+    }
+    .ibno-workspace #review-area-counts .area-meter {
+      height: 4px; margin-top: 4px; background: var(--border); border-radius: 1px;
+    }
+    .ibno-workspace #review-area-counts .area-meter::after {
+      content: ""; display: block; width: var(--area-share, 0%); height: 100%;
+      background: var(--brand-ink); border-radius: inherit;
+    }
+    .ibno-workspace #raw-viewer-panel { border: 1px solid var(--desk-rule); border-radius: 5px; }
+    .ibno-workspace #raw-viewer-panel .hist-head {
+      align-items: baseline; flex-wrap: wrap; background: var(--desk-paper);
+      border-bottom: 1px solid var(--desk-rule);
+    }
+    .ibno-workspace #raw-viewer-panel .hist-sub { color: var(--text-muted); }
+    .ibno-workspace #raw-viewer-mount .dt-toolbar { gap: 8px; }
+    .ibno-workspace #raw-viewer-mount .dt-search { flex: 1 1 280px; min-width: 0; }
+    .ibno-workspace #raw-viewer-mount .dt-spacer { display: none; }
+    .ibno-workspace #raw-viewer-mount .dt-count {
+      color: var(--text); font: 650 12px var(--desk-type); font-variant-numeric: tabular-nums;
+    }
+    .ibno-workspace #raw-viewer-mount .dt-view-controls {
+      padding-block: 9px; margin: 0 0 8px; border-block: 1px solid var(--border);
+      font-size: 12px;
+    }
+    .ibno-workspace #raw-viewer-mount :is(.dt-sort-field,.dt-picker,.dt-showall,.dt-search,.dt-reset-view,.dt-sort-direction) {
+      border-radius: 3px; min-height: 32px; max-width: 100%; font-family: inherit;
+    }
+    .ibno-workspace #raw-viewer-mount .dt-view-controls label { min-width: 0; }
+    .ibno-workspace #raw-viewer-mount .dt-facets { gap: 6px; margin-bottom: 12px; }
+    .ibno-workspace #raw-viewer-mount .dt-facet {
+      border-radius: 4px; padding: 5px 9px; background: var(--surface); color: var(--text);
+    }
+    .ibno-workspace #raw-viewer-mount .dt-facet.on {
+      color: var(--surface); background: var(--brand-ink); border-color: var(--brand-ink);
+    }
+    .ibno-workspace #raw-viewer-mount .dt-facet-count {
+      margin-left: 3px; padding-left: 6px; border-left: 1px solid currentColor; font-family: var(--desk-type);
+    }
+    .ibno-workspace #raw-viewer-mount .dt-header { border-radius: 3px 3px 0 0; }
+    .ibno-workspace #raw-viewer-mount .dt-th { font-family: var(--desk-type); }
+    .ibno-workspace #raw-viewer-mount .dt-th:is(.sort-asc,.sort-desc) { box-shadow: inset 0 -2px var(--brand-ink); color: var(--brand-ink); }
+    .ibno-workspace #raw-viewer-mount .dt-row:focus-within { background: var(--hover-row); }
+    @media (max-width: 640px) {
+      .ibno-workspace #summary .stat-card { border-radius: 0; padding: 10px 12px; gap: 5px; }
+      .ibno-workspace #raw-viewer-mount { padding: 10px; }
+      .ibno-workspace #raw-viewer-mount .dt-search { flex-basis: 100%; }
+      body.ibno-workspace .section .grouped-toolbar .tb-view-controls { margin-left: 0; }
+    }
+
     /* Coding desk. Keep the work table full-width and the global controls
        compact, even when the section jump strip fills a second header row. */
     .ibno-workspace { font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; padding: 0 clamp(12px, 2vw, 30px) 72px; }
@@ -2494,22 +2647,64 @@
     .ibno-workspace .desk-tools > .btn-gray:not(.on):hover { background: var(--hover-soft); border-color: var(--border-strong); }
     #desk-tools .btn[aria-expanded="true"] { color: var(--brand-ink); background: var(--hover-soft); border-color: var(--brand-ink); }
     .ibno-workspace .desk-tools #day-export-btn { margin-left: auto; }
-    .ibno-workspace #drop-zone { padding: clamp(20px, 4vw, 54px); border: 1px solid var(--border-strong); text-align: left; border-radius: 18px; background: var(--surface); }
-    .ibno-workspace #drop-zone.dragover { outline: 3px dashed var(--brand-ink); outline-offset: -6px; background: var(--hover-soft); }
-    .intake-heading { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 24px; }
-    .intake-heading h2 { font-size: clamp(28px, 4vw, 48px); line-height: 1.06; letter-spacing: -.05em; color: var(--text); }
-    .intake-bars { width: 78px; height: 28px; color: var(--brand-ink); background: repeating-linear-gradient(90deg,currentColor 0 2px,transparent 2px 5px,currentColor 5px 6px,transparent 6px 8px,currentColor 8px 12px, transparent 12px 15px); }
-    .ibno-workspace .dz-tiles { gap: 14px; }
-    .ibno-workspace .dz-tile { position: relative; display: flex; flex-direction: column; align-items: flex-start; max-width: none; min-width: 0; padding: clamp(18px, 3vw, 36px); border-radius: 12px; text-align: left; background: var(--surface-2); }
-    .ibno-workspace .dz-tile.main { color: white; border: 1px solid transparent; background: linear-gradient(120deg,rgb(51 22 83),rgb(78 36 119)); }
-    .ibno-workspace .dz-tile .tag { font-family: ui-monospace, monospace; font-size: 11px; letter-spacing: .12em; color: var(--text-muted); }
-    .ibno-workspace .dz-tile.main .tag { color: peachpuff; }
-    .ibno-workspace .dz-tile h3 { margin: 6px 0 8px; color: var(--text); font-size: clamp(20px, 2.5vw, 31px); letter-spacing: -.045em; }
+    /* Intake uses a printed station placard above two independent file picks. */
+    :root {
+      --poster-paper: rgb(251 246 231);
+      --poster-ink: rgb(54 27 58);
+      --poster-accent: rgb(255 122 42);
+    }
+    .ibno-workspace #drop-zone {
+      padding: 0; border: 0; background: transparent; text-align: left; border-radius: 0;
+    }
+    .ibno-workspace #drop-zone.dragover { outline: 3px dashed var(--brand-ink); outline-offset: 4px; }
+    .intake-heading {
+      display: grid; grid-template-columns: minmax(0, .84fr) minmax(0, 1.16fr); overflow: hidden;
+      border: 1px solid var(--poster-ink); border-radius: 5px; margin: 0 0 18px;
+      color: var(--poster-ink); background: var(--poster-paper);
+    }
+    .intake-lettering { position: relative; padding: clamp(22px,3vw,46px); display: flex; flex-direction: column; align-items: flex-start; justify-content: center; }
+    .station-location { display: flex; align-items: center; gap: 8px; font: 700 11px/1.4 ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; }
+    .station-location::before { content: ''; width: 19px; height: 5px; background: var(--poster-accent); }
+    .intake-heading h2 { color: var(--poster-ink); font: 800 clamp(56px,6vw,98px)/.88 "Arial Narrow","Helvetica Neue",Arial,sans-serif; letter-spacing: -.065em; margin: 19px 0 18px; }
+    .intake-heading h2 span { display: block; }
+    .intake-lettering p { font-size: clamp(13px,1vw,16px); line-height: 1.45; max-width: 33ch; text-wrap: pretty; }
+    .intake-art { min-width: 0; width: 100%; height: 100%; position: relative; border-left: 1px solid var(--poster-ink); background: rgb(219 188 210); }
+    .intake-art img { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 55% 50%; }
+    .ibno-workspace .dz-tiles { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
+    .ibno-workspace .dz-tile {
+      display: grid; position: relative; grid-template-columns: 1fr auto; grid-template-rows: auto auto 1fr auto;
+      align-items: start; justify-items: start; max-width: none; min-width: 0; text-align: left;
+      border: 1px solid var(--border-strong); border-radius: 5px; background: var(--surface); color: var(--text);
+      padding: clamp(18px,2.3vw,32px); box-shadow: 0 3px 0 var(--border-soft);
+    }
+    .ibno-workspace .dz-tile.main { border: 1px solid var(--poster-ink); background: var(--poster-ink); color: white; }
+    .dz-document { grid-area: 1 / 2 / span 2; display: grid; place-content: end center; width: 39px; height: 48px; padding: 6px 2px; background: var(--surface-2); color: var(--brand-ink); border: 1px solid var(--border-strong); border-radius: 2px 8px 2px 2px; font: 700 10px/1 ui-monospace, monospace; }
+    .dz-document::before { content: ''; width: 23px; height: 12px; margin: 0 auto 6px; background: repeating-linear-gradient(to bottom,currentColor 0 1px,transparent 1px 4px); }
+    .dz-tile.main .dz-document { color: var(--poster-ink); background: var(--poster-accent); border-color: var(--poster-accent); }
+    .ibno-workspace .dz-tile .tag { grid-area: 1/1; font: 700 10px/1.3 ui-monospace, monospace; letter-spacing: .12em; color: var(--text-muted); margin: 0; }
+    .ibno-workspace .dz-tile.main .tag { color: rgb(255 185 129); }
+    .ibno-workspace .dz-tile h3 { grid-area: 2/1; margin: 8px 12px 8px 0; font-size: clamp(20px,2.05vw,34px); line-height: 1.12; letter-spacing: -.055em; color: var(--text); }
     .ibno-workspace .dz-tile.main h3, .ibno-workspace .dz-tile.main p { color: white; }
-    .ibno-workspace .dz-tile p { color: var(--text-muted); line-height: 1.55; max-width: 46ch; margin: 0 0 22px; }
-    .ibno-workspace .dz-tile .btn { font-family: inherit; margin: auto 0 0; padding: 10px 15px; border-radius: 7px; }
-    .ibno-workspace .dz-tile.main .btn { color: rgb(49 20 76); background: white; }
-    .ibno-workspace .dz-tile.main .btn:hover { background: lavender; }
+    .ibno-workspace .dz-tile p { grid-area: 3/1/4/-1; color: var(--text-muted); line-height: 1.45; max-width: 49ch; margin: 0 0 20px; }
+    .ibno-workspace .dz-tile .btn { grid-area: 4/1/5/-1; font-family: inherit; margin: 0; padding: 10px 15px; border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text); border-radius: 4px; }
+    .ibno-workspace .dz-tile.main .btn { color: var(--poster-ink); background: var(--poster-accent); border-color: var(--poster-accent); }
+    .ibno-workspace .dz-tile .btn:hover { filter: brightness(.93); }
+    html[data-theme="dark"] { --poster-paper: rgb(45 34 47); }
+    html[data-theme="dark"] .ibno-workspace #drop-zone { background: transparent; }
+    html[data-theme="dark"] .intake-lettering { color: rgb(250 239 219); }
+    html[data-theme="dark"] .intake-heading h2 { color: inherit; }
+    html[data-theme="dark"] .intake-heading, html[data-theme="dark"] .dz-tile.main { border-color: var(--border-strong); }
+    @media(max-width: 640px) {
+      .intake-heading { grid-template-columns: 1.1fr .9fr; margin-bottom: 10px; }
+      .intake-lettering { padding: 18px 12px; }
+      .station-location { font-size: 9px; gap: 4px; }
+      .station-location::before { width: 10px; }
+      .intake-heading h2 { font-size: clamp(40px,11vw,65px); margin: 12px 0; }
+      .intake-lettering p { font-size: 12px; }
+      .ibno-workspace .dz-tiles { grid-template-columns: minmax(0,1fr); gap: 10px; }
+      .ibno-workspace .dz-tile { padding: 14px 16px; }
+      .ibno-workspace .dz-tile p { margin-bottom: 12px; }
+    }
     .ibno-workspace #summary { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 10px; }
     .ibno-workspace .stat-card { text-align: left; font: inherit; border: 0; border-top: 3px solid; border-radius: 10px; }
     .ibno-workspace .stat-card.green { border-top-color: var(--ok-ink); }
@@ -2548,6 +2743,139 @@
       .ibno-workspace .manual-search { min-width: 0; }
     }
 
+    /* Keep desk navigation outside the table's scroll area. */
+    :root {
+      --rail-plum: rgb(47 28 53);
+      --rail-ink: rgb(251 244 249);
+      --rail-muted: rgb(218 198 215);
+      --rail-accent: rgb(255 177 91);
+      --shell-ground: rgb(247 244 237);
+      --shell-paper: rgb(255 253 248);
+      --shell-ink: rgb(49 32 51);
+      --shell-muted: rgb(99 87 99);
+      --shell-rule: rgb(213 204 198);
+      --shell-gutter: clamp(14px, 2vw, 32px);
+      --rail-width: clamp(178px, 14.5vw, 195px);
+    }
+    body.ibno-workspace {
+      padding-inline: var(--shell-gutter);
+      background: var(--shell-ground);
+    }
+    html[data-theme="dark"] {
+      --shell-ground: rgb(25 22 28);
+      --shell-paper: rgb(34 29 36);
+      --shell-ink: rgb(249 240 244);
+      --shell-muted: rgb(211 194 205);
+      --shell-rule: rgb(75 64 75);
+    }
+    body.ibno-workspace > header {
+      margin: 0 calc(-1 * var(--shell-gutter)) 20px; padding: 10px var(--shell-gutter);
+      min-height: 68px; gap: 8px 16px; border-radius: 0;
+      background: var(--shell-paper); color: var(--shell-ink);
+      border-bottom: 1px solid var(--shell-rule);
+    }
+    .header-title { margin-right: auto; }
+    .ibno-workspace .dashboard-link {
+      color: var(--shell-muted); opacity: 1; font: 600 11px/1.3 var(--desk-type,monospace);
+    }
+    .ibno-workspace .header-title h1 {
+      font: 700 clamp(23px,2.1vw,32px)/1.12 Georgia, serif;
+      letter-spacing: -.035em; color: var(--shell-ink);
+    }
+    .ibno-workspace .header-title h1 span { color: var(--shell-muted); border-color: var(--shell-rule); }
+    .ibno-workspace header .copyas-label, .ibno-workspace header #file-label { color: var(--shell-muted); opacity: 1; }
+    .ibno-workspace header #file-label {
+      max-width: min(23vw,330px); font: 500 11px/1.45 var(--desk-type,monospace);
+    }
+    .ibno-workspace header .copyas { background: var(--shell-ground); border: 1px solid var(--shell-rule); border-radius: 5px; }
+    .ibno-workspace header .copyas button { color: var(--shell-ink); border-radius: 3px; min-height: 29px; }
+    .ibno-workspace header .copyas button.on,
+    .ibno-workspace .jump-strip .jump-chip[aria-current="true"] { background: var(--shell-ink); color: var(--shell-paper); }
+    .ibno-workspace header :is(.header-btn,.jump-chip,.desk-tools-disclosure) {
+      color: var(--shell-ink); background: var(--shell-paper); border: 1px solid var(--shell-rule); border-radius: 4px;
+    }
+    .ibno-workspace header :is(.header-btn,.jump-chip,.desk-tools-disclosure):hover { border-color: var(--shell-muted); }
+    .ibno-workspace header :focus-visible { outline-color: var(--shell-ink); }
+    .ibno-workspace .jump-strip { padding-top: 6px; border-top: 1px solid var(--shell-rule); }
+    .desk-tools-disclosure { display: none; font: 650 12px/1.2 system-ui, sans-serif; }
+    .desk-tools-disclosure svg, #desk-tools-actions svg { width: 19px; height: 19px; flex: none; }
+
+    .ibno-workspace #desk-tools {
+      position: fixed; z-index: 58; display: flex; flex-flow: column nowrap;
+      align-items: stretch; gap: 0; margin: 0; border: 0; border-radius: 0;
+      padding: 18px 12px; color: var(--rail-ink); background: var(--rail-plum);
+      overflow-y: auto; overscroll-behavior: contain;
+    }
+    .rail-brand { display: flex; align-items: center; gap: 11px; padding: 3px 5px 20px; border-bottom: 1px solid rgb(255 255 255 / .18); }
+    .rail-brand svg { color: var(--rail-accent); width: 34px; height: 34px; }
+    .rail-brand span, .rail-caption {
+      font: 600 10px/1.4 var(--desk-type,monospace); letter-spacing: .105em;
+      text-transform: uppercase; color: var(--rail-muted);
+    }
+    .rail-brand span, .rail-brand strong { display: block; }
+    .rail-brand strong { font-size: 23px; line-height: 1; letter-spacing: -.045em; }
+    .rail-caption { padding: 26px 10px 10px; }
+    #desk-tools-actions { display: flex; flex: 1; flex-direction: column; gap: 3px; }
+    .ibno-workspace #desk-tools-actions > .btn {
+      width: 100%; margin: 0; min-height: 42px; text-align: left; justify-content: flex-start;
+      font: 600 13px/1.25 system-ui, sans-serif;
+      background: transparent; color: var(--rail-ink); gap: 11px;
+      border: 1px solid transparent; border-radius: 5px; padding: 8px 10px;
+    }
+    #desk-tools-actions .btn span { white-space: nowrap; }
+    #desk-tools-actions .btn svg { color: var(--rail-muted); }
+    .ibno-workspace #desk-tools-actions > .btn:hover { background: rgb(255 255 255 / .10); }
+    .ibno-workspace #desk-tools-actions > .btn:is([aria-expanded="true"],[aria-pressed="true"]) {
+      background: rgb(255 255 255 / .13); box-shadow: inset 3px 0 var(--rail-accent);
+    }
+    #desk-tools-actions .btn:is([aria-expanded="true"],[aria-pressed="true"]) svg { color: var(--rail-accent); }
+    .ibno-workspace #desk-tools-actions > .btn:focus-visible { outline: 2px solid var(--rail-accent); outline-offset: -2px; }
+    .ibno-workspace #desk-tools-actions > #day-export-btn {
+      margin: auto 0 0; border: 1px solid rgb(255 255 255 / .27); color: var(--rail-ink);
+    }
+    #desk-tools-actions #day-export-btn svg { color: var(--rail-accent); }
+    @media screen and (min-width: 1200px) {
+      body.ibno-workspace { padding-left: calc(var(--rail-width) + var(--shell-gutter)); }
+      .ibno-workspace #desk-tools { inset: 0 auto 0 0; width: var(--rail-width); padding-bottom: 72px; }
+      .ibno-workspace .header-title h1 span { display: none; }
+    }
+    @media screen and (max-width: 1199px) {
+      .ibno-workspace header .desk-tools-disclosure {
+        display: inline-flex; align-items: center; gap: 6px; padding: 6px 9px;
+        font: 600 12px/1.3 system-ui, sans-serif; cursor: pointer;
+      }
+      .desk-tools-disclosure svg:last-child { width: 13px; transition: transform .15s; }
+      .desk-tools-disclosure[aria-expanded="true"] svg:last-child { transform: rotate(180deg); }
+      .ibno-workspace #desk-tools { display: none; }
+      .ibno-workspace #desk-tools.compact-open {
+        display: flex; top: var(--header-h, 86px); right: var(--shell-gutter);
+        width: min(360px,calc(100% - 2 * var(--shell-gutter)));
+        max-height: calc(100dvh - var(--header-h, 86px) - 12px); padding: 8px;
+        border-radius: 0 0 8px 8px; box-shadow: 0 12px 30px rgb(30 13 34 / .26);
+      }
+      #desk-tools-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+      #desk-tools .rail-brand, #desk-tools .rail-caption { display: none; }
+      .ibno-workspace #desk-tools-actions > #day-export-btn { margin: 0; }
+    }
+    @media screen and (max-width: 640px) {
+      body.ibno-workspace > header { column-gap: 9px; row-gap: 5px; min-height: 54px; padding-block: 7px; margin-bottom: 12px; }
+      .ibno-workspace .header-title { order: -2; }
+      .ibno-workspace header .desk-tools-disclosure { order: -1; }
+      .ibno-workspace .header-title h1 { font-size: 23px; }
+      .ibno-workspace .header-title h1 span { font: 500 10px/1.2 var(--desk-type,monospace); padding-left: 7px; }
+      .ibno-workspace header #file-label { max-width: 100%; flex: 1 1 82px; }
+      .ibno-workspace header .copyas button { min-height: 26px; padding-inline: 7px; }
+      .ibno-workspace .jump-strip { padding-top: 4px; }
+    }
+    @media screen and (max-width: 360px) {
+      .ibno-workspace .header-title h1 { font-size: 20px; }
+      .ibno-workspace .header-title h1 span { font-size: 9px; }
+      .ibno-workspace header .desk-tools-disclosure { padding-inline: 5px; gap: 4px; font-size: 11px; }
+      .ibno-workspace header .copyas .kbd { display: none; }
+      .ibno-workspace #desk-tools-actions > .btn { padding-inline: 7px; gap: 7px; font-size: 12px; }
+    }
+    @media print { .ibno-workspace #desk-tools, .ibno-workspace .desk-tools-disclosure { display: none; } }
+
 </style>
   <link rel="stylesheet" href="theme.css">
   <script>(function(){try{if(localStorage.getItem('dashboard_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
@@ -2557,8 +2885,7 @@
 
 <header>
   <div class="header-title">
-    <img class="station-mark" src="icons/ibno-icon-192.png" alt="" width="38" height="38">
-    <div><a class="dashboard-link" href="dashboard.html">&larr; Dashboard</a>
+    <div>
       <h1>IBNO Coder <span>Station 849</span></h1>
     </div>
   </div>
@@ -2585,7 +2912,21 @@
   <button type="button" class="header-btn" id="collapse-all-btn" style="display:none"
           onclick="toggleAllSections()" title="Fold every section shut, or open them all">&#10996; Collapse all</button>
   <span id="file-label">No file loaded</span>
+  <button type="button" class="desk-tools-disclosure" id="desk-tools-disclosure" aria-controls="desk-tools-actions" aria-expanded="false"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4zM4 9h16M9 9v11"/></svg>Desk tools<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m7 10 5 5 5-5"/></svg></button>
 </header>
+<nav id="desk-tools" class="desk-tools" aria-label="Coding workspace">
+  <div class="rail-brand"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m2 7 10-5 10 5-10 5zM2 7v10l10 5 10-5V7M12 12v10M7 4.5l10 5v4"/></svg><div><span>Station 849</span><strong>NPHO</strong></div></div>
+  <div class="rail-caption">Desk tools</div>
+  <div id="desk-tools-actions">
+  <button class="btn btn-gray" id="work-toggle" aria-pressed="false" onclick="setWorkMode(!workModeOn)" title="Work the manual review list top to bottom: Street column, quiet chips, keyboard entry (shortcut: W)"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 10 7-10 7z"/></svg><span>Work mode</span></button>
+  <button class="btn btn-gray" id="raw-viewer-toggle" aria-controls="raw-viewer-panel" aria-expanded="false" onclick="toggleRawViewer()"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>Browse Report</span></button>
+  <button class="btn btn-gray" id="search-toggle" aria-controls="search-panel" aria-expanded="false" onclick="toggleSearch()"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="6"/><path d="m15 15 5.5 5.5"/></svg><span>Search Data</span></button>
+  <button class="btn btn-gray" id="history-toggle" aria-controls="history-panel" aria-expanded="false" onclick="toggleHistory()"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.2 7M3 5v6h6M12 7v5l3 2"/></svg><span>Repeat History</span></button>
+  <button class="btn btn-gray" id="code-lookup-toggle" aria-controls="code-lookup-panel" aria-expanded="false" onclick="toggleCodeLookup()"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16M7 4v16M11 4v16M14 4v16M19 4v16"/></svg><span>Code Lookup</span></button>
+  <button class="btn btn-gray" id="settings-toggle" aria-controls="settings-panel" aria-expanded="false" onclick="toggleSettings()"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h5m5 0h6M4 17h9m5 0h2"/><circle cx="11.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg><span>Settings</span></button>
+  <button class="btn btn-purple" id="day-export-btn" onclick="downloadDayExport()" title="Save this device's typed work areas as one file, named with the sort day. Send it to the other person by work email or a station folder; they drop it here like a report. Package work only — no roster, no attendance, no settings."><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-4-4 4 4 4-4M4 15v5h16v-5"/></svg><span>Day Export</span></button>
+  </div>
+</nav>
 
 <!-- Back to the top (#1041). BOTTOM-LEFT and position: fixed — see the CSS
      above for the two measurements that put it there. It is outside <header>
@@ -2621,15 +2962,6 @@
   &#9888; This browser's storage is full, so your loaded report won't survive a refresh. Code and <strong>Copy</strong> what you have now. (Older Repeat History detail was trimmed to try to make room.)
 </div>
 
-<nav id="desk-tools" class="desk-tools" aria-label="Coding workspace">
-  <button class="btn btn-gray" id="work-toggle" onclick="setWorkMode(!workModeOn)" title="Work the manual review list top to bottom: Street column, quiet chips, keyboard entry (shortcut: W)">Work mode</button>
-  <button class="btn btn-gray" id="raw-viewer-toggle" aria-controls="raw-viewer-panel" aria-expanded="false" onclick="toggleRawViewer()">Browse Report</button>
-  <button class="btn btn-gray" id="search-toggle" aria-controls="search-panel" aria-expanded="false" onclick="toggleSearch()">Search Data</button>
-  <button class="btn btn-gray" id="history-toggle" aria-controls="history-panel" aria-expanded="false" onclick="toggleHistory()">Repeat History</button>
-  <button class="btn btn-gray" id="code-lookup-toggle" aria-controls="code-lookup-panel" aria-expanded="false" onclick="toggleCodeLookup()">Code Lookup</button>
-  <button class="btn btn-gray" id="settings-toggle" aria-controls="settings-panel" aria-expanded="false" onclick="toggleSettings()">Settings</button>
-  <button class="btn btn-purple" id="day-export-btn" onclick="downloadDayExport()" title="Save this device's typed work areas as one file, named with the sort day. Send it to the other person by work email or a station folder; they drop it here like a report. Package work only — no roster, no attendance, no settings.">&#8595; Day Export</button>
-</nav>
 <div id="day-export-status" role="status" style="display:none;margin-bottom:16px;font-size:13px;color:var(--text-muted);"></div>
 
 <div id="search-panel">
@@ -2859,11 +3191,19 @@
      ondragover="onDragOver(event)"
      ondragleave="onDragLeave(event)"
      ondrop="onDrop(event)">
-  <div class="intake-heading"><h2>Load a report</h2><span aria-hidden="true" class="intake-bars"></span></div>
+  <div class="intake-heading">
+    <div class="intake-lettering">
+      <span class="station-location">NPHO &middot; Phoenix, AZ</span>
+      <h2>Report <span>intake</span></h2>
+      <p>Choose a report below, or drop an Inbound and Van Scans file here.</p>
+    </div>
+    <div class="intake-art"><img src="icons/ibno-sort-belt.webp" width="1080" height="720" alt="" decoding="async"></div>
+  </div>
   <div class="dz-tiles">
     <div class="dz-tile main" id="dz-tile-post-sort" data-probe="dz-postsort"
          onclick="event.stopPropagation()">
       <span class="tag">Main slot</span>
+      <span class="dz-document" aria-hidden="true">XLSX</span>
       <h3>Post Sort report</h3>
       <p>Load the Post Sort workbook to review packages and assign work areas.</p>
       <!-- Distinct id from the early strip's #post-sort-load-btn on purpose.
@@ -2878,8 +3218,9 @@
     </div>
     <div class="dz-tile" id="dz-tile-main" data-probe="dz-main">
       <span class="tag">Full detail</span>
+      <span class="dz-document" aria-hidden="true">DATA</span>
       <h3>Inbound and Van Scans</h3>
-      <p>Drop the Full Detail by Date report (.csv or .xlsx) or import a Day Export (.json).</p>
+      <p>Browse the Full Detail by Date report (.csv or .xlsx), or import a Day Export (.json).</p>
       <!-- event.stopPropagation() for the same reason the Post Sort tile has
            it (#1060 review, LOW): #drop-zone's own onclick ALSO calls
            #file-input.click(), so without this one press of this button fires
@@ -4094,7 +4435,7 @@ function mountWhatsNew() {
   btn.className = 'btn btn-gray';
   btn.id = 'whats-new-toggle';
   btn.title = 'What is on this staging build and not yet on the cage PC, and how to see each one';
-  btn.innerHTML = '&#10024; What’s new';
+  btn.innerHTML = '<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z"/></svg><span>What’s new</span>';
   btn.onclick = toggleWhatsNew;
   const anchor = document.getElementById('code-lookup-toggle');
   if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(btn, anchor.nextSibling);
@@ -14448,6 +14789,11 @@ function applyManualSearch() {
       list.replaceChildren(...counts.map(([area, count]) => {
         const entry = document.createElement('li');
         entry.textContent = (area ? 'Area ' + area : 'Unspecified') + ' · ' + count;
+        const bar = document.createElement('div');
+        bar.className = 'area-meter';
+        bar.setAttribute('aria-hidden', 'true');
+        bar.style.setProperty('--area-share', (100 * count / counts[0][1]) + '%');
+        entry.appendChild(bar);
         return entry;
       }));
       if (!counts.length) {
@@ -21033,7 +21379,7 @@ function setWorkMode(on, opts) {
   const btn = document.getElementById('work-toggle');
   if (btn) {
     btn.classList.toggle('on', workModeOn);
-    btn.innerHTML = workModeOn ? '&#9632; Work mode' : '&#9654; Work mode';
+    btn.setAttribute('aria-pressed', String(workModeOn));
   }
   // '1' / '0' rather than '1' / '', because Work mode is the RESTING STATE now
   // (#697): an absent key must read as ON, and only an explicit "he turned it
@@ -25735,6 +26081,7 @@ function onPageNavScroll() {
 }
 
 function initPageNav() {
+  PageNav.bindDeskTools(document);
   syncHeaderOffset();
   const strip = document.getElementById('jump-strip');
   if (strip) strip.addEventListener('click', e => {
