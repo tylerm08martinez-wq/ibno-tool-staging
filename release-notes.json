@@ -1431,10 +1431,28 @@
         "Scanned packages remain available for inspection and stay out of entry copies."
       ],
       "howToSee": [
-        "Choose the scan list in a review queue. Scan each tracking number and press Enter, then click Select only shown.",
+        "Click the purple scan list button in a review queue. Scan each tracking number and press Enter, then click Select only shown.",
         "Type 65 beside the checked-row actions, review the eligible count and confirm.",
         "Open Ready to Enter and paste a column of tracking numbers into Find packages.",
         "Click a checkbox, then hold Shift and click another checkbox in the same queue."
+      ],
+      "mergedAt": null,
+      "commit": null,
+      "shippedAt": null
+    },
+    {
+      "id": "pr-1168",
+      "pr": 1168,
+      "issue": 1167,
+      "tool": "ibno-coder",
+      "title": "Open the scan list from either review toolbar",
+      "summary": "A purple button beside package search opens the scan list and places the cursor there for the next barcode.",
+      "watchFor": [
+        "The count beside Select only shown follows the visible rows."
+      ],
+      "howToSee": [
+        "Load a report and open Needs Manual Review or Other work areas.",
+        "Click the purple scan list button beside the search field."
       ],
       "mergedAt": null,
       "commit": null,

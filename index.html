@@ -3788,6 +3788,7 @@
              button prints its own hidden count so a hidden column always leaves a
              counted trace (the findability rule, #611). -->
         <button class="btn btn-gray col-btn" id="columns-btn-manual" data-col-table="manual" aria-haspopup="true" aria-expanded="false" title="Reorder, resize or hide the columns on this table. Your arrangement is saved and survives new reports and new sort days.">&#8801; Columns</button>
+        <button type="button" class="btn btn-purple" id="manual-search-batch" aria-controls="manual-search">Scan / paste list</button>
         <select class="sort-select queue-search-scope" id="manual-search-scope" aria-label="Search field for manual review">
           <option value="">Row text</option>
           <option value="batch">Scan / paste list</option>
@@ -4065,6 +4066,7 @@
             <button type="button" id="other-areas-view-table" data-queue-view="table" aria-pressed="true">Table</button>
             <button type="button" id="other-areas-view-cards" data-queue-view="cards" aria-pressed="false">Cards</button>
           </div>
+          <button type="button" class="btn btn-purple" id="other-areas-search-batch" aria-controls="other-areas-search">Scan / paste list</button>
           <select class="sort-select queue-search-scope" id="other-areas-search-scope" aria-label="Search field for other work areas">
             <option value="">Row text</option>
           <option value="batch">Scan / paste list</option>
@@ -8265,9 +8267,15 @@ function initSortControls() {
     const el = document.getElementById(id);
     const scope = document.getElementById(id + '-scope');
     if (!el || !scope) return;
+    document.getElementById(id + '-batch').addEventListener('click', () => {
+      const replacingSearch = scope.value !== 'batch';
+      scope.value = 'batch';
+      scope.dispatchEvent(new Event('change'));
+      if (replacingSearch) el.select();
+    });
     function searchChanged() {
       const section = el.closest('.section');
-      if (el.value.trim() && section?.classList.contains('collapsed')) {
+      if ((el.value.trim() || scope.value === 'batch') && section?.classList.contains('collapsed')) {
         section.classList.remove('collapsed');
         if (section.id === 'other-areas-section') setOtherAreasOpen(true);
         rememberSectionOpen(section.id, true);
