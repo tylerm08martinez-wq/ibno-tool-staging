@@ -3798,7 +3798,7 @@
       <label><input type="checkbox" id="ready-select-shown" onchange="selectReadyShown(this.checked)"> Select entry rows</label>
       <span class="filter-note">Shift-click a checkbox to select a range</span>
       <button class="btn btn-gray" id="ready-copy-selected" type="button" onclick="copyReadySelection(false)" title="Copy checked rows with their codes">Copy selected</button>
-      <button class="btn btn-purple" id="ready-copy-ems" type="button" onclick="copyReadySelection(true)" title="One Express tracking number per line">Copy for EMS</button>
+      <button class="btn btn-purple" id="ready-copy-ems" type="button" onclick="copyReadySelection(true)" title="One Express code 59 tracking number per line">Copy Express 59s for EMS</button>
     </div>
   </div>
   <div class="section-table-scroll">
@@ -15830,8 +15830,8 @@ function updateReadySelection() {
   if (!selected.classList.contains('btn-success')) selected.textContent = 'Copy selected (' + checked.length + ')';
   const ems = document.getElementById('ready-copy-ems');
   ems.disabled = !express.length;
-  if (!ems.classList.contains('btn-success')) ems.textContent = (checked.length ? 'Copy selected Express for EMS' : 'Copy Express for EMS') + ' (' + express.length + ')';
-  ems.title = 'Copy ' + express.length + ' Express tracking numbers, one per line, without codes or barcodes';
+  if (!ems.classList.contains('btn-success')) ems.textContent = (checked.length ? 'Copy selected Express 59s for EMS' : 'Copy Express 59s for EMS') + ' (' + express.length + ')';
+  ems.title = 'Copy ' + express.length + ' Express code 59 tracking numbers, one per line';
 }
 
 function copyReadySelection(ems) {

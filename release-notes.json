@@ -1496,6 +1496,24 @@
       "mergedAt": null,
       "commit": null,
       "shippedAt": null
+    },
+    {
+      "id": "pr-1174",
+      "pr": 1174,
+      "issue": 1173,
+      "tool": "ibno-coder",
+      "title": "Copy Express 59 tracking numbers for EMS",
+      "summary": "The EMS button in Ready to Enter now copies only Express packages with current code 59. Each tracking number goes on its own line.",
+      "watchFor": [
+        "When you check rows, the EMS count shows how many of those packages qualify."
+      ],
+      "howToSee": [
+        "Open Ready to Enter with a mix of Express and Ground packages.",
+        "Click Copy Express 59s for EMS and paste the list into your entry."
+      ],
+      "mergedAt": null,
+      "commit": null,
+      "shippedAt": null
     }
   ],
   "queueIssue": 1025
