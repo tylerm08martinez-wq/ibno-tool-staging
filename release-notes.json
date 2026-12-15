@@ -1174,6 +1174,139 @@
       "mergedAt": null,
       "commit": null,
       "shippedAt": null
+    },
+    {
+      "id": "pr-1145",
+      "pr": 1145,
+      "issue": null,
+      "tool": "schedule",
+      "title": "Floater, ITQA and Belt Walkers areas",
+      "summary": "The planner has three new areas: Floater, ITQA and Belt Walkers. Press F, I or W on a day to set one, and each has its own color and count row.",
+      "watchFor": [
+        "Belt Walkers is W, not B, because B is already Cage B.",
+        "The new count rows sit under Overgoods."
+      ],
+      "howToSee": [
+        "Click a day and press F, I or W",
+        "Watch the Floater, ITQA or Belt Walkers count go up by one"
+      ],
+      "mergedAt": null,
+      "commit": null,
+      "shippedAt": null
+    },
+    {
+      "id": "pr-1146",
+      "pr": 1146,
+      "issue": null,
+      "tool": "ssm",
+      "title": "SSM Finder shows who owes a safety meeting and is here",
+      "summary": "A new SSM page on the dashboard. Drop the No Attendance list and a fresh On Premise pull to see who still owes a Structured Safety Meeting and is clocked in now, by belt, with their phone number.",
+      "watchFor": [
+        "On Premise clears itself at the end of the day, so drop a fresh pull each sort.",
+        "Drop the SSM list before On Premise, or the page asks for it first."
+      ],
+      "howToSee": [
+        "Open the SSM tile on the dashboard",
+        "Drop Employees with No Attendance, then On Premise",
+        "Read who is here under each belt"
+      ],
+      "mergedAt": null,
+      "commit": null,
+      "shippedAt": null
+    },
+    {
+      "id": "pr-1147",
+      "pr": 1147,
+      "issue": null,
+      "tool": "ssm",
+      "title": "Print the SSM list and take it on the floor",
+      "summary": "Print list on the SSM page prints the people here now by area, with a box to check off. Phone numbers are gone from the page.",
+      "watchFor": [
+        "The printout only has people clocked in on the last On Premise pull.",
+        "Drop both reports at once, anywhere on the page."
+      ],
+      "howToSee": [
+        "Open the SSM tile on the dashboard",
+        "Drop Employees with No Attendance, then On Premise",
+        "Press Print list"
+      ],
+      "mergedAt": null,
+      "commit": null,
+      "shippedAt": null
+    },
+    {
+      "id": "pr-1148",
+      "pr": 1148,
+      "issue": null,
+      "tool": "ssm",
+      "title": "The SSM page reads the On Premise CSV",
+      "summary": "On Premise now loads as a CSV or as Excel. A pull with nobody from the SSM list is refused, so it cannot read as nobody here.",
+      "watchFor": [
+        "Pull On Premise for all employees, not one selected person."
+      ],
+      "howToSee": [
+        "Open the SSM tile on the dashboard",
+        "Drop Employees with No Attendance, then the On Premise CSV"
+      ],
+      "mergedAt": null,
+      "commit": null,
+      "shippedAt": null
+    },
+    {
+      "id": "pr-1149",
+      "pr": 1149,
+      "issue": null,
+      "tool": "schedule",
+      "title": "Copy a phone-sized picture of the schedule",
+      "summary": "Copy picture on the Schedule page makes a picture that reads on a phone without zooming. Click it, then paste into a text or email.",
+      "watchFor": [
+        "Two weeks stack in one picture, one above the other.",
+        "Days you have not filled in are blank, and the page tells you how many."
+      ],
+      "howToSee": [
+        "Open the Schedule tile on the dashboard",
+        "Press Copy picture",
+        "Paste into a text or email"
+      ],
+      "mergedAt": null,
+      "commit": null,
+      "shippedAt": null
+    },
+    {
+      "id": "pr-1150",
+      "pr": 1150,
+      "issue": null,
+      "tool": "schedule",
+      "title": "The copied schedule picture fits an email",
+      "summary": "Copy picture now pastes at a normal size in an email, so there is nothing to resize. Two weeks of sixteen people still fit a phone.",
+      "watchFor": [
+        "Save picture gives a larger, sharper file than Copy picture."
+      ],
+      "howToSee": [
+        "Press Copy picture on the Schedule page",
+        "Paste into an email"
+      ],
+      "mergedAt": null,
+      "commit": null,
+      "shippedAt": null
+    },
+    {
+      "id": "pr-1152",
+      "pr": 1152,
+      "issue": 1151,
+      "tool": "ibno-coder",
+      "title": "Find packages by field and see work-area counts",
+      "summary": "Choose a search field in either review queue. Browse Report now combines area, ZIP, scanner, belt, trailer and delivery outcome filters, with counts for the rows in view.",
+      "watchFor": [
+        "Changing the queue keeps the Goes To entry with its package."
+      ],
+      "howToSee": [
+        "Load the Post Sort workbook and open Work area breakdown in Manual Review.",
+        "Load an Inbound and Van Scans report, open Browse Report, and choose a ZIP and belt."
+      ],
+      "mergedAt": null,
+      "commit": null,
+      "shippedAt": null
     }
   ],
   "queueIssue": 1025
