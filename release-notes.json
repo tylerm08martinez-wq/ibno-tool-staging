@@ -1418,6 +1418,27 @@
       "mergedAt": null,
       "commit": null,
       "shippedAt": null
+    },
+    {
+      "id": "pr-1166",
+      "pr": 1166,
+      "issue": 1165,
+      "tool": "ibno-coder",
+      "title": "Scan or paste a batch and apply a code to checked packages",
+      "summary": "In Needs Manual Review and Other work areas, scan or paste package IDs, select the matching rows, and apply a chosen code such as 65. Ready to Enter also supports batch lookup and Shift-click range selection.",
+      "watchFor": [
+        "The list summary counts unique tracking numbers and distinguishes hidden matches from numbers missing from Ready.",
+        "Scanned packages remain available for inspection and stay out of entry copies."
+      ],
+      "howToSee": [
+        "Choose the scan list in a review queue. Scan each tracking number and press Enter, then click Select only shown.",
+        "Type 65 beside the checked-row actions, review the eligible count and confirm.",
+        "Open Ready to Enter and paste a column of tracking numbers into Find packages.",
+        "Click a checkbox, then hold Shift and click another checkbox in the same queue."
+      ],
+      "mergedAt": null,
+      "commit": null,
+      "shippedAt": null
     }
   ],
   "queueIssue": 1025

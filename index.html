@@ -506,6 +506,10 @@
     }
     .ready-actions, .ready-scan-views, .ready-select-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
     .ready-actions { justify-content: space-between; padding: 10px 16px; border-block: 1px solid var(--border); background: var(--surface-2); }
+    .ready-find { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; flex-basis: 100%; }
+    .ready-find label { font-size: 12px; font-weight: 650; }
+    #ready-find { width: min(38ch,100%); box-sizing: border-box; resize: none; height: 32px; padding: 6px 9px; font: inherit; font-size: 13px; line-height: 18px; color: var(--text); background: var(--field-bg); border: 1px solid var(--border-strong); border-radius: 5px; }
+    #ready-find-status { font-size: 12px; color: var(--text-muted); }
     .ready-select-tools label { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; }
     .ready-scan-views [aria-pressed="true"] { background: var(--brand-ink); color: var(--surface); border-color: var(--brand-ink); }
     .ready-scan-views label { display: inline-flex; gap: 6px; align-items: center; font-size: 12px; }
@@ -1176,6 +1180,10 @@
       margin-right: 4px;
     }
     .code-input-mini:focus { outline: none; border-color: #4D148C; }
+    .checked-code-controls { display: inline-flex; align-items: center; gap: 4px; }
+    .checked-code-controls .code-input-mini { margin: 0; }
+    #manual-section.collapsed .checked-code-controls,
+    #manual-section.collapsed #chosen-code-skipped-mine { display: none; }
     /* Bucket grouping + batch coding in Needs Manual Review (#batch-code). */
     .manual-group-row td { background:var(--surface-2); border-top:2px solid var(--border); padding:8px 12px; }
     .manual-group-row .g-title { font-weight:700; font-size:13px; color:var(--text); user-select:none; }
@@ -3671,6 +3679,12 @@
        screen (autoExportPairs), and the button labels say which scope that is. -->
   <div class="chips" id="auto-chips" style="display:none"></div>
   <div class="ready-actions" id="ready-actions">
+    <div class="ready-find">
+      <label for="ready-find">Find packages</label>
+      <textarea rows="1" wrap="off" spellcheck="false" id="ready-find" placeholder="Tracking, barcode, recipient or address" title="Search one value or paste a list of tracking numbers" aria-describedby="ready-find-status" oninput="changeReadyFind()" onkeydown="if(event.key==='Escape' && this.value){event.preventDefault();event.stopPropagation();clearReadyFind()}"></textarea>
+      <button class="btn btn-gray" id="ready-find-clear" type="button" disabled onclick="clearReadyFind()">Clear search</button>
+      <span id="ready-find-status" role="status">Paste a tracking list to find a batch.</span>
+    </div>
     <div class="ready-scan-views" role="group" aria-label="Ready entry status">
       <button class="chip" id="ready-pending" type="button" aria-pressed="true" onclick="setReadyScanView('pending')">Needs entry</button>
       <button class="chip" id="ready-all-scans" type="button" aria-pressed="false" onclick="setReadyScanView('all')" title="Show packages needing entry alongside packages with a recorded scan">Include scanned</button>
@@ -3683,6 +3697,7 @@
     <div class="ready-select-tools">
       <label>Last scanner <select class="sort-select" id="ready-scanner" onchange="changeReadyScanner()"><option value="*">All scanners</option></select></label>
       <label><input type="checkbox" id="ready-select-shown" onchange="selectReadyShown(this.checked)"> Select entry rows</label>
+      <span class="filter-note">Shift-click a checkbox to select a range</span>
       <button class="btn btn-gray" id="ready-copy-selected" type="button" onclick="copyReadySelection(false)" title="Copy checked rows with their codes">Copy selected</button>
       <button class="btn btn-purple" id="ready-copy-ems" type="button" onclick="copyReadySelection(true)" title="One Express tracking number per line">Copy for EMS</button>
     </div>
@@ -3775,6 +3790,7 @@
         <button class="btn btn-gray col-btn" id="columns-btn-manual" data-col-table="manual" aria-haspopup="true" aria-expanded="false" title="Reorder, resize or hide the columns on this table. Your arrangement is saved and survives new reports and new sort days.">&#8801; Columns</button>
         <select class="sort-select queue-search-scope" id="manual-search-scope" aria-label="Search field for manual review">
           <option value="">Row text</option>
+          <option value="batch">Scan / paste list</option>
           <option value="tracking">Tracking #</option>
           <option value="barcode">Scan barcode</option>
           <option value="recipient">Recipient / address</option>
@@ -3805,6 +3821,12 @@
         <!-- Copy selected (#copy-selected-manual): copies the checked Manual Review rows'
              tracking #s / full barcodes (honoring the Copy-as toggle), one per line, WITHOUT
              coding them — for pasting into FTrack to research before deciding a code. -->
+        <button class="btn btn-gray" id="mine-select-shown" type="button" onclick="selectOnlyShown('mine')" title="Replace this queue’s selection with the visible package rows" disabled>Select only shown (0)</button>
+        <span class="checked-code-controls">
+          <input type="text" id="chosen-code-mine" class="code-input-mini" list="common-codes" maxlength="5" placeholder="Code…" aria-label="Code for checked packages in Needs Manual Review" autocomplete="off" oninput="updateChosenCodeButton('mine')">
+          <button type="button" id="apply-chosen-mine" class="btn btn-gray" disabled onclick="applyChosenCode('mine')">Apply code (0)</button>
+        </span>
+        <small id="chosen-code-skipped-mine" class="filter-note showing-note" hidden></small>
         <button class="btn btn-gray" id="copy-selected-manual" onclick="copySelectedManual()" disabled title="Copy the checked rows (tracking # or full barcode per the Copy-as toggle) to paste into FTrack — does not code them">Copy selected (0)</button>
         <!-- Print a barcode sheet for the checked rows: full scan barcode + the
              typed Goes To area on each card. Read-only, never codes a row. -->
@@ -4018,6 +4040,12 @@
       <div class="tb-row tb-actions">
         <div class="action-group" role="group" aria-label="Checked rows">
           <span class="scope-cap">Checked rows</span>
+          <button class="btn btn-gray" id="other-select-shown" type="button" onclick="selectOnlyShown('other')" title="Replace this queue’s selection with the visible package rows" disabled>Select only shown (0)</button>
+          <span class="checked-code-controls">
+            <input type="text" id="chosen-code-other" class="code-input-mini" list="common-codes" maxlength="5" placeholder="Code…" aria-label="Code for checked packages in Other work areas" autocomplete="off" oninput="updateChosenCodeButton('other')">
+            <button type="button" id="apply-chosen-other" class="btn btn-gray" disabled onclick="applyChosenCode('other')">Apply code (0)</button>
+          </span>
+          <small id="chosen-code-skipped-other" class="filter-note showing-note" hidden></small>
           <button class="btn btn-gray" id="copy-selected-other-areas" onclick="copySelectedManual('other')" disabled title="Copy the checked rows (tracking # or full barcode per the Copy-as toggle) to paste into FTrack — does not code them">Copy selected (0)</button>
           <button class="btn btn-gray" id="select-area-other" onclick="selectRowsWithArea('other')" title="Check every row here that has a Goes To area and has not been barcoded yet — the outstanding batch, so a second click never reprints cards you already have (#733)">&#10003; Select with area, not barcoded (0)</button>
           <button class="btn btn-gray" id="barcode-selected-other-areas" onclick="barcodeSelected('other')" disabled title="Print a barcode sheet for the checked rows (full barcode + Goes To area) — does not code them">&#9612;&#9613;&#9612; Barcode selected (0)</button>
@@ -4039,6 +4067,7 @@
           </div>
           <select class="sort-select queue-search-scope" id="other-areas-search-scope" aria-label="Search field for other work areas">
             <option value="">Row text</option>
+          <option value="batch">Scan / paste list</option>
             <option value="tracking">Tracking #</option>
             <option value="barcode">Scan barcode</option>
             <option value="recipient">Recipient / address</option>
@@ -7998,9 +8027,11 @@ let currentRecurringMap = {}; // recurring map for the report currently on scree
 let readyItems = [];
 let scanReviewPartial = false;
 let autoItems = [];           // data model for Ready-to-Enter rows (incl. 34 override)
+let readyFindQuery = IbnoMergedView.readyFind('');
 let readyScannerFilter = '*';
 let readyScanView = 'pending';
 const readyChecked = new Set();
+const readyRangeAnchors = RowRangeSelect.createAnchors();
 let autoFilter = { codes: [], categories: [] }; // ephemeral view filter for the auto table
 let manualItems = [];         // data model for the unresolved Manual Review rows
 // #1143: the rows of the loaded report whose ZIP is the 42085 glitch. They are
@@ -8031,7 +8062,7 @@ function resetViewControls() {
   sortState = JSON.parse(JSON.stringify(defaultSorts));
   ['auto', 'express-auto', 'manual', 'other-areas', 'resolved', 'repeat'].forEach(syncSortSelect);
   updateSortHeaders();
-  ['manual-search', 'other-areas-search', 'manual-search-scope', 'other-areas-search-scope'].forEach(id => {
+  ['manual-search', 'other-areas-search', 'manual-search-scope', 'other-areas-search-scope', 'chosen-code-mine', 'chosen-code-other'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.value = '';
   });
@@ -8230,11 +8261,42 @@ function initSortControls() {
     const dir = cur && cur.key === key ? (cur.dir === 'asc' ? 'desc' : 'asc') : firstDir;
     setSort(table, key, dir);
   }));
-  const searchChanged = () => updateQueueView(applyManualSearch);
   ['manual-search', 'other-areas-search'].forEach(id => {
     const el = document.getElementById(id);
-    if (el) el.addEventListener('input', searchChanged);
-    document.getElementById(id + '-scope').addEventListener('change', searchChanged);
+    const scope = document.getElementById(id + '-scope');
+    if (!el || !scope) return;
+    function searchChanged() {
+      const section = el.closest('.section');
+      if (el.value.trim() && section?.classList.contains('collapsed')) {
+        section.classList.remove('collapsed');
+        if (section.id === 'other-areas-section') setOtherAreasOpen(true);
+        rememberSectionOpen(section.id, true);
+        syncCollapseAllButton();
+      }
+      updateQueueView(applyManualSearch);
+    }
+    el.addEventListener('input', searchChanged);
+    el.addEventListener('paste', event => {
+      const text = event.clipboardData?.getData('text/plain');
+      if (!text) return;
+      const tokens = IbnoMergedView.trackingTokens(text);
+      if (scope.value !== 'batch' && !IbnoMergedView.isTrackingList(tokens)) return;
+      event.preventDefault();
+      scope.value = 'batch';
+      el.setRangeText(tokens.join(' '), el.selectionStart, el.selectionEnd, 'end');
+      searchChanged();
+    });
+    el.addEventListener('keydown', event => {
+      if (scope.value !== 'batch' || event.key !== 'Enter') return;
+      event.preventDefault();
+      event.stopPropagation();
+      el.setRangeText(' ', el.selectionStart, el.selectionEnd, 'end');
+      searchChanged();
+    });
+    scope.addEventListener('change', () => {
+      if (scope.value === 'batch') el.focus({preventScroll:true});
+      searchChanged();
+    });
   });
 }
 
@@ -12881,12 +12943,13 @@ function buildGroupHeaderRow(g, count) {
     const cfg = MANUAL_LANES.find(l => body && l.tbody === body.id) || MANUAL_LANES[0];
     const q = String((document.getElementById(cfg.search) || {}).value || '').trim().toLowerCase();
     const field = document.getElementById(cfg.search + '-scope').value;
+    const batch = field === 'batch' ? new Set(IbnoMergedView.trackingTokens(q)) : null;
     const passesChips = cfg.key === 'mine' && mergedManualPredicate();
     // Scoped to THIS header's own tbody so an express select-all never reaches
     // a ground row, and vice versa.
     body.querySelectorAll('tr[data-label][data-bucket="' + g.key + '"]').forEach(row => {
       if (passesChips && !passesChips(row.dataset.label)) return;
-      if (!rowMatchesQuery(row, q, field)) return;   // one shared predicate (#673 finding 8)
+      if (!rowMatchesQuery(row, q, field, batch)) return;   // one shared predicate (#673 finding 8)
       const cb = row.querySelector('.manual-check');
       if (cb) { cb.checked = all.checked; row.classList.toggle('row-checked', all.checked); }
       // A select-all means "everything in this bucket", which is precisely NOT
@@ -13207,6 +13270,36 @@ function updateGroupCounts(tbody) {
 }
 
 // Relabel each group's bulk button with its current checked count, disable at 0.
+function manualCheckScope(body) {
+  const all = Array.from(body.querySelectorAll('tr[data-label]:not([data-coded]) .manual-check:enabled'));
+  const visible = all.filter(box => box.closest('tr').style.display !== 'none');
+  return {all, visible, clear: visible.length > 0 && visible.every(box => box.checked) && all.filter(box => box.checked).length === visible.length};
+}
+
+function updateSelectShownButton(lane) {
+  const scope = manualCheckScope(document.getElementById(lane.tbody));
+  const btn = document.getElementById(lane.key + '-select-shown');
+  btn.disabled = !scope.visible.length && !scope.all.some(box => box.checked);
+  const clear = scope.clear || !scope.visible.length;
+  btn.textContent = clear && !btn.disabled ? 'Clear checks' : 'Select only shown (' + scope.visible.length + ')';
+  btn.title = clear && !btn.disabled ? 'Clear checked rows in this queue' : 'Replace this queue’s selection with the visible package rows';
+}
+
+function selectOnlyShown(key) {
+  const lane = MANUAL_LANES.find(lane => lane.key === key);
+  const body = document.getElementById(lane.tbody);
+  const scope = manualCheckScope(body);
+  const selected = new Set(scope.clear ? [] : scope.visible);
+  for (const box of scope.all) {
+    box.checked = selected.has(box);
+    applyRangeRowSelection({tr: box.closest('tr')}, box.checked, false);
+  }
+  body.querySelectorAll('.manual-group-row .manual-check,.manual-band-row .manual-check').forEach(box => {box.checked = false;});
+  rangeSelectAnchors.clear(body.id);
+  updateBulkButtons();
+  updatePostSortCopyButton();
+}
+
 function updateBulkButtons() {
   // The Select-with-area counts move with the same events as the bulk counts.
   if (typeof updateSelectAreaButtons === 'function') updateSelectAreaButtons();
@@ -13222,6 +13315,7 @@ function updateBulkButtons() {
   // Each lane's "Copy selected" counts only its own checked rows (research copy,
   // no coding), so an express research copy never carries a ground package.
   MANUAL_LANES.forEach(lane => {
+    updateSelectShownButton(lane);
     const btn = document.getElementById(lane.copyBtn);
     if (!btn) return;
     const body = document.getElementById(lane.tbody);
@@ -13249,6 +13343,7 @@ function updateBulkButtons() {
     // "Mark selected as done (M)" can never disagree about which rows are
     // checked. They deliberately report DIFFERENT numbers off it (cards vs raw
     // rows) — see each block — but never a different selection.
+    updateChosenCodeButton(lane.key);
     const plan = laneBarcodeCardPlan(lane);
     const bc = document.getElementById(lane.barcodeBtn);
     if (bc) {
@@ -13325,6 +13420,70 @@ function copySelectedManual(lane) {
       if (btn) btn.textContent = COPY_FAIL_TEXT;
       flashGoesToNote(COPY_FAIL_NOTE, { warn: true });
     });
+}
+
+// The operator chooses the code explicitly. The source and exception checks
+// belong to ReviewPlan; the page supplies the checked rows in displayed order.
+function chosenCodePlan(laneKey) {
+  const lane = MANUAL_LANES.find(l => l.key === laneKey);
+  const body = document.getElementById(lane.tbody);
+  const selected = body.querySelectorAll('tr[data-label] .manual-check:checked');
+  const targets = [];
+  const skipped = new Map();
+  if (selected.length) {
+    const counts = new Map();
+    for (const item of manualItems) counts.set(item.label, (counts.get(item.label) || 0) + 1);
+    const resolved = new Set(resolvedItems.map(item => item.label));
+    const items = new Map(workingLaneItems(laneKey).map(item => [item.label, item]));
+    for (const cb of selected) {
+      const tr = cb.closest('tr[data-label]');
+      const label = tr.dataset.label;
+      const item = items.get(label);
+      let reason;
+      if (!RowRangeSelect.isRendered(tr)) reason = 'hidden by filters or a folded group';
+      else if (isEarlyRow(tr)) reason = 'Post Sort only';
+      else if (!item || tr.dataset.coded || cb.disabled) reason = 'already handled';
+      else if (counts.get(label) !== 1 || resolved.has(label)) reason = 'duplicate tracking number';
+      else if (is503Area(item)) reason = 'assigned to 503';
+      else if (BarcodeDone.isDone(barcodeDoneStore, label)) reason = 'already marked done';
+      else reason = ReviewPlan.chosenCodeExclusion(item, IbnoScanActivity.evidence(item));
+      if (reason) skipped.set(reason, (skipped.get(reason) || 0) + 1);
+      else targets.push({item, tr});
+    }
+  }
+  return {targets, skipped};
+}
+
+function updateChosenCodeButton(laneKey) {
+  const button = document.getElementById('apply-chosen-' + laneKey);
+  const field = document.getElementById('chosen-code-' + laneKey);
+  const code = field.value.trim();
+  const {targets, skipped} = chosenCodePlan(laneKey);
+  button.disabled = !code || !targets.length;
+  button.textContent = 'Apply ' + (code || 'code') + ' (' + targets.length + ')';
+  const note = document.getElementById('chosen-code-skipped-' + laneKey);
+  note.hidden = !skipped.size;
+  note.textContent = skipped.size ? 'Skipped: ' + [...skipped].map(([reason, count]) => count + ' ' + reason).join(' · ') : '';
+  button.title = note.textContent ||
+    'Review the code and eligible package count before applying';
+}
+
+function applyChosenCode(laneKey) {
+  const field = document.getElementById('chosen-code-' + laneKey);
+  const code = field.value.trim();
+  const {targets, skipped} = chosenCodePlan(laneKey);
+  if (!code || !targets.length || targets[0].tr.closest('.section.collapsed')) return;
+  const meaning = ScanCodes.meaning(code, 'status');
+  const title = laneKey === 'mine' ? 'Needs Manual Review' : 'Other work areas';
+  const notes = [...skipped].map(([reason, count]) => count + ' ' + reason);
+  const prompt = 'Apply code ' + code + (meaning ? ' (' + meaning + ')' : '') + ' to ' +
+    targets.length + ' checked package' + (targets.length === 1 ? '' : 's') + ' in ' + title + '?' +
+    (ScanCodes.isKnownCode(code) ? '' : '\nThis code is outside the standard IBNO apply list.') +
+    (notes.length ? '\nSkipped: ' + notes.join(' · ') + '.' : '');
+  if (!confirm(prompt)) return;
+  targets.forEach(({item, tr}, index) => {
+    resolveItem(Object.assign({}, item, {code, skipped: false}), tr, index < targets.length - 1);
+  });
 }
 
 // Code every checked row in a bucket with the bucket's code, immediately.
@@ -13462,6 +13621,7 @@ const MANUAL_LANES = [
 // Goes To box reading 503 (lib/ibno-503.js). The chip counts exclude both, so
 // a chip can never promise rows the list will not produce.
 const MERGED_VIEW_CTX = {
+  findMatches: item => readyFindQuery.matches(item),
   scannerMatches: item => readyScannerFilter === '*' || readyScannerKey(item) === readyScannerFilter,
   filed503: item => is503Area(item),
   scanEvidence: item => IbnoScanActivity.evidence(item),
@@ -13685,7 +13845,9 @@ const FULL_ROW_SEL  = 'tr[data-label]:not([data-provenance="early"])';
 // holds 148, and an early row swept in also lands in postSortChecked, which
 // the paste-to-lookup copy loop reads. Over-selection, never under-selection,
 // but it is a bulk action in a records-tier tool.
-function rowMatchesQuery(tr, q, field) {
+function rowMatchesQuery(tr, q, field, batch) {
+  if (q && field === 'batch') return batch.has(tr.dataset.label.toLowerCase()) ||
+    batch.has((tr.dataset.barcode || '').toLowerCase());
   return IbnoMergedView.matchesQueueSearch(tr, q, field, rowSearchText);
 }
 
@@ -14193,6 +14355,7 @@ function renderResults({ auto, manual, dayType, glitch, scannedAuto = [], partia
   auto = ZipIspBeltLib.withoutGlitchZipRows(auto);
   manual = ZipIspBeltLib.withoutGlitchZipRows(manual);
   readyChecked.clear();
+  readyRangeAnchors.clearAll();
   readyScanView = 'pending';
   autoItems = auto;           // hold the model; exports + overrides read/write here
   readyItems = scannedAuto.length ? auto.concat(scannedAuto) : auto;
@@ -14843,9 +15006,20 @@ function buildAutoRow(item, idx) {
   check.className = 'ready-row-check';
   check.setAttribute('aria-label', 'Select ' + label);
   check.checked = readyChecked.has(item);
-  check.addEventListener('click', event => event.stopPropagation());
+  check.addEventListener('click', event => {
+    event.stopPropagation();
+    RowRangeSelect.handleClick({
+      anchors: readyRangeAnchors,
+      scopeKey: 'ready',
+      scopeEl: tr.closest('table'),
+      id: tr.dataset.idx,
+      shiftKey: event.shiftKey,
+      opts: { rowSelector: 'tr[data-idx]', checkboxSelector: '.ready-row-check:enabled', idAttr: 'data-idx' },
+      onRow: (entry, checked) => setReadyChecked(readyItems[entry.id], checked),
+    });
+  });
   check.addEventListener('change', () => {
-    if (check.checked) readyChecked.add(item); else readyChecked.delete(item);
+    setReadyChecked(item, check.checked);
     updateReadySelection();
   });
   tr.firstElementChild.prepend(check);
@@ -14915,7 +15089,22 @@ function readyScannerKey(item) {
   return String(IbnoScanActivity.evidence(item).last.name || '').trim().toLowerCase();
 }
 
+function resetReadyFind() {
+  document.getElementById('ready-find').value = '';
+  readyFindQuery = IbnoMergedView.readyFind('');
+}
+function changeReadyFind() {
+  readyFindQuery = IbnoMergedView.readyFind(document.getElementById('ready-find').value);
+  applyAutoFilter();
+}
+function clearReadyFind() {
+  resetReadyFind();
+  applyAutoFilter();
+  document.getElementById('ready-find').focus({preventScroll: true});
+}
+
 function resetReadyScanner() {
+  resetReadyFind();
   readyScannerFilter = '*';
   const select = document.getElementById('ready-scanner');
   select.replaceChildren(new Option('All scanners', '*'));
@@ -14941,9 +15130,11 @@ function showReadyForScanner(name) {
   const key = String(name || '').trim().toLowerCase();
   if (!Array.from(select.options).some(option => option.value === key)) return;
   readyChecked.clear();
+  readyRangeAnchors.clearAll();
   readyScanView = 'pending';
   mergedFilters.ready = IbnoMergedView.defaultFilter();
   autoFilter = { codes: [], categories: [] };
+  resetReadyFind();
   select.value = key;
   changeReadyScanner();
   if (!document.getElementById('scanner-panel').hidden) toggleScannerActivity();
@@ -14977,10 +15168,13 @@ function setReadyScanView(view) {
 }
 
 function selectReadyShown(checked) {
-  for (const item of readyEntryItems()) {
-    if (checked) readyChecked.add(item); else readyChecked.delete(item);
-  }
+  readyRangeAnchors.clearAll();
+  for (const item of readyEntryItems()) setReadyChecked(item, checked);
   applyAutoFilter();
+}
+
+function setReadyChecked(item, checked) {
+  if (checked) readyChecked.add(item); else readyChecked.delete(item);
 }
 
 function readyCopyScope(visible) {
@@ -15283,6 +15477,8 @@ function applyMergedReadyFilter(facets) {
   const priorEmpty = document.getElementById('auto-filter-empty');
   if (priorEmpty) priorEmpty.remove();
   let shown = 0, total = 0, scanned = 0, pending = 0;
+  const requested = readyFindQuery.labels;
+  const found = new Set(), visibleLabels = new Set();
   document.querySelectorAll('#auto-section tbody').forEach(tbody => {
     let lastVisible = true;
     for (const tr of tbody.rows) {
@@ -15295,6 +15491,10 @@ function applyMergedReadyFilter(facets) {
       if (!is503Area(item)) { if (hasScan) scanned++; else pending++; }
       const visible = IbnoMergedView.matchesScanView(scan, readyScanView) && readyMatches(item);
       if (visible) shown++;
+      if (requested && !is503Area(item) && readyFindQuery.matches(item)) {
+        found.add(String(item.label).trim().toLowerCase());
+        if (visible) visibleLabels.add(String(item.label).trim().toLowerCase());
+      }
       tr.style.display = visible ? '' : 'none';
       lastVisible = visible;
       if (!visible || hasScan) readyChecked.delete(item);
@@ -15306,11 +15506,21 @@ function applyMergedReadyFilter(facets) {
       if (code) code.disabled = hasScan;
     }
   });
+  document.getElementById('ready-find-clear').disabled = !readyFindQuery.active;
+  const status = document.getElementById('ready-find-status');
+  if (requested) {
+    const parts = [visibleLabels.size + ' of ' + requested.size + ' tracking numbers shown'];
+    if (found.size > visibleLabels.size) parts.push((found.size - visibleLabels.size) + ' hidden by filters');
+    if (requested.size > found.size) parts.push((requested.size - found.size) + ' missing from Ready');
+    status.textContent = parts.join(' · ');
+  } else {
+    status.textContent = readyFindQuery.active ? shown + (shown === 1 ? ' match' : ' matches') : 'Paste a tracking list to find a batch.';
+  }
   if (!shown && total) {
     const empty = document.createElement('tr');
     empty.id = 'auto-filter-empty';
     empty.innerHTML = '<td colspan="8" class="empty-state"></td>';
-    empty.firstChild.textContent = codeActive || readyScannerFilter !== '*' || IbnoMergedView.filterActive(mergedFilters.ready)
+    empty.firstChild.textContent = readyFindQuery.active || codeActive || readyScannerFilter !== '*' || IbnoMergedView.filterActive(mergedFilters.ready)
       ? 'No packages match this filter' : readyScanView === 'pending' ? 'No packages need entry' : 'No packages match this scan view';
     document.getElementById('auto-tbody').appendChild(empty);
   }
@@ -15360,7 +15570,7 @@ function readyExportScope() {
   let word = 'All';
   // The code/category axis keeps the page's existing idiom ("shown"), and it
   // wins when both axes are lit because no single word names that slice.
-  if (codeActive || readyScannerFilter !== '*') word = 'shown';
+  if (readyFindQuery.active || codeActive || readyScannerFilter !== '*') word = 'shown';
   else if (lane === 'express') word = 'Express';
   else if (lane === 'ground') word = 'Ground';
   return { lane: lane, word: word, count: autoExportPairs().length };
@@ -15419,6 +15629,9 @@ function applyManualSearch() {
     const q = String((input && input.value) || '').trim().toLowerCase();
     const active = q.length > 0;
     const field = document.getElementById(lane.search + '-scope').value;
+    const batch = field === 'batch' ? new Set(IbnoMergedView.trackingTokens(q)) : null;
+    const matchedIds = batch && new Set();
+    if (input) input.placeholder = batch ? 'Scan, then Enter, or paste tracking numbers' : 'Search packages or paste tracking numbers…';
     const emptyId = lane.tbody + '-search-empty';
     const priorEmpty = document.getElementById(emptyId);
     if (priorEmpty) priorEmpty.remove();
@@ -15447,14 +15660,14 @@ function applyManualSearch() {
       // report a queue longer than the one in front of him.
       if (tr.dataset.coded) {
         const codedBkt = tr.dataset.codedBucket;
-        const codedVisible = !codedHidden && rowMatchesQuery(tr, q, field) &&
+        const codedVisible = !codedHidden && rowMatchesQuery(tr, q, field, batch) &&
           (active || !manualCollapsed[codedBkt]);
         tr.style.display = codedVisible ? '' : 'none';
         lastVisible = codedVisible;
         if (codedVisible && codedBkt) groupHasMatch[codedBkt] = true;
         return;
       }
-      const match = rowMatchesQuery(tr, q, field) && passesChips(lane, tr);
+      const match = rowMatchesQuery(tr, q, field, batch) && passesChips(lane, tr);
       // A row shows if it matches the search and its bucket isn't collapsed. An
       // ACTIVE search overrides collapse, so searching always reveals its hits even
       // when every group starts collapsed; clearing the search re-collapses them.
@@ -15463,6 +15676,11 @@ function applyManualSearch() {
       lastVisible = visible;
       if (match) {
         shown++;
+        if (batch) {
+          for (const id of [tr.dataset.label, tr.dataset.barcode]) {
+            if (id && batch.has(id.toLowerCase())) matchedIds.add(id.toLowerCase());
+          }
+        }
         groupHasMatch[tr.dataset.bucket] = true;
         if (areaBreakdown) areaBreakdown.push(tr.querySelector('td[data-col="workarea"]')?.textContent.trim() || '');
       }
@@ -15527,6 +15745,7 @@ function applyManualSearch() {
     // Every lane has an early population now (issue #663 Option B), the
     // 'express-other' lane emphatically included: on a real pull it is where
     // 72 of the 73 early Express rows land.
+    updateSelectShownButton(lane);
     const total = workingLaneItems(lane.key).length + workingEarlyLaneItems(lane.key).length;
     // Issue #673 review finding 2 (continued): `shown` used to count only the
     // matches inside this lane's full-report tbody, because the lane's early
@@ -15547,10 +15766,13 @@ function applyManualSearch() {
       empty.innerHTML = '<td colspan="' + MANUAL_COLSPAN + '" class="empty-state">No rows match this search</td>';
       tbody.appendChild(empty);
     }
+    updateChosenCodeButton(lane.key);
     // Single owner of this note. While searching it reports the slice; otherwise
     // it states absence, so "none today" never reads as a parse failure.
-    if (note) note.textContent = active ? ('showing ' + shown + ' of ' + total)
-                                        : (total === 0 ? lane.absent : '');
+    if (note) {
+      if (batch?.size) note.textContent = matchedIds.size + ' of ' + batch.size + ' IDs matched · ' + shown + ' packages';
+      else note.textContent = active ? ('showing ' + shown + ' of ' + total) : (total === 0 ? lane.absent : '');
+    }
 
     // "showing X of Y" for the CHIPS, on the merged section's own header, kept
     // separate from the search note above so the two never overwrite each
@@ -24577,7 +24799,7 @@ function buildActionCell(item, tr) {
 // three-way persistence split): it resets on every load and every fresh pull.
 let codedHidden = false;
 
-function markRowCoded(tr, item) {
+function markRowCoded(tr, item, deferRefresh = false) {
   if (!tr) return;
   tr.classList.add('row-coded');
   const code = String((item && item.code) || '');
@@ -24609,7 +24831,7 @@ function markRowCoded(tr, item) {
     // untouched.
     if (tr.closest && tr.closest('.assigned-body')) attachAssignedBackButton(tr);
   }
-  renderCodedChip();
+  if (!deferRefresh) renderCodedChip();
 }
 
 // The coded rows a fresh render has to put back. Read off the MODEL
@@ -24694,7 +24916,7 @@ function toggleCodedHidden() {
   if (workModeOn) refreshWorkBar();
 }
 
-function resolveItem(item, tr) {
+function resolveItem(item, tr, deferRefresh = false) {
   // Remove ONLY the applied row (and its detail row, if expanded). Do NOT rebuild
   // the whole manual table — that would wipe every OTHER row's <input> and the
   // codes typed-but-not-yet-applied into them, which is exactly the rapid-entry
@@ -24718,7 +24940,7 @@ function resolveItem(item, tr) {
     // hand is on the scanner is the failure this replaces. The record is
     // unchanged — the item still moves into resolvedItems below and Manually
     // Resolved is still the terminus — only the row's fate on screen changed.
-    markRowCoded(tr, item);
+    markRowCoded(tr, item, true);
   }
 
   // Move the item from the unresolved manual model into resolved (the
@@ -24730,6 +24952,8 @@ function resolveItem(item, tr) {
   const next = IbnoSession.resolve(manualItems, resolvedItems, item);
   manualItems = next.manual;
   resolvedItems = next.resolved;
+  // A batch transitions each row, then repaints and saves its lane once.
+  if (deferRefresh) return;
 
   updateManualBadge();
   // Drop the group header once its bucket has no rows left (#batch-code).
@@ -26207,6 +26431,7 @@ function resetApp() {
   scanReviewPartial = false;
   resetReadyScanner();
   readyChecked.clear();
+  readyRangeAnchors.clearAll();
   readyScanView = 'pending';
   manualItems = [];
   glitchHeldMain = [];   // #1143: held rows belong to the report that just left
