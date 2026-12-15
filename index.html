@@ -504,6 +504,13 @@
       transition: transform 0.15s;
       vertical-align: middle;
     }
+    .ready-actions, .ready-scan-views, .ready-select-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+    .ready-actions { justify-content: space-between; padding: 10px 16px; border-block: 1px solid var(--border); background: var(--surface-2); }
+    .ready-select-tools label { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; }
+    .ready-scan-views [aria-pressed="true"] { background: var(--brand-ink); color: var(--surface); border-color: var(--brand-ink); }
+    .ready-row-check { margin-right: 6px; vertical-align: middle; }
+    #auto-section tr:has(.ready-row-check:checked) > td { background: var(--hover-soft); }
+    .section.collapsed > .ready-actions,
     .section.collapsed > .section-table-scroll,
     .section.collapsed > table,
     .section.collapsed > .chips { display: none; }
@@ -1310,7 +1317,7 @@
     .package-record-head, .barcode-record-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px 18px; flex-wrap: wrap; }
     .package-record-head strong, .barcode-record-head h2 { margin: 0; color: var(--text); font-size: 17px; line-height: 1.25; font-weight: 700; }
     .package-record-source, #barcode-record-source { font-size: 12px; color: var(--text-muted); }
-    .package-record-groups { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 12px; }
+    .package-record-groups { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(210px,100%),1fr)); gap: 20px; margin-top: 12px; }
     .package-record-group { min-width: 0; border-top: 1px solid var(--border-strong); padding-top: 7px; }
     .package-record-group h4 { margin: 0 0 8px; color: var(--brand-ink); font-size: 12px; }
     .package-record-group dl { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px 18px; margin: 0; }
@@ -1422,7 +1429,7 @@
     .search-rec-head { display: flex; gap: 14px; align-items: center; padding: 9px 12px; background: var(--surface-2); cursor: pointer; font-size: 13px; }
     .search-rec-head .mono { font-weight: 700; }
     .search-rec-head .srec-addr { color: var(--text-muted); flex: 1; }
-    .search-rec-head .srec-toggle { color: #047857; font-size: 12px; }
+    .search-rec-head .srec-toggle { color: var(--brand-ink); background: var(--surface); border: 1px solid var(--border); border-radius: 4px; padding: 4px 7px; font-size: 12px; cursor: pointer; }
     .search-rec-head .srec-meta { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
     .srec-meta .srec-pill { display: inline-flex; align-items: baseline; gap: 4px; padding: 1px 7px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-3); font-size: 11px; color: var(--text); }
     .srec-meta .srec-pill .k { color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.03em; font-size: 9px; }
@@ -2988,6 +2995,21 @@
     #settings-panel .setting-field { display: grid; min-width: 0; gap: 5px; margin: 0; }
     #settings-panel .setting-field input { width: 100%; min-width: 0; }
     #settings-panel .settings-actions { flex-wrap: wrap; }
+    #scanner-panel { margin-bottom: 20px; }
+    #scanner-panel[hidden] { display: none; }
+    .scanner-body { padding: 14px clamp(14px,2vw,28px); }
+    #scanner-status { color: var(--shell-muted); margin-bottom: 10px; }
+    #scanner-totals { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 14px; }
+    #scanner-totals > div { flex: 1 1 120px; border: 1px solid var(--shell-rule); border-radius: 5px; padding: 8px 12px; }
+    #scanner-totals strong, #scanner-totals span { display: block; }
+    #scanner-totals strong { font: 700 20px var(--desk-type); }
+    #scanner-totals span { font-size: 12px; color: var(--shell-muted); }
+    #scanner-table th button { background: transparent; color: inherit; border: 0; font: inherit; text-align: inherit; cursor: pointer; }
+    #scanner-table th[aria-sort="ascending"] button::after { content: " ↑"; }
+    #scanner-table th[aria-sort="descending"] button::after { content: " ↓"; }
+    #scanner-status.scanner-partial { border-inline-start: 3px solid var(--warn-ink); padding-inline-start: 9px; font-weight: 650; }
+    .scanner-body .hint-text { margin-top: 12px; }
+    .ready-last-scan { display: block; margin-top: 3px; font-size: 11px; color: var(--text-muted); }
 </style>
   <link rel="stylesheet" href="theme.css">
   <script>(function(){try{if(localStorage.getItem('dashboard_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
@@ -3034,6 +3056,7 @@
   <button class="btn btn-gray" id="work-toggle" aria-pressed="false" onclick="setWorkMode(!workModeOn)" title="Work the manual review list top to bottom: Street column, quiet chips, keyboard entry (shortcut: W)"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 10 7-10 7z"/></svg><span>Work mode</span></button>
   <button class="btn btn-gray" id="raw-viewer-toggle" aria-controls="raw-viewer-panel" aria-expanded="false" onclick="toggleRawViewer()"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>Browse Report</span></button>
   <button class="btn btn-gray" id="search-toggle" aria-controls="search-panel" aria-expanded="false" onclick="toggleSearch()"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="6"/><path d="m15 15 5.5 5.5"/></svg><span>Search Data</span></button>
+  <button class="btn btn-gray" id="scanner-toggle" aria-controls="scanner-panel" aria-expanded="false" onclick="toggleScannerActivity()"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 20h18M6 16v-5m6 5V4m6 12V8"/></svg><span>Scanner activity</span></button>
   <button class="btn btn-gray" id="history-toggle" aria-controls="history-panel" aria-expanded="false" onclick="toggleHistory()"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.2 7M3 5v6h6M12 7v5l3 2"/></svg><span>Repeat History</span></button>
   <button class="btn btn-gray" id="code-lookup-toggle" aria-controls="code-lookup-panel" aria-expanded="false" onclick="toggleCodeLookup()"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16M7 4v16M11 4v16M14 4v16M19 4v16"/></svg><span>Code Lookup</span></button>
   <button class="btn btn-gray" id="settings-toggle" aria-controls="settings-panel" aria-expanded="false" onclick="toggleSettings()"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h5m5 0h6M4 17h9m5 0h2"/><circle cx="11.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg><span>Settings</span></button>
@@ -3078,6 +3101,27 @@
 </div>
 
 <div id="day-export-status" role="status" style="display:none;margin-bottom:16px;font-size:13px;color:var(--text-muted);"></div>
+
+<div id="scanner-panel" class="desk-reference" role="region" aria-labelledby="scanner-title" hidden>
+  <div class="hist-head">
+    <h2 id="scanner-title">Scanner activity</h2>
+    <span class="hist-sub">Packages handled by each reported scanner, grouped by inbound sort day.</span>
+  </div>
+  <div class="hist-toolbar">
+    <label>Period <select id="scanner-period" class="sort-select" onchange="refreshScannerActivity()">
+      <option value="day">Loaded sort day</option><option value="all">All available days</option>
+    </select></label>
+    <input id="scanner-search" class="hist-search" type="search" placeholder="Find a scanner…" aria-label="Find a scanner" oninput="paintScannerActivity()">
+  </div>
+  <div class="scanner-body">
+    <p id="scanner-status" role="status"></p>
+    <div id="scanner-totals"></div>
+    <div class="desk-history-scroll"><table id="scanner-table">
+      <thead><tr></tr></thead><tbody></tbody>
+    </table></div>
+    <p class="hint-text">A package counts once per person per sort day. “No van / delivery” groups packages by the last recorded inbound scanner. “Ready now” counts the loaded entry queue across all its filters.</p>
+  </div>
+</div>
 
 <div id="search-panel" class="desk-reference" role="region" aria-labelledby="search-title">
   <div class="hist-head">
@@ -3462,6 +3506,7 @@
       <h2>&#10003; Ready to Enter</h2>
       <span class="badge" id="auto-badge">0</span>
       <span class="filter-note" id="auto-ground-note"></span>
+      <span class="filter-note" id="ready-scan-note"></span>
       <span class="filter-note" id="auto-filter-note"></span>
       <!-- "showing X of Y" whenever a chip filter is active on this section.
            Filtered-out rows are announced before they can be missed. -->
@@ -3471,7 +3516,7 @@
       <!-- ONE sort dropdown and ONE TSV copy for the merged section (spec #690,
            user story 31: end-of-day OPS2 entry is unchanged). The dropdown
            drives BOTH lanes' sort state, so one order governs one section. -->
-      <select class="sort-select" id="auto-sort" aria-label="Sort Ready to Enter">
+      <select class="sort-select" id="auto-sort" aria-label="Sort Ready to Enter within each service" title="Sort packages within each service. Choose Service to change which lane appears first.">
         <option value="report">Report order</option>
         <option value="time">Newest scan first</option>
         <option value="time-asc">Oldest scan first</option>
@@ -3491,6 +3536,18 @@
        Copy All / TSV export exactly what these and the service chips leave on
        screen (autoExportPairs), and the button labels say which scope that is. -->
   <div class="chips" id="auto-chips" style="display:none"></div>
+  <div class="ready-actions" id="ready-actions">
+    <div class="ready-scan-views" role="group" aria-label="Ready entry status">
+      <button class="chip" id="ready-pending" type="button" aria-pressed="true" onclick="setReadyScanView(false)">Needs entry</button>
+      <button class="chip" id="ready-scanned" type="button" aria-pressed="false" onclick="setReadyScanView(true)">Already scanned</button>
+    </div>
+    <div class="ready-select-tools">
+      <label>Last scanner <select class="sort-select" id="ready-scanner" onchange="changeReadyScanner()"><option value="*">All scanners</option></select></label>
+      <label><input type="checkbox" id="ready-select-shown" onchange="selectReadyShown(this.checked)"> Select shown</label>
+      <button class="btn btn-gray" id="ready-copy-selected" type="button" onclick="copyReadySelection(false)" title="Copy checked rows with their codes">Copy selected</button>
+      <button class="btn btn-purple" id="ready-copy-ems" type="button" onclick="copyReadySelection(true)" title="One Express tracking number per line">Copy for EMS</button>
+    </div>
+  </div>
   <div class="section-table-scroll">
   <table>
     <thead>
@@ -3499,13 +3556,13 @@
              from the manual tables because it is a different column set. Code
              is locked here for the same reason Goes To is locked there: it is
              the column Tyler WRITES, and job 3 ends at it. -->
-        <th data-col="label">Tracking #</th>
-        <th data-col="code">Code</th>
-        <th data-col="category">Category</th>
-        <th class="sortable" data-table="auto" data-sort="time" data-col="inbound">Inbound Date</th>
-        <th class="sortable" data-table="auto" data-sort="time" data-col="scan">Scan Time</th>
-        <th class="sortable" data-table="auto" data-sort="address" data-col="recipient">Recipient / Address</th>
-        <th data-col="service">Service</th>
+        <th data-col="label" class="sortable" data-table="auto" data-sort="label">Tracking #</th>
+        <th data-col="code" class="sortable" data-table="auto" data-sort="code">Code</th>
+        <th data-col="category" class="sortable" data-table="auto" data-sort="category">Category</th>
+        <th class="sortable" data-col="inbound" data-table="auto" data-sort="inbound">Inbound Date</th>
+        <th class="sortable" data-col="scan" data-table="auto" data-sort="time">Scan Time</th>
+        <th class="sortable" data-col="recipient" data-table="auto" data-sort="address">Recipient / Address</th>
+        <th data-col="service" class="sortable" data-table="auto" data-sort="service">Service</th>
         <th style="width:54px" data-col="actions" data-col-role="trail"></th>
       </tr>
     </thead>
@@ -3684,19 +3741,19 @@
              checkbox, the Resolve cell) carry data-col-role so the model keeps
              them pinned at the ends. -->
         <th style="width:28px" data-col="select" data-col-role="lead"></th>
-        <th data-col="label">Tracking #</th>
-        <th data-col="category">Category</th>
-        <th class="sortable" data-table="manual" data-sort="time" data-col="inbound">Inbound Date</th>
-        <th class="sortable" data-table="manual" data-sort="time" data-col="scan">Scan Time</th>
-        <th data-col="workarea">IB_WORK_AREA</th>
-        <th class="sortable street-col" data-table="manual" data-sort="street" data-col="street" title="House number and street only — what you paste into FRO. Shown while Copy mode is on.">Street</th>
-        <th class="sortable goesto-col" data-table="manual" data-sort="goesto" data-col="goesto" title="Where this package ACTUALLY goes — typed by you, printed on the barcode. Not from the report.">Goes To</th>
-        <th class="sortable" data-table="manual" data-sort="zip" data-col="zip">ZIP</th>
-        <th class="sortable" data-table="manual" data-sort="isp" data-col="isp">Service Provider</th>
-        <th data-col="reason">Reason</th>
-        <th class="sortable" data-table="manual" data-sort="address" data-col="recipient">Recipient / Address</th>
-        <th data-col="service">Service</th>
-        <th style="width:180px" data-col="code" data-col-role="trail">Resolve</th>
+        <th data-col="label" class="sortable" data-table="manual" data-sort="label">Tracking #</th>
+        <th data-col="category" class="sortable" data-table="manual" data-sort="category">Category</th>
+        <th class="sortable" data-col="inbound" data-table="manual" data-sort="inbound">Inbound Date</th>
+        <th class="sortable" data-col="scan" data-table="manual" data-sort="time">Scan Time</th>
+        <th data-col="workarea" class="sortable" data-table="manual" data-sort="wa">IB_WORK_AREA</th>
+        <th class="sortable street-col" data-col="street" title="House number and street only — what you paste into FRO. Shown while Copy mode is on." data-table="manual" data-sort="street">Street</th>
+        <th class="sortable goesto-col" data-col="goesto" title="Where this package ACTUALLY goes — typed by you, printed on the barcode. Not from the report." data-table="manual" data-sort="goesto">Goes To</th>
+        <th class="sortable" data-col="zip" data-table="manual" data-sort="zip">ZIP</th>
+        <th class="sortable" data-col="isp" data-table="manual" data-sort="isp">Service Provider</th>
+        <th data-col="reason" class="sortable" data-table="manual" data-sort="reason">Reason</th>
+        <th class="sortable" data-col="recipient" data-table="manual" data-sort="address">Recipient / Address</th>
+        <th data-col="service" class="sortable" data-table="manual" data-sort="service">Service</th>
+        <th style="width:180px" data-col="code" data-col-role="trail" class="sortable" data-table="manual" data-sort="code">Resolve</th>
       </tr>
     </thead>
     <!-- ONE tbody per lane (#703). #post-sort-tbody, the sibling that held this
@@ -3729,13 +3786,13 @@
   <table>
     <thead>
       <tr>
-        <th>Tracking #</th>
-        <th>Code</th>
+        <th class="sortable" data-table="resolved" data-sort="label">Tracking #</th>
+        <th class="sortable" data-table="resolved" data-sort="code">Code</th>
         <th class="sortable" data-table="resolved" data-sort="category">Category</th>
-        <th>IB_WORK_AREA</th>
-        <th>Reason</th>
+        <th class="sortable" data-table="resolved" data-sort="wa">IB_WORK_AREA</th>
+        <th class="sortable" data-table="resolved" data-sort="reason">Reason</th>
         <th class="sortable" data-table="resolved" data-sort="address">Recipient / Address</th>
-        <th>Service</th>
+        <th class="sortable" data-table="resolved" data-sort="service">Service</th>
         <th style="width:72px"></th>
       </tr>
     </thead>
@@ -3764,10 +3821,10 @@
   <table>
     <thead>
       <tr>
-        <th>Tracking #</th>
+        <th class="sortable" data-table="repeat" data-sort="label">Tracking #</th>
         <th class="sortable" data-table="repeat" data-sort="count">Times Seen</th>
         <th class="sortable" data-table="repeat" data-sort="date">Inbound Dates</th>
-        <th>Category</th>
+        <th class="sortable" data-table="repeat" data-sort="category">Category</th>
         <th class="sortable" data-table="repeat" data-sort="address">Recipient / Address</th>
       </tr>
     </thead>
@@ -3871,19 +3928,19 @@
                merged section above (#701): Other work areas is the same rows
                with the same columns, so one arrangement governs both tables. -->
           <th style="width:28px" data-col="select" data-col-role="lead"></th>
-          <th class="sortable" data-table="other-areas" data-sort="report" data-col="label">Tracking #</th>
-          <th class="sortable" data-table="other-areas" data-sort="category" data-col="category">Category</th>
-          <th class="sortable" data-table="other-areas" data-sort="time" data-col="inbound">Inbound Date</th>
-          <th class="sortable" data-table="other-areas" data-sort="time" data-col="scan">Scan Time</th>
-          <th class="sortable" data-table="other-areas" data-sort="wa" data-col="workarea">IB_WORK_AREA</th>
-          <th class="sortable street-col" data-table="other-areas" data-sort="street" data-col="street" title="House number and street only — what you paste into FRO. Shown while Copy mode is on.">Street</th>
-          <th class="sortable goesto-col" data-table="other-areas" data-sort="goesto" data-col="goesto" title="Where this package ACTUALLY goes — typed by you, printed on the barcode. Not from the report.">Goes To</th>
-          <th class="sortable" data-table="other-areas" data-sort="zip" data-col="zip">ZIP</th>
-          <th class="sortable" data-table="other-areas" data-sort="isp" data-col="isp">Service Provider</th>
-          <th class="sortable" data-table="other-areas" data-sort="reason" data-col="reason">Reason</th>
-          <th class="sortable" data-table="other-areas" data-sort="address" data-col="recipient">Recipient / Address</th>
-          <th data-col="service">Service</th>
-          <th style="width:180px" data-col="code" data-col-role="trail">Resolve</th>
+          <th class="sortable" data-col="label" data-table="other-areas" data-sort="label">Tracking #</th>
+          <th class="sortable" data-col="category" data-table="other-areas" data-sort="category">Category</th>
+          <th class="sortable" data-col="inbound" data-table="other-areas" data-sort="inbound">Inbound Date</th>
+          <th class="sortable" data-col="scan" data-table="other-areas" data-sort="time">Scan Time</th>
+          <th class="sortable" data-col="workarea" data-table="other-areas" data-sort="wa">IB_WORK_AREA</th>
+          <th class="sortable street-col" data-col="street" title="House number and street only — what you paste into FRO. Shown while Copy mode is on." data-table="other-areas" data-sort="street">Street</th>
+          <th class="sortable goesto-col" data-col="goesto" title="Where this package ACTUALLY goes — typed by you, printed on the barcode. Not from the report." data-table="other-areas" data-sort="goesto">Goes To</th>
+          <th class="sortable" data-col="zip" data-table="other-areas" data-sort="zip">ZIP</th>
+          <th class="sortable" data-col="isp" data-table="other-areas" data-sort="isp">Service Provider</th>
+          <th class="sortable" data-col="reason" data-table="other-areas" data-sort="reason">Reason</th>
+          <th class="sortable" data-col="recipient" data-table="other-areas" data-sort="address">Recipient / Address</th>
+          <th data-col="service" class="sortable" data-table="other-areas" data-sort="service">Service</th>
+          <th style="width:180px" data-col="code" data-col-role="trail" class="sortable" data-table="other-areas" data-sort="code">Resolve</th>
         </tr>
       </thead>
       <!-- Post Sort early rows demoted by the same population rule land in
@@ -4382,6 +4439,7 @@
 <script src="lib/view-collapse.js"></script>
 <!-- Getting around a long page (#1041): where a jump lands, which key
      navigates, and which sections the strip may offer. -->
+<script src="lib/ibno-package-detail.js"></script>
 <script src="lib/page-nav.js"></script>
 <!-- Park and the Parked tab (#698): the defer state's rules. A sort-day day
      store, loaded after sort-day.js whose day-store mechanics it delegates
@@ -4439,6 +4497,7 @@
 <script src="lib/eops.js"></script>
 <script src="lib/data-table.js"></script>
 <script src="lib/ibno-archive.js"></script>
+<script src="lib/ibno-scan-activity.js"></script>
 <script src="lib/ibno-session.js"></script>
 <script src="lib/scan-codes.js"></script>
 <script src="lib/ibno-sync.js"></script>
@@ -5846,7 +5905,38 @@ const ArchiveStore = (function () {
     return { rows: IbnoArchive.seenRowsForDay(memRecordsForDay(d), d), failed: false };
   }
 
-  return { addAll: addAll, search: search, count: count, clear: clear,
+  // Walk in batches so archive totals do not retain full raw records or
+  // perform a separate IndexedDB round trip for every package in a month.
+  async function visitScannerRecords(visit, current) {
+    if (!hasIDB) {
+      for (const key of Array.from(mem.keys()).sort()) {
+        const entry = mem.get(key);
+        visit(entry.rec, entry.seenDay);
+      }
+      return;
+    }
+    const db = await openDB();
+    try {
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE, 'readonly');
+        const os = tx.objectStore(STORE);
+        const batch = range => {
+          const req = os.getAll(range, 600);
+          req.onsuccess = () => {
+            if (!current()) return;
+            const entries = req.result;
+            entries.forEach(entry => visit(entry.rec, entry.seenDay));
+            if (entries.length === 600) batch(IDBKeyRange.lowerBound(entries[entries.length - 1].key, true));
+          };
+        };
+        tx.oncomplete = resolve;
+        tx.onabort = tx.onerror = () => reject(tx.error);
+        batch(null);
+      });
+    } finally { db.close(); }
+  }
+
+  return { addAll: addAll, search: search, count: count, clear: clear, visitScannerRecords,
            recordsForDay: recordsForDay };
 })();
 
@@ -5924,7 +6014,7 @@ function archiveSeenDay(records, hint) {
 async function ingestArchive(rows) {
   const records = IbnoArchive.recordsFromRows(rows);
   const write = (async function () {
-    try { await ArchiveStore.addAll(records, new Date(), archiveSeenDay(records)); renderSearchCount(); }
+    try { await ArchiveStore.addAll(records, new Date(), archiveSeenDay(records)); renderSearchCount(); refreshScannerActivity(); }
     catch (e) { /* archive is best-effort; never block coding on it */ }
   })();
   lastArchiveWrite = write;
@@ -5950,11 +6040,125 @@ async function ingestArchiveRecords(records, dayHint) {
   const list = Array.isArray(records) ? records : [];
   if (!list.length) return;
   const write = (async function () {
-    try { await ArchiveStore.addAll(list, new Date(), archiveSeenDay(list, dayHint)); renderSearchCount(); }
+    try { await ArchiveStore.addAll(list, new Date(), archiveSeenDay(list, dayHint)); renderSearchCount(); refreshScannerActivity(); }
     catch (e) { /* archive is best-effort; never block coding on it */ }
   })();
   lastArchiveWrite = write;
   await write;
+}
+
+let scannerPostSortRecords = [];
+let scannerView = null;
+let scannerRequest = 0;
+let scannerSort = {key: 'packages', ascending: false};
+const scannerColumns = [['name','Scanner'], ['packages','Packages handled'], ['inbound','Inbound'], ['van','Van'], ['pending','No van / delivery'], ['ready','Ready now']];
+
+function toggleScannerActivity() {
+  const panel = document.getElementById('scanner-panel');
+  panel.hidden = !panel.hidden;
+  document.getElementById('scanner-toggle').setAttribute('aria-expanded', String(!panel.hidden));
+  if (!panel.hidden) {
+    if (!loadedReportDay) document.getElementById('scanner-period').value = 'all';
+    refreshScannerActivity();
+  } else scannerRequest++;
+}
+
+async function refreshScannerActivity() {
+  if (document.getElementById('scanner-panel').hidden) return;
+  const request = ++scannerRequest;
+  const all = document.getElementById('scanner-period').value === 'all';
+  const day = loadedReportDay || '';
+  const activeRecords = lastRows ? IbnoArchive.recordsFromRows(lastRows) : scannerPostSortRecords.slice();
+  const restored = !!day && !lastRows && !scannerPostSortRecords.length;
+  if (restored) {
+    for (const list of [autoItems, manualItems, resolvedItems, postSortItems]) {
+      for (const item of list) activeRecords.push(item);
+    }
+  }
+  let counts = all ? IbnoScanActivity.archiveSummary(activeRecords, day) : IbnoScanActivity.accumulator();
+  const include = (record, fallbackDay) => {
+    const recordDay = IbnoRules.toIsoDate(record.INBOUND_DATE || record.inboundDate) || fallbackDay;
+    if (all || (day && day === recordDay)) counts.add(record, fallbackDay);
+  };
+  scannerView = null;
+  paintScannerActivity();
+  document.getElementById('scanner-status').textContent = 'Reading scan records…';
+  let readFailed = false;
+  try {
+    if (all) await ArchiveStore.visitScannerRecords((record, seenDay) => include(record, seenDay), () => request === scannerRequest);
+    else if (day) {
+      const history = await ArchiveStore.recordsForDay(day);
+      readFailed = history.failed;
+      history.rows.forEach(record => include(record, day));
+    }
+  } catch (_) {
+    readFailed = true;
+    counts = all ? IbnoScanActivity.archiveSummary(activeRecords, day) : IbnoScanActivity.accumulator();
+  }
+  if (request !== scannerRequest) return;
+  if (!all) activeRecords.forEach(record => include(record, day));
+  scannerView = counts.result();
+  const period = all ? 'Loaded report and up to 30 days of local archive' : (day ? 'Inbound sort day · ' + day : 'Load a report to see its sort day');
+  const coverage = restored ? 'Restored session · Partial scan counts. Reload the source report for full coverage. ' : '';
+  const status = document.getElementById('scanner-status');
+  status.textContent = coverage + period + (readFailed ? ' · Archive unavailable. Only available report records are counted.' : '');
+  status.classList.toggle('scanner-partial', restored || readFailed);
+  paintScannerActivity();
+}
+
+function paintScannerActivity() {
+  const table = document.getElementById('scanner-table');
+  const tbody = table.tBodies[0];
+  const header = table.tHead.rows[0];
+  const esc = ToolHelpers.escapeHtml;
+  const totals = document.getElementById('scanner-totals');
+  if (!header.cells.length) {
+    tbody.addEventListener('click', event => {
+      const button = event.target.closest('button.scanner-drill');
+      if (button) showReadyForScanner(button.dataset.scanner);
+    });
+    scannerColumns.forEach(([key, label]) => {
+      const cell = document.createElement('th');
+      cell.scope = 'col';
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = label;
+      button.addEventListener('click', () => {
+        scannerSort = {key, ascending: scannerSort.key === key ? !scannerSort.ascending : key === 'name'};
+        paintScannerActivity();
+      });
+      cell.appendChild(button);
+      header.appendChild(cell);
+    });
+  }
+  scannerColumns.forEach(([key], index) => {
+    const cell = header.cells[index];
+    if (key === scannerSort.key) cell.setAttribute('aria-sort', scannerSort.ascending ? 'ascending' : 'descending');
+    else cell.removeAttribute('aria-sort');
+  });
+  if (!scannerView) { tbody.textContent = ''; totals.textContent = ''; return; }
+  const eligible = autoItems.filter(item => item.code && !is503Area(item) && !readyHasScan(item));
+  const {people, totals: t} = IbnoScanActivity.withReady(scannerView, eligible);
+  totals.innerHTML = [['Package-days',t.packages],['With van scans',t.van],['With delivery scans',t.delivery],['Ready now',t.ready]]
+    .map(([label,value]) => '<div><strong>' + value.toLocaleString() + '</strong><span>' + label + '</span></div>').join('');
+  const name = person => person.name || 'Scanner unreported';
+  const q = document.getElementById('scanner-search').value.trim().toLowerCase();
+  const rows = people.filter(person => name(person).toLowerCase().includes(q)).sort((a,b) => {
+    const key = scannerSort.key;
+    const cmp = key === 'name' ? name(a).localeCompare(name(b)) : a[key] - b[key];
+    return cmp * (scannerSort.ascending ? 1 : -1) || name(a).localeCompare(name(b));
+  });
+  function cell(person, key) {
+    if (key === 'name') return esc(name(person));
+    if (key === 'ready' && person.ready) {
+      return '<button type="button" class="btn btn-gray scanner-drill" data-scanner="' + esc(person.name) +
+        '" aria-label="Show ' + person.ready + ' ready for ' + esc(name(person)) + '">' + person.ready.toLocaleString() + '</button>';
+    }
+    return person[key].toLocaleString();
+  }
+  tbody.innerHTML = rows.length ? rows.map(person => '<tr>' +
+    scannerColumns.map(([key]) => '<td>' + cell(person, key) + '</td>').join('') + '</tr>').join('')
+    : '<tr><td colspan="6" class="empty-state">' + (q ? 'No scanner matches this search.' : 'No scanner activity for this period.') + '</td></tr>';
 }
 
 function toggleSearch() {
@@ -5977,6 +6181,7 @@ async function clearSearchData() {
     'today\'s export will carry none of them until a report is loaded again. ' +
     'Take the Day Export first if today\'s handover has not gone out yet.')) return;
   await ArchiveStore.clear();
+  refreshScannerActivity();
   renderSearch();
 }
 
@@ -6260,6 +6465,12 @@ async function renderSearch() {
   host.innerHTML = hits.length
     ? hits.slice(0, 200).map(rec => IbnoArchive.buildSearchRecord(rec)).join('')
     : '<div class="empty-state">No row matches “' + ToolHelpers.escapeHtml(q) + '”.</div>';
+  host.querySelectorAll('.search-rec-head').forEach(head => {
+    const button = head.querySelector('.srec-toggle');
+    IbnoPackageDetail.bind(head, button, () => {
+      button.setAttribute('aria-expanded', String(head.parentElement.classList.toggle('open')));
+    });
+  });
 }
 
 // ─── CODE LOOKUP (#201) ───────────────────────────────────────────────────────
@@ -6332,6 +6543,16 @@ let histAreaFilter = null;
 // The work area a repeat row belongs to; mirrors IbnoRules.repeatHotspots.
 function histAreaOf(r) { return (r.detail && r.detail.ibWork) ? String(r.detail.ibWork) : 'Unknown area'; }
 
+// Pane renderers rebuild from distinct stores. Keep presentation state outside
+// those stores and reapply the chosen order when their rows are repainted.
+const paneSortOrders = new Map();
+function preparePaneSort(tbody, key) {
+  if (!tbody) return;
+  key = key || tbody.id;
+  if (!paneSortOrders.has(key)) paneSortOrders.set(key, {});
+  IbnoSort.prepareRecordTable(tbody.closest('table'), paneSortOrders.get(key));
+}
+
 function renderHistory() {
   const tbody = document.getElementById('hist-tbody');
   if (!tbody) return;
@@ -6360,6 +6581,7 @@ function renderHistory() {
   } else {
     rows.forEach(r => tbody.appendChild(buildHistoryRow(r, today.has(r.tracking))));
   }
+  preparePaneSort(tbody);
   document.getElementById('hist-foot').textContent =
     (q ? 'Searching all ' + all.length + ' tracked package(s) in the last ' + histWindow + ' days.'
        : (histAreaFilter ? rows.length + ' recurring package(s) in area ' + histAreaFilter + ' — '
@@ -6549,6 +6771,8 @@ function buildHistoryRow(r, inToday) {
 
   // Detail row: full info like Ready-to-Enter / Manual Review (#287). Hidden
   // until the row is clicked. Older entries with no captured detail say so.
+  tr.cells[2].dataset.sortValue = r.lastSeen || '';
+  tr.cells[3].dataset.sortValue = r.dates.slice().sort().at(-1) || '';
   const detailTr = document.createElement('tr');
   detailTr.className = 'hist-detail';
   detailTr.style.display = 'none';
@@ -6563,9 +6787,7 @@ function buildHistoryRow(r, inToday) {
     : '<div class="hist-detail-empty">No detail captured yet — it fills in the next time this package is coded.</div>';
   detailTr.innerHTML = '<td colspan="6"><div class="hist-detail-grid">' + inner + '</div></td>';
 
-  // Click the row to expand; the copy span and prune button keep their own jobs.
-  tr.addEventListener('click', function (e) {
-    if (e.target.closest('.label-copy') || e.target.closest('.hist-prune') || e.target.closest('.ftrack-link') || e.target.closest('.eops-link') || e.target.closest('.addr-copy')) return;
+  IbnoPackageDetail.bind(tr, tr.querySelector('.hist-caret'), () => {
     const open = detailTr.style.display !== 'none';
     detailTr.style.display = open ? 'none' : 'table-row';
     const caret = tr.querySelector('.hist-caret');
@@ -7616,6 +7838,9 @@ function saveSyncSettings() {
 // ─── RENDER ───────────────────────────────────────────────────────────────────
 let currentRecurringMap = {}; // recurring map for the report currently on screen
 let autoItems = [];           // data model for Ready-to-Enter rows (incl. 34 override)
+let readyScannerFilter = '*';
+let readyScannedView = false;
+const readyChecked = new Set();
 let autoFilter = { codes: [], categories: [] }; // ephemeral view filter for the auto table
 let manualItems = [];         // data model for the unresolved Manual Review rows
 // #1143: the rows of the loaded report whose ZIP is the 42085 glitch. They are
@@ -7689,6 +7914,9 @@ function resetViewControls() {
 const sortComparator = IbnoSort.createComparator({
   sortState: () => sortState,
   defaultSorts: defaultSorts,
+  serviceOf: (item) => itemIsExpress(item) ? 'Express' : 'Ground',
+  scannerOf: (item) => IbnoScanActivity.evidence(item).last.name,
+  scanEvidenceOf: (item) => IbnoScanActivity.evidence(item).last.kind,
   zipOf: (item) => zipOf(item),
   ispOf: (item) => ispOf(item),
   streetOf: (item) => streetOf(item),
@@ -7739,9 +7967,10 @@ function syncSortSelect(table) {
 }
 
 function updateSortHeaders() {
-  document.querySelectorAll('th.sortable').forEach(th => {
+  document.querySelectorAll('th.sortable[data-table]').forEach(th => {
     const st = sortState[th.dataset.table];
     const active = st && th.dataset.sort === st.key && st.key !== 'report' && st.key !== 'resolve';
+    th.setAttribute('aria-sort', active ? (st.dir === 'desc' ? 'descending' : 'ascending') : 'none');
     th.classList.toggle('sort-active', !!active);
     th.classList.toggle('sort-desc', !!active && st.dir === 'desc');
   });
@@ -7822,9 +8051,18 @@ function onSortSelect(table, value) {
 function initSortControls() {
   ['auto', 'express-auto', 'manual', 'other-areas', 'resolved', 'repeat'].forEach(table => {
     const sel = document.getElementById(table + '-sort');
-    if (sel) sel.addEventListener('change', () => onSortSelect(table, sel.value));
+    if (!sel) return;
+    const appendChoice = (value, label) => {
+      if (!Array.from(sel.options).some(option => option.value === value)) sel.add(new Option(label, value));
+    };
+    document.querySelectorAll('th[data-table="' + table + '"]').forEach(th => appendChoice(th.dataset.sort, th.textContent.trim()));
+    if (table === 'auto') {
+      appendChoice('scanner', 'Last scanner');
+      appendChoice('scan-evidence', 'Last scan type');
+    }
+    sel.addEventListener('change', () => onSortSelect(table, sel.value));
   });
-  document.querySelectorAll('th.sortable').forEach(th => th.addEventListener('click', () => {
+  document.querySelectorAll('th.sortable[data-table]').forEach(th => IbnoSort.enableSortHeader(th, () => {
     const table = th.dataset.table;
     const key = th.dataset.sort;
     const cur = sortState[table];
@@ -7876,11 +8114,11 @@ function openLanes(ids, itemByRow) {
 }
 
 // Append a built row, restoring its expanded detail row if it was open before.
-function appendLaneRow(tbody, tr, item, open, span) {
+function appendLaneRow(tbody, tr, item, open) {
   tbody.appendChild(tr);
   if (open.has(item.label)) {
     setDetailExpanded(tr, true);
-    tbody.appendChild(buildDetailRow(item, span));
+    tbody.appendChild(buildDetailRow(item, tr.cells.length));
   }
 }
 
@@ -7888,6 +8126,8 @@ function renderAutoSectionRows() {
   const { bodies, open } = openLanes(['auto-tbody', 'express-auto-tbody'],
     tr => autoItems[tr.dataset.idx]);
   const [gnd, exp] = bodies;
+  const first = sortState.auto.key === 'service' && sortState.auto.dir === 'asc' ? exp : gnd;
+  if (first.parentNode.tBodies[0] !== first) first.parentNode.insertBefore(first, first.parentNode.tBodies[0]);
 
   // Sort a COPY per lane; autoItems keeps its own order so dataset.idx is stable.
   const withIdx = autoItems.map((item, idx) => ({ item: item, idx: idx }));
@@ -7904,7 +8144,7 @@ function renderAutoSectionRows() {
       return;
     }
     lane.rows.forEach(r => {
-      appendLaneRow(lane.tbody, buildAutoRow(r.item, r.idx), r.item, open, 8);
+      appendLaneRow(lane.tbody, buildAutoRow(r.item, r.idx), r.item, open);
     });
   });
   renderMergedChips('ready');
@@ -8785,6 +9025,7 @@ function renderSetAside() {
   if (parkedBarcodeBtn) {
     parkedBarcodeBtn.innerHTML = '&#9612;&#9613;&#9612; Barcode all (' + n + ')';
   }
+  const restoreDetails = IbnoPackageDetail.rememberOpen(section);
   render503Tab(rows503, notFixed);
   renderAssignedTab(rowsAssigned);
   renderStationTab(rowsStation, stationCounts);
@@ -8798,6 +9039,7 @@ function renderSetAside() {
   const tbody = document.getElementById('parked-tbody');
   if (tbody) tbody.innerHTML = '';
   if (tbody && n) renderParkedGroups(tbody, rows);
+  restoreDetails();
   // Collapse only when the WHOLE group is empty. Keying this on the parked
   // count alone would have shut the group on every 503 filing (#699), and on
   // three counts would shut it on every "Mark as done" (#734).
@@ -8944,7 +9186,9 @@ function repaintSetAsideForPull() {
   // so the next tick after the blur does the repaint.
   if (!typing) { repaintForRemoteFiled(); renderSetAside(); return; }
   const otherDesk = otherDeskGroups();
+  const restoreDetails = IbnoPackageDetail.rememberOpen(document.getElementById('other-desk-groups'));
   renderOtherDeskTab(otherDesk);
+  restoreDetails();
   const section = document.getElementById('set-aside-section');
   if (section && otherDesk.groups.length) section.style.display = 'block';
 }
@@ -9095,7 +9339,7 @@ function otherDeskGroups() {
         return {
           label: r.label, area: r.area, at: r.at,
           address: it ? String(it.address || '') : '',
-          onReport: !!it,
+          onReport: !!it, item: it,
         };
       }),
       kinds: {
@@ -9293,9 +9537,15 @@ function renderOtherDeskTab(data) {
           '<td>' + (r.onReport ? esc(r.address) : '<span class="other-desk-when">not on the report in front of you</span>') + '</td>' +
           '<td>' + esc(r.area || '—') + '</td>' +
           '<td>' + esc(otherDeskClock(r.at)) + '</td>';
+        attachPackageDetail(tr, r.item || {label: r.label}, () => ({
+          source: r.onReport ? '' : 'Other desk activity', area: r.area,
+          fields: [['Desk', group.by], ['Area arrived', otherDeskClock(r.at)]]
+        }));
+        tr.lastElementChild.dataset.sortValue = String(r.at || '');
         tbody.appendChild(tr);
       });
       table.appendChild(tbody);
+      preparePaneSort(tbody, JSON.stringify([group.by, 'recent']));
       wrap.appendChild(table);
     }
 
@@ -9336,9 +9586,14 @@ function renderOtherDeskTab(data) {
           '<td>' + esc(r.area || '—') + '</td>' +
           '<td>' + esc(r.by) + '</td>' +
           '<td>' + esc(r.when || '—') + '</td>';
+        attachPackageDetail(tr, r.item || {label: r.label}, () => ({
+          source: r.onReport ? '' : 'Other desk record', area: r.area,
+          fields: [['Desk', r.by], ['Set aside as', kind.title], ['When', r.when]]
+        }));
         tbody.appendChild(tr);
       });
       table.appendChild(tbody);
+      preparePaneSort(tbody, JSON.stringify([group.by, kind.key]));
       wrap.appendChild(table);
     });
 
@@ -9944,6 +10199,7 @@ function renderMisloadsTab(rows) {
   tbody.innerHTML = '';
   const done = PostSortLane.misloadCodedLabels(resolvedItems);
   list.forEach(item => tbody.appendChild(buildMisloadRow(item, done.has(item.label))));
+  preparePaneSort(tbody);
 }
 
 // The line under the toolbar that says what Apply 65 to all just did (#1081),
@@ -10040,6 +10296,7 @@ function buildMisloadRow(item, coded) {
     act.appendChild(btn);
   }
   tr.appendChild(act);
+  attachPackageDetail(tr, it, () => ({ fields: [['Misload', v.claim], ['Review status', coded ? 'Coded 65' : 'Waiting for code']] }));
   attachLabelCopy(tr, v.label, it.scanBarcode, copyOptsFor(it));
   return tr;
 }
@@ -10430,6 +10687,7 @@ function render503Tab(rows, notFixed) {
     tbody.appendChild(build503GroupRow(Ibno503.inboundGroupTitle(), inbound.length));
     inbound.forEach(item => tbody.appendChild(build503Row(item)));
   }
+  preparePaneSort(tbody);
 }
 
 // build503GroupRow(title, count) -> one group header inside the 503s tab.
@@ -10473,6 +10731,7 @@ function build503Row(item) {
     '<td>' + reasonPills(item.reason) + '</td>' +
     '<td class="action-cell"></td>';
   attachLabelCopy(tr, item.label, item.scanBarcode, copyOptsFor(item));
+  attachPackageDetail(tr, item, () => ({ fields: [['503 group', isInbound503(item) ? 'Inbound to 503' : 'Handed off'], ['Filed by', remoteFiledBy(item.label)]] }));
   // NO "Clear 503" ON AN ALREADY-INBOUND ROW (#944). Clear 503 empties the Goes
   // To box, and an inbound-503 row's box is already empty — its membership is
   // the report's IB_WORK_AREA, which this tool cannot and must not rewrite. A
@@ -10901,6 +11160,7 @@ function renderAssignedTab(rows) {
   if (!tbody) return;
   tbody.innerHTML = '';
   rows.forEach(item => tbody.appendChild(buildAssignedRow(item)));
+  preparePaneSort(tbody);
 }
 
 // renderStationTab(rows) -> the Station pane's badge, header numbers and rows
@@ -10949,6 +11209,7 @@ function renderStationTab(rows, tally) {
   if (!tbody) return;
   tbody.innerHTML = '';
   list.forEach(item => tbody.appendChild(buildStationRow(item)));
+  preparePaneSort(tbody);
 }
 
 // stationCopyAllowed() -> is the Teams copy this device's to make? (#1001, spec
@@ -11113,6 +11374,7 @@ function buildStationRow(item) {
     // behind it, so a reader who notices the odd-looking date gets the reason
     // without having to open the report.
     if (cls === 'station-date') {
+      td.dataset.sortValue = it.inboundDate || it.firstSeenDay || '';
       const why = stationInboundTitle(it);
       if (why) td.title = why;
       attachStationMarks(td, it);
@@ -11135,6 +11397,11 @@ function buildStationRow(item) {
   // which is why lib/station-store.js's ROW_FIELDS had to learn the two fields:
   // the pane draws the entry, never the report row.
   attachLabelCopy(tr, it.label || '', it.scanBarcode, copyOptsFor(it));
+  attachPackageDetail(tr, it, () => {
+    const loaded = itemByLabel(it.label) || shapedEarlyItems().find(row => row.label === it.label);
+    return { item: Object.assign({}, it, loaded), source: loaded ? '' : 'Saved Station record',
+      fields: [['Station status', StationStore.rowState(it)]] };
+  });
   tr.appendChild(buildStationActionCell(it));
   return tr;
 }
@@ -12190,6 +12457,7 @@ function renderParkedGroups(tbody, rows) {
     tbody.appendChild(buildParkedGroupHeader(g, list.length));
     list.forEach(entry => tbody.appendChild(buildParkedRow(entry.item, entry.badges)));
   });
+  preparePaneSort(tbody);
 }
 
 function buildParkedGroupHeader(group, count) {
@@ -12234,6 +12502,7 @@ function buildParkedRow(item, badges) {
     '<td>' + reasonHtml + '</td>' +
     '<td class="action-cell"></td>';
   attachLabelCopy(tr, item.label, item.scanBarcode, copyOptsFor(item));
+  attachPackageDetail(tr, item, () => ({ fields: [['Park status', marks.map(b => b.text).join(' · ') || 'Waiting for a change']] }));
   const unpark = document.createElement('button');
   unpark.className = 'btn-park-mini';
   unpark.textContent = 'Unpark';
@@ -13032,6 +13301,10 @@ const MANUAL_LANES = [
 // Goes To box reading 503 (lib/ibno-503.js). The chip counts exclude both, so
 // a chip can never promise rows the list will not produce.
 const MERGED_VIEW_CTX = {
+  scannerMatches: item => readyScannerFilter === '*' || readyScannerKey(item) === readyScannerFilter,
+  filed503: item => is503Area(item),
+  hasScan: item => readyHasScan(item),
+  matchesFacets: IbnoRules.autoItemMatchesFilter,
   isExpress: (item) => itemIsExpress(item),
   bucketOf: (item) => manualBucket(item),
   isWorkAreaFlagged: (ibWork) => IbnoRules.isWorkAreaFlagged(ibWork),
@@ -13581,7 +13854,7 @@ function renderManualSectionRows() {
           // what its header's stop count (#837) is recounted from after a
           // surgical resolve. Blank stop = no matchable physical address.
           if (bandRun.key !== null) { row.dataset.band = bandRun.key; row.dataset.stop = stopKeyOfRow(item); }
-          appendLaneRow(tbody, row, item, open, MANUAL_COLSPAN);
+          appendLaneRow(tbody, row, item, open);
         });
       });
       rowBander(codedHere, bandMode).forEach(bandRun => {
@@ -13591,7 +13864,7 @@ function renderManualSectionRows() {
         bandRun.items.forEach(item => {
           const row = buildManualRow(item, g.key);
           if (bandRun.key !== null) { row.dataset.band = bandRun.key; row.dataset.stop = stopKeyOfRow(item); }
-          appendLaneRow(tbody, row, item, open, MANUAL_COLSPAN);
+          appendLaneRow(tbody, row, item, open);
           markRowCoded(row, item);
         });
       });
@@ -13758,7 +14031,10 @@ function renderResults({ auto, manual, dayType, glitch }, recurringMap = {}) {
   });
   auto = ZipIspBeltLib.withoutGlitchZipRows(auto);
   manual = ZipIspBeltLib.withoutGlitchZipRows(manual);
+  readyChecked.clear();
+  readyScannedView = false;
   autoItems = auto;           // hold the model; exports + overrides read/write here
+  resetReadyScanner();
   manualItems = manual;       // hold the unresolved manual rows for persistence
   currentDayType = dayType;
   autoItems.forEach((item, idx) => { item._ord = idx; });
@@ -13795,7 +14071,6 @@ function renderResults({ auto, manual, dayType, glitch }, recurringMap = {}) {
   // Four cards (#696). Each count card counts the whole MERGED section it jumps
   // to, both services: the express split is a chip on that section now, not a
   // card of its own. Total Flagged is the day's number and jumps nowhere.
-  document.getElementById('stat-auto').textContent   = auto.length;
   document.getElementById('stat-manual').textContent = manual.filter(isMineToWork).length;
   // Total Flagged counts the work that is OURS: the rows the population rule
   // demotes to Other work areas are surfaced for visibility but are not Tyler's
@@ -13833,7 +14108,6 @@ function renderResults({ auto, manual, dayType, glitch }, recurringMap = {}) {
   banner.style.display = 'block';
 
   // Auto table
-  document.getElementById('auto-badge').textContent = auto.length;
   renderAutoSectionRows();
   // Fresh render starts unfiltered; rebuild chips from this report's facets.
   autoFilter = { codes: [], categories: [] };
@@ -14033,6 +14307,7 @@ function renderRecurringSection(recurringMap) {
     .map(item => item.label);
   document.getElementById('repeat-badge').textContent = labels.length;
   const tbody = document.getElementById('repeat-tbody');
+  const open = openedLabels(tbody, tr => tr.dataset);
   tbody.innerHTML = '';
   if (labels.length === 0) {
     tbody.innerHTML = '<tr><td colspan="5" class="empty-state">No recurring packages in this report</td></tr>';
@@ -14048,8 +14323,15 @@ function renderRecurringSection(recurringMap) {
         '<td class="cat-text">' + item.inboundDates.map(ToolHelpers.escapeHtml).join(', ') + '</td>' +
         '<td class="cat-text">' + ToolHelpers.escapeHtml(item.category || '—') + '</td>' +
         '<td>' + recipHtml + '</td>';
+      tr.dataset.label = label;
       attachLabelCopy(tr, label);
+      attachPackageDetail(tr, { label }, () => {
+        const loaded = itemByLabel(label);
+        return { item: Object.assign({label}, item, loaded, {inboundDates: item.inboundDates}),
+          source: loaded ? '' : 'Repeat history', fields: [['Times seen', item.timesSeen]] };
+      });
       tbody.appendChild(tr);
+      if (open.has(label)) tr.querySelector('.expand-indicator').click();
     });
   }
   document.getElementById('repeat-section').style.display = 'block';
@@ -14079,7 +14361,7 @@ function downloadRepeatTable() {
 }
 
 function detailToggleHtml(label) {
-  return '<button type="button" class="expand-indicator" aria-expanded="false" aria-label="Package details for ' +
+  return '<button type="button" class="expand-indicator" title="Show or hide package details. You can also double-click the row." aria-expanded="false" aria-label="Package details for ' +
     ToolHelpers.escapeHtml(label) + '"><span aria-hidden="true">&#9654;</span></button>';
 }
 
@@ -14089,18 +14371,32 @@ function setDetailExpanded(tr, expanded) {
   if (button) button.setAttribute('aria-expanded', String(expanded));
 }
 
-function toggleDetailRow(tr, item, colspan) {
+// Additional report lookups are deferred until the record is opened.
+function attachPackageDetail(tr, item, readContext) {
+  tr.classList.add('expandable');
+  let button = tr.querySelector('.expand-indicator');
+  if (!button) {
+    tr.cells[0].insertAdjacentHTML('afterbegin', detailToggleHtml(item.label));
+    button = tr.cells[0].querySelector('.expand-indicator');
+  }
+  IbnoPackageDetail.bind(tr, button, () => {
+    const context = readContext ? readContext() : {};
+    toggleDetailRow(tr, context.item || item, tr.cells.length, context);
+  });
+}
+
+function toggleDetailRow(tr, item, colspan, context) {
   const next = tr.nextElementSibling;
   if (next && next.classList.contains('detail-row')) {
     next.remove();
     setDetailExpanded(tr, false);
   } else {
-    tr.parentNode.insertBefore(buildDetailRow(item, colspan), tr.nextSibling);
+    tr.parentNode.insertBefore(buildDetailRow(item, colspan, context), tr.nextSibling);
     setDetailExpanded(tr, true);
   }
 }
 
-function buildDetailRow(item, colspan) {
+function buildDetailRow(item, colspan, context = {}) {
   const esc = ToolHelpers.escapeHtml;
   function group(title, fields) {
     return '<section class="package-record-group"><h4>' + title + '</h4><dl>' +
@@ -14109,23 +14405,21 @@ function buildDetailRow(item, colspan) {
         '</dd></div>').join('') + '</dl></section>';
   }
 
-  const scans = group('Scan history', [
-    ['Inbound scan', [item.inboundDate, item.ibScanTime].filter(Boolean).join(' · ')],
-    ['IB Scanner', item.ibScanName],
-    ['Work Area / Sort', [item.ibWork, item.sortSid].filter(Boolean).join('-')],
-    ['Van Scan', [item.vanTime, item.vanWork, item.vanName].filter(Boolean).join(' · ')]
-  ]);
-  const facts = group('Package details', [
-    ['Issue Type', item.issueType], ['PLA Lookup', item.category], ['Weight', item.weight],
-    ['Recipient', [item.firm, item.address].filter(Boolean).join(' · ')]
-  ]);
-  const source = item.provenance === 'early' ? 'Post Sort' : 'Inbound and Van Scans';
+  const source = context.source || (item.snapshotRow ? 'Saved parked record' :
+    (item.provenance === 'early' ? 'Post Sort' : 'Inbound and Van Scans'));
+  const sections = IbnoPackageDetail.groups(item, {
+    evidence: IbnoScanActivity.evidence(item),
+    zip: zipOf(item), provider: ispOf(item), area: context.area ?? actualAreaOf(item),
+    service: item.express == null ? '' : (itemIsExpress(item) ? 'Express' : 'Ground'),
+    fields: context.fields
+  });
   const tr = document.createElement('tr');
   tr.className = 'detail-row';
   tr.innerHTML = '<td colspan="' + colspan + '"><div class="detail-panel">' +
     '<div class="package-record-head"><strong class="mono">' + esc(item.label) + '</strong>' +
-    '<span class="package-record-source">' + source + '</span></div>' +
-    '<div class="package-record-groups">' + scans + facts + '</div></div></td>';
+    '<span class="package-record-source">' + esc(source) + '</span></div>' +
+    '<div class="package-record-groups">' + sections.map(section => group(section.name, section.fields)).join('') +
+    (sections.length ? '' : '<span class="filter-note">No further fields in this record.</span>') + '</div></div></td>';
   return tr;
 }
 
@@ -14332,6 +14626,12 @@ let resolvedItems = [];
 
 function buildAutoRow(item, idx) {
   const { label, code, category, firm, address, inboundDate, ibScanTime } = item;
+  const evidence = IbnoScanActivity.evidence(item);
+  const scan = evidence.last;
+  const scanText = scan.kind ? [scan.kind, scan.time !== ibScanTime && scan.time, scan.name || 'scanner unreported'].filter(Boolean).join(' · ') : 'No scan reported';
+  const milestones = [];
+  if (evidence.van && scan.kind !== 'Van') milestones.push('Van scan recorded');
+  if (evidence.delivery && scan.kind !== 'Delivery') milestones.push('Delivery recorded');
   const isClosure = category === 'Closure Portal';
   const tr = document.createElement('tr');
   tr.className = 'expandable';
@@ -14360,10 +14660,21 @@ function buildAutoRow(item, idx) {
     '<td>' + codeCellHtml + '</td>' +
     '<td class="cat-text">' + ToolHelpers.escapeHtml(category) + '</td>' +
     '<td class="cat-text">' + ToolHelpers.escapeHtml(inboundDate || '—') + '</td>' +
-    '<td class="cat-text">' + ToolHelpers.escapeHtml(ibScanTime || '—') + '</td>' +
+    '<td class="cat-text">' + ToolHelpers.escapeHtml(ibScanTime || '—') + '<span class="ready-last-scan">' + ToolHelpers.escapeHtml([scanText, ...milestones].join(' · ')) + '</span></td>' +
     '<td>' + recipHtml + '</td>' +
     '<td>' + servicePillHtml(item) + '</td>' +
     '<td></td>';
+  const check = document.createElement('input');
+  check.type = 'checkbox';
+  check.className = 'ready-row-check';
+  check.setAttribute('aria-label', 'Select ' + label);
+  check.checked = readyChecked.has(item);
+  check.addEventListener('click', event => event.stopPropagation());
+  check.addEventListener('change', () => {
+    if (check.checked) readyChecked.add(item); else readyChecked.delete(item);
+    updateReadySelection();
+  });
+  tr.firstElementChild.prepend(check);
   const btn = document.createElement('button');
   btn.className = 'copy-row-btn';
   btn.title = 'Copy row';
@@ -14373,15 +14684,7 @@ function buildAutoRow(item, idx) {
   btn.addEventListener('click', copyRowBtn);
   tr.lastElementChild.appendChild(btn);
   attachLabelCopy(tr, label, item.scanBarcode);
-  tr.addEventListener('click', e => {
-    // Detached target = not a row click (#1039). Same reasoning as the Needs
-    // Manual Review row handler: a control that rewrites the row under its own
-    // click orphans e.target, and every `closest()` opt-out below then reads
-    // null and fails open.
-    if (e.target && !e.target.isConnected) return;
-    if (e.target.closest('.copy-row-btn') || e.target.closest('.code-select') || e.target.closest('.label-copy') || e.target.closest('.ftrack-link') || e.target.closest('.eops-link') || e.target.closest('.barcode-chip') || e.target.closest('.street-chip') || e.target.closest('.street-copy') || e.target.closest('.addr-copy')) return;
-    toggleDetailRow(tr, item, 8);
-  });
+  attachPackageDetail(tr, item);
   layoutRow(tr, 'ready');   // #701, after every cell has been built and wired
   return tr;
 }
@@ -14422,73 +14725,123 @@ function updateRowCode(sel) {
     const copyBtn = tr.querySelector('[data-code]');
     if (copyBtn) copyBtn.setAttribute('data-code', sel.value);
   }
+  renderAutoChips();
+  applyAutoFilter();
   persistSession(); // the override lives in the model now — keep the session in sync
 }
 
-// autoExportPairs() -> [[label, code], …] for the Ready-to-Enter rows, read from
-// the data model (not scraped from rendered cells) so records can't drift from a
-// markup change and the 34 override (in the model) is reflected. WYSIWYG: while a
-// code/category filter is active the export carries only the shown rows; with no
-// filter it carries every auto row. applyAutoFilter relabels the Copy button to match.
-//
-// WYSIWYG: every active filter — codes and categories — narrows the export, because
-// Tyler enters by Copy/paste into ITQA. The count/badge still reads the FULL model
-// (autoItems.length) and the note shows "showing N of M", so nothing is silently lost
-// — clearing the filter restores every row. applyAutoFilter relabels the Copy button
-// to "Copy shown" whenever any filter is active.
-// lane (#696): OMITTED means "whatever Ready to Enter is currently showing".
-// 'express' and 'ground' still export exactly their own lane, unchanged,
-// because the split is a real guarantee some caller may still want: an
-// express-only export is structurally incapable of carrying a ground package
-// into ITQA, and the reverse. The two toolbar buttons make the UNARGUMENTED
-// call, so the chips govern them and nothing else.
-//
-// THE INVARIANT (#696 review, Tyler's decision): WHAT THE EXPORT PRODUCES
-// EQUALS WHAT IS VISIBLE, under any combination of the two chip axes.
-//
-//   codeOk .... the code/category chips, a ground-facet axis that slices the
-//               GROUND half only
-//   passes .... the service axis (All / Express / Ground), which slices both
-//
-// That is the SAME conjunction applyMergedReadyFilter computes for display,
-// evaluated fresh over the same rows, which is what makes screen and clipboard
-// agree by construction rather than by coincidence.
-//
-// The service chips used to be a reading aid that did NOT narrow the export.
-// With a Ground chip lit the button still read "Copy All" and still put express
-// rows on the clipboard: on the real July export, 31 lines carrying 6 express
-// beside 25 ground while the screen showed 25. A control that puts something
-// different on the clipboard than what is displayed is a records-tier defect on
-// its own terms, because it pastes rows into OPS2 Tyler cannot see. The
-// narrowing is never silent either: updateReadyExportLabels() writes the scope
-// and the live count onto both buttons.
+// The same service, code/category and filed-503 predicate drives the grid,
+// clipboard and downloads. The scanned view is for inspection only.
+function readyHasScan(item) {
+  const evidence = IbnoScanActivity.evidence(item);
+  return evidence.van || evidence.delivery;
+}
+
+function readyScannerKey(item) {
+  return String(IbnoScanActivity.evidence(item).last.name || '').trim().toLowerCase();
+}
+
+function resetReadyScanner() {
+  readyScannerFilter = '*';
+  const select = document.getElementById('ready-scanner');
+  select.replaceChildren(new Option('All scanners', '*'));
+  const names = new Map();
+  for (const item of autoItems) {
+    const name = String(IbnoScanActivity.evidence(item).last.name || '').trim();
+    names.set(name.toLowerCase(), name || 'Scanner unreported');
+  }
+  for (const [key, label] of [...names].sort((a, b) => a[1].localeCompare(b[1]))) {
+    select.add(new Option(label, key));
+  }
+}
+
+function changeReadyScanner() {
+  readyScannerFilter = document.getElementById('ready-scanner').value;
+  renderAutoChips();
+  renderMergedChips('ready');
+  applyAutoFilter();
+}
+
+function showReadyForScanner(name) {
+  const select = document.getElementById('ready-scanner');
+  const key = String(name || '').trim().toLowerCase();
+  if (!Array.from(select.options).some(option => option.value === key)) return;
+  readyChecked.clear();
+  readyScannedView = false;
+  mergedFilters.ready = IbnoMergedView.defaultFilter();
+  autoFilter = { codes: [], categories: [] };
+  select.value = key;
+  changeReadyScanner();
+  if (!document.getElementById('scanner-panel').hidden) toggleScannerActivity();
+  jumpToSection('auto-section');
+  select.focus({preventScroll: true});
+}
+
+function readyMatches(item, lane) {
+  return IbnoMergedView.readyMatches(item, lane, mergedFilters.ready, autoFilter, MERGED_VIEW_CTX);
+}
+
+function readyDisplayOrder() {
+  return Array.from(document.querySelectorAll('#auto-section tbody tr[data-idx]'),
+    tr => autoItems[tr.dataset.idx]).filter(Boolean);
+}
+
+function readyEntryItems(lane) {
+  if (readyScannedView) return [];
+  return readyDisplayOrder().filter(item => readyMatches(item, lane) && !readyHasScan(item));
+}
+
 function autoExportPairs(lane) {
-  const laneNamed = lane === 'express' || lane === 'ground';
-  const isExp = lane === 'express';
-  const exportFilter = { codes: autoFilter.codes, categories: autoFilter.categories };
-  const active = exportFilter.codes.length + exportFilter.categories.length > 0;
-  return autoItems
-    .filter(item => item && item.label && item.code)
-    // NO OPS2 CODE FOR A FILED 503, EVER (#699 criterion 2, decision #615).
-    // 503 is a physical staging decision, not a disposition: the package is
-    // going on the bad-address pallet, and a code pasted into ITQA would
-    // RESOLVE it in the FedEx system while the address stays wrong — which is
-    // precisely the outcome #615 replaced. applyMergedReadyFilter hides the
-    // same rows from the section, so screen and clipboard agree by
-    // construction rather than by coincidence (#696's invariant).
-    .filter(item => !is503Area(item))
-    .filter(item => !laneNamed || itemIsExpress(item) === isExp)
-    // The code/category chips are built from the GROUND rows' facets and
-    // applyAutoFilter only hides ground rows, so the filter narrows only the
-    // ground half here too. Applying it to express would export fewer rows than
-    // are on screen, which is a package missing from OPS2.
-    .filter(item => itemIsExpress(item) || !active || IbnoRules.autoItemMatchesFilter(item, exportFilter))
-    // The service axis. An explicitly named lane already IS a service slice, so
-    // it wins over the chips and stays the structural guarantee it has always
-    // been: autoExportPairs('express') cannot carry a ground package whatever
-    // the chips say.
-    .filter(item => laneNamed || IbnoMergedView.passes(item, mergedFilters.ready, MERGED_VIEW_CTX, null))
-    .map(item => [item.label, item.code]);
+  return readyEntryItems(lane).map(item => [item.label, item.code]);
+}
+
+function setReadyScanView(scanned) {
+  readyScannedView = scanned;
+  renderAutoChips();
+  renderMergedChips('ready');
+  applyAutoFilter();
+}
+
+function selectReadyShown(checked) {
+  for (const item of readyEntryItems()) {
+    if (checked) readyChecked.add(item); else readyChecked.delete(item);
+  }
+  applyAutoFilter();
+}
+
+function readyCopyScope(visible) {
+  const checked = visible.filter(item => readyChecked.has(item));
+  const express = IbnoMergedView.emsTracking(checked.length ? checked : visible, itemIsExpress);
+  return {checked, express};
+}
+
+function updateReadySelection() {
+  if (scannerView && !document.getElementById('scanner-panel').hidden) paintScannerActivity();
+  const items = readyEntryItems();
+  const {checked, express} = readyCopyScope(items);
+  const select = document.getElementById('ready-select-shown');
+  select.checked = items.length > 0 && checked.length === items.length;
+  select.indeterminate = checked.length > 0 && checked.length !== items.length;
+  select.disabled = !items.length;
+  const selected = document.getElementById('ready-copy-selected');
+  selected.disabled = !checked.length;
+  if (!selected.classList.contains('btn-success')) selected.textContent = 'Copy selected (' + checked.length + ')';
+  const ems = document.getElementById('ready-copy-ems');
+  ems.disabled = !express.length;
+  if (!ems.classList.contains('btn-success')) ems.textContent = (checked.length ? 'Copy selected Express for EMS' : 'Copy Express for EMS') + ' (' + express.length + ')';
+  ems.title = 'Copy ' + express.length + ' Express tracking numbers, one per line, without codes or barcodes';
+}
+
+function copyReadySelection(ems) {
+  const {checked, express} = readyCopyScope(readyEntryItems());
+  const lines = ems ? express : checked.map(item => copyValueFor(item.label, item.scanBarcode) + '\t' + item.code);
+  if (!lines.length) return;
+  const id = ems ? 'ready-copy-ems' : 'ready-copy-selected';
+  const fb = copyButtonFeedback(() => document.getElementById(id), '✓ Copied!', btn => {
+    btn.className = ems ? 'btn btn-purple' : 'btn btn-gray';
+    updateReadySelection();
+  });
+  return copyWithFeedback(lines.join('\n'), fb.onCopied, fb.onFailed);
 }
 
 // ─── READY-TO-ENTER FILTER CHIPS ──────────────────────────────────────────────
@@ -14499,9 +14852,15 @@ function autoExportPairs(lane) {
 // is active (autoExportPairs), and every row when unfiltered.
 function renderAutoChips() {
   const host = document.getElementById('auto-chips');
-  const facets = IbnoRules.autoFilterFacets(autoItems.filter(it => !itemIsExpress(it)));
-  // Nothing to slice by (0/1 code AND 0/1 category) — hide the bar entirely.
-  if (!autoItems.length || (facets.codes.length <= 1 && facets.categories.length <= 1)) {
+  const facets = IbnoRules.autoFilterFacets(autoItems.filter(item => !is503Area(item)));
+  // An override can remove the last row carrying a selected code. Keep its
+  // zero-count chip visible so the operator can still turn that filter off.
+  for (const kind of ['codes', 'categories']) {
+    for (const value of autoFilter[kind]) {
+      if (!facets[kind].some(facet => facet.value === value)) facets[kind].push({value, count: 0});
+    }
+  }
+  if (!autoItems.length || (!autoFilter.codes.length && !autoFilter.categories.length && facets.codes.length <= 1 && facets.categories.length <= 1)) {
     host.style.display = 'none';
     host.innerHTML = '';
     return;
@@ -14534,44 +14893,17 @@ function renderAutoChips() {
   });
 }
 
-// Toggle row visibility against autoFilter. Detail rows (inserted after their
-// expandable parent) inherit the parent's visibility; rows with no dataset.idx
-// (the empty-state row) always show.
-// The chip filter slices the GROUND lane only. Express is already a separate,
-// short list with its own Copy All, so filtering it would only risk hiding an
-// express row from the one section that exists to make express impossible to miss.
 function applyAutoFilter() {
-  const tbody = document.getElementById('auto-tbody');
-  // Every filter — codes and categories — narrows both the view AND the export/Copy
-  // (Tyler pastes the copied set into ITQA, so a hidden row must not be pasted). So
-  // view and export activity are the same set.
-  const exportActive = autoFilter.codes.length + autoFilter.categories.length > 0;
-  const viewActive = exportActive;
-  // Drop any prior empty-state row before measuring (it has no dataset.idx).
-  const priorEmpty = document.getElementById('auto-filter-empty');
-  if (priorEmpty) priorEmpty.remove();
-  let shown = 0;
-  let lastVisible = true;
-  tbody.querySelectorAll('tr').forEach(tr => {
-    if (tr.classList.contains('detail-row')) { tr.style.display = lastVisible ? '' : 'none'; return; }
-    if (tr.dataset.idx === undefined) { tr.style.display = ''; lastVisible = true; return; }
-    const match = IbnoRules.autoItemMatchesFilter(autoItems[tr.dataset.idx], autoFilter);
-    tr.style.display = match ? '' : 'none';
-    lastVisible = match;
-    if (match) shown++;
+  const viewActive = !!(autoFilter.codes.length || autoFilter.categories.length);
+  const facets = IbnoMergedView.readyFacetCounts(autoItems, mergedFilters.ready, autoFilter, readyScannedView, MERGED_VIEW_CTX);
+  document.querySelectorAll('#ready-chips .merged-chip').forEach(chip => {
+    chip.querySelector('.n').textContent = chip.dataset.kind === 'all' ? facets.all : facets.lanes.get(chip.dataset.val) || 0;
   });
-  // Filter active but nothing matches — show a placeholder so the table isn't blank.
-  if (viewActive && shown === 0 && autoItems.some(it => !itemIsExpress(it))) {
-    const empty = document.createElement('tr');
-    empty.id = 'auto-filter-empty';
-    empty.innerHTML = '<td colspan="8" class="empty-state">No packages match this filter</td>';
-    tbody.appendChild(empty);
-  }
-  const groundTotal = autoItems.filter(it => !itemIsExpress(it)).length;
-  document.getElementById('auto-filter-note').textContent =
-    viewActive ? 'showing ' + shown + ' of ' + groundTotal : '';
   document.querySelectorAll('#auto-chips .chip').forEach(chip => {
-    chip.classList.toggle('active', autoFilter[chip.dataset.kind].indexOf(chip.dataset.val) !== -1);
+    chip.querySelector('.n').textContent = facets[chip.dataset.kind].get(chip.dataset.val) || 0;
+    const active = autoFilter[chip.dataset.kind].includes(chip.dataset.val);
+    chip.classList.toggle('active', active);
+    chip.setAttribute('aria-pressed', String(active));
   });
   const clear = document.getElementById('auto-chip-clear');
   if (clear) clear.style.display = viewActive ? '' : 'none';
@@ -14581,7 +14913,7 @@ function applyAutoFilter() {
   // The merged section's service chips run LAST and re-compute display for
   // BOTH tbodies from the conjunction of both filters, so neither filter can
   // strand a row the other hid (see applyMergedReadyFilter's own comment).
-  applyMergedReadyFilter();
+  applyMergedReadyFilter(facets);
 }
 
 // Manual review search is view-only. Detail rows inherit their parent row's
@@ -14620,7 +14952,7 @@ function mergedManualRows() {
 }
 
 function mergedSectionRows(section) {
-  return section === 'ready' ? autoItems.slice() : mergedManualRows();
+  return section === 'ready' ? autoItems.filter(item => readyHasScan(item) === readyScannedView) : mergedManualRows();
 }
 
 // The bucket headings come from MANUAL_GROUPS, the tool's own screen vocabulary
@@ -14645,9 +14977,14 @@ function renderMergedChips(section) {
   const host = document.getElementById(section === 'ready' ? 'ready-chips' : 'manual-chips');
   if (!host) return;
   const rows = mergedSectionRows(section);
-  if (!rows.length) { host.style.display = 'none'; host.innerHTML = ''; return; }
+  if (!rows.length && !(section === 'ready' && autoItems.length)) { host.style.display = 'none'; host.innerHTML = ''; return; }
   const f = mergedFilters[section];
   const counts = IbnoMergedView.chipCounts(rows, MERGED_VIEW_CTX);
+  if (section === 'ready') {
+    const ready = IbnoMergedView.readyFacetCounts(autoItems, f, autoFilter, readyScannedView, MERGED_VIEW_CTX);
+    counts.all = ready.all;
+    for (const lane of IbnoMergedView.LANE_KEYS) counts.lanes[lane] = ready.lanes.get(lane) || 0;
+  }
   // #735: A VANISHING CHIP MUST TAKE ITS FILTER WITH IT, and New is the flag
   // where this actually bites. oob/multi/noaddr disappear at zero too, but
   // their counts do not drain during normal work — New's DOES, and by design:
@@ -14767,67 +15104,57 @@ function mergedManualPredicate() {
   };
 }
 
-// applyMergedReadyFilter() -> the service-axis slice on Ready to Enter, applied
-// over the SAME rows the code/category filter slices.
-//
-// DISPLAY IS COMPUTED FROM THE PREDICATES ON EVERY PASS, NEVER ACCUMULATED.
-// This function used to read `tr.style.display === 'none'` and bail on an
-// already-hidden row, on the theory that two filters over one list must not
-// resurrect each other's hidden rows. That made it a one-way ratchet: it could
-// only ever hide. applyAutoFilter re-computes display for #auto-tbody on every
-// pass and so recovered, but it walks the GROUND tbody alone — nothing ever
-// re-computed #express-auto-tbody, so lighting the Ground chip hid every
-// express row permanently. Turning the chip off did not bring them back, and
-// neither did the All chip. On the real July export that is 6 express packages
-// silently absent from the list Tyler pastes into OPS2, with #ready-showing
-// blank because no filter is active any more: a records-tier loss with no
-// counted trace, which is exactly what the reorg forbids.
-//
-// The rule now is the conjunction of both predicates, evaluated fresh:
-//   codeOk .... the code/category chips, which slice the GROUND half only
-//               (applyAutoFilter's own documented scope: express is a short
-//               list that exists to make express impossible to miss, so a
-//               ground-facet filter must never narrow it)
-//   passes .... the service axis, which slices both halves
-// applyManualSearch on the other section already worked this way, which is why
-// the identical round trip there was correct.
-function applyMergedReadyFilter() {
-  const f = mergedFilters.ready;
-  const note = document.getElementById('ready-showing');
-  const active = IbnoMergedView.filterActive(f);
+function applyMergedReadyFilter(facets) {
   const codeActive = autoFilter.codes.length + autoFilter.categories.length > 0;
-  let shown = 0;
-  let total = 0;
-  ['auto-tbody', 'express-auto-tbody'].forEach(id => {
-    const tbody = document.getElementById(id);
-    if (!tbody) return;
+  const priorEmpty = document.getElementById('auto-filter-empty');
+  if (priorEmpty) priorEmpty.remove();
+  let shown = 0, total = 0, scanned = 0, pending = 0;
+  document.querySelectorAll('#auto-section tbody').forEach(tbody => {
     let lastVisible = true;
-    tbody.querySelectorAll('tr').forEach(tr => {
-      if (tr.classList.contains('detail-row')) { tr.style.display = lastVisible ? '' : 'none'; return; }
-      if (tr.dataset.idx === undefined) return;   // empty-state rows state their own absence
+    for (const tr of tbody.rows) {
+      if (tr.classList.contains('detail-row')) { tr.style.display = lastVisible ? '' : 'none'; continue; }
+      if (tr.dataset.idx === undefined) { tr.style.display = autoItems.length ? 'none' : ''; continue; }
       const item = autoItems[tr.dataset.idx];
       total++;
-      const codeOk = itemIsExpress(item) || !codeActive
-        || IbnoRules.autoItemMatchesFilter(item, autoFilter);
-      // A filed 503 leaves Ready to Enter as well as the export (#699
-      // criterion 2). Hidden here rather than dropped from the render, so the
-      // "showing X of Y" note below counts it and nothing vanishes without a
-      // number (#611) — the same treatment a filter chip gives a row.
-      const visible = !is503Area(item) && codeOk
-        && IbnoMergedView.passes(item, f, MERGED_VIEW_CTX, null);
+      const hasScan = readyHasScan(item);
+      if (!is503Area(item)) { if (hasScan) scanned++; else pending++; }
+      const visible = hasScan === readyScannedView && readyMatches(item);
+      if (visible) shown++;
       tr.style.display = visible ? '' : 'none';
       lastVisible = visible;
-      if (visible) shown++;
-    });
+      if (!visible || hasScan) readyChecked.delete(item);
+      const check = tr.querySelector('.ready-row-check');
+      check.checked = readyChecked.has(item);
+      check.disabled = hasScan;
+      tr.querySelector('.copy-row-btn').disabled = hasScan;
+      const code = tr.querySelector('.code-select');
+      if (code) code.disabled = hasScan;
+    }
   });
-  // Shown whenever the section is narrowed AT ALL, not only when a chip is lit:
-  // a filed 503 narrows it with no chip to explain the gap, and a row leaving
-  // without a number is the one thing the findability rule forbids (#611/#699).
-  if (note) note.textContent = (active || shown !== total) ? IbnoMergedView.showingText(shown, total) : '';
-  // Say on the buttons exactly what they will export. This runs LAST, after
-  // both axes have been applied, because the scope is a fact about their
-  // conjunction and neither axis alone can state it.
+  if (!shown && total) {
+    const empty = document.createElement('tr');
+    empty.id = 'auto-filter-empty';
+    empty.innerHTML = '<td colspan="8" class="empty-state"></td>';
+    empty.firstChild.textContent = codeActive || readyScannerFilter !== '*' || IbnoMergedView.filterActive(mergedFilters.ready)
+      ? 'No packages match this filter' : readyScannedView ? 'No packages with a recorded van or delivery scan' : 'No packages need entry';
+    document.getElementById('auto-tbody').appendChild(empty);
+  }
+  const pendingBtn = document.getElementById('ready-pending'), scannedBtn = document.getElementById('ready-scanned');
+  pendingBtn.textContent = 'Needs entry (' + facets.pending + ')';
+  scannedBtn.textContent = 'Already scanned (' + facets.scanned + ')';
+  document.getElementById('stat-auto').textContent = pending;
+  document.getElementById('auto-badge').textContent = pending;
+  const scanNotes = scanned ? [scanned + ' already scanned'] : [];
+  if (autoItems.some(item => item.deliveryOutcome === undefined)) scanNotes.push('Older session · reload the report for full scan details');
+  document.getElementById('ready-scan-note').textContent = scanNotes.join(' · ');
+  pendingBtn.setAttribute('aria-pressed', String(!readyScannedView));
+  scannedBtn.setAttribute('aria-pressed', String(readyScannedView));
+  const narrowed = codeActive || IbnoMergedView.filterActive(mergedFilters.ready) || shown !== total;
+  const text = narrowed ? IbnoMergedView.showingText(shown, total) : '';
+  document.getElementById('auto-filter-note').textContent = codeActive ? text : '';
+  document.getElementById('ready-showing').textContent = !codeActive ? text : '';
   updateReadyExportLabels();
+  updateReadySelection();
 }
 
 // readyExportScope() -> { lane, word, count } for the Ready-to-Enter toolbar.
@@ -14842,9 +15169,9 @@ function readyExportScope() {
   const lane = lanes.length === 1 ? lanes[0] : '';
   const codeActive = autoFilter.codes.length + autoFilter.categories.length > 0;
   let word = 'All';
-  // The ground-facet axis keeps the page's existing idiom ("shown"), and it
+  // The code/category axis keeps the page's existing idiom ("shown"), and it
   // wins when both axes are lit because no single word names that slice.
-  if (codeActive) word = 'shown';
+  if (codeActive || readyScannerFilter !== '*') word = 'shown';
   else if (lane === 'express') word = 'Express';
   else if (lane === 'ground') word = 'Ground';
   return { lane: lane, word: word, count: autoExportPairs().length };
@@ -14855,6 +15182,8 @@ function readyExportScope() {
 // dropdown and must not reflow.
 function updateReadyExportLabels() {
   const scope = readyExportScope();
+  document.getElementById('copy-btn').disabled = !scope.count;
+  document.getElementById('download-btn').disabled = !scope.count;
   const copyBtn = document.getElementById('copy-btn');
   // Never overwrite the "Copied!" flash mid-flight; its own timer re-derives
   // the label when it ends.
@@ -19186,6 +19515,7 @@ function ingestPostSortRecords(records, fileName) {
   // seen-rows from and which every other report path already writes to. Fire
   // and forget, exactly like applySnapshot's ingestArchive call: the archive is
   // best-effort and must never block or delay the lane rendering below.
+  scannerPostSortRecords = records || [];
   ingestArchiveRecords(records);
   postSortItems = PostSortLane.buildPostSortLane(records);
   // #1143: the glitch-ZIP rows the lane just dropped, held for the owner's own
@@ -23869,26 +24199,7 @@ function buildManualRow(item, bucket) {
   } else {
     attachGoesToInput(tr, item);
   }
-  // .street-copy joined this list in #966. The Street cell is a BUTTON with its
-  // own delegated copy listener, but this handler runs first — so clicking the
-  // street copied it AND opened the detail dropdown under his hand.
-  tr.addEventListener('click', e => {
-    // A DETACHED TARGET IS NOT A ROW CLICK (#1039).
-    //
-    // Every opt-out below is a `closest()` call, and `closest()` walks
-    // parentNode. A control inside this row may have rewritten the DOM
-    // synchronously during this same click — markRowCoded empties the whole
-    // action cell — which orphans e.target, so every one of those reads comes
-    // back null and the opt-out silently fails open. The node is still the
-    // element the browser dispatched to; it is simply no longer in the
-    // document, and a click on something the page has already removed cannot
-    // mean "open this row's detail". The buttons that do the detaching also
-    // stopPropagation (pill, Apply, Done) — this is the far-side half, so a
-    // future cell-rebuilding control is safe before anyone remembers why.
-    if (e.target && !e.target.isConnected) return;
-    if (e.target.closest('.action-cell') || e.target.closest('.label-copy') || e.target.closest('.chk-cell') || e.target.closest('.ftrack-link') || e.target.closest('.eops-link') || e.target.closest('.barcode-chip') || e.target.closest('.street-chip') || e.target.closest('.street-copy') || e.target.closest('.addr-copy') || e.target.closest('.goesto-cell')) return;
-    toggleDetailRow(tr, item, MANUAL_COLSPAN);
-  });
+  attachPackageDetail(tr, item);
   // Tyler's column arrangement, applied at build time so a row is never painted
   // in markup order first (#701). Last, because everything above appends to and
   // queries the cells by their MARKUP positions.
@@ -24363,19 +24674,7 @@ function renderResolvedSection() {
     undoBtn.addEventListener('click', () => undoResolve(label));
     tr.lastElementChild.appendChild(undoBtn);
     attachLabelCopy(tr, label, item.scanBarcode);
-    tr.addEventListener('click', e => {
-      // Detached target = not a row click (#1039). Undo re-renders this whole
-      // table under its own click, so e.target IS detached by the time this runs —
-      // but the .btn-undo-mini opt-out below still matches anyway, because closest()
-      // tests the element ITSELF before it ever walks parentNode. That opt-out never
-      // failed and this guard did not rescue it (#1046 review). The guard is here so
-      // this handler carries the same rule as the Needs Manual Review one ahead of a
-      // future control that blanks its own PARENT cell the way markRowCoded does —
-      // that is the case closest() cannot survive.
-      if (e.target && !e.target.isConnected) return;
-      if (e.target.closest('.btn-undo-mini') || e.target.closest('.label-copy') || e.target.closest('.ftrack-link') || e.target.closest('.eops-link') || e.target.closest('.addr-copy')) return;
-      toggleDetailRow(tr, item, 8);
-    });
+    attachPackageDetail(tr, item);
     tbody.appendChild(tr);
     if (open.has(item.label)) {
       setDetailExpanded(tr, true);
@@ -25700,6 +25999,9 @@ function resetApp() {
   resolvedItems = [];
   misloadsLastBulk = null;   // #1081: the Apply 65 to all result line is about the report that just left
   autoItems = [];
+  resetReadyScanner();
+  readyChecked.clear();
+  readyScannedView = false;
   manualItems = [];
   glitchHeldMain = [];   // #1143: held rows belong to the report that just left
   autoFilter = { codes: [], categories: [] };
@@ -25724,6 +26026,8 @@ function resetApp() {
   toolStorage.remove(SESSION_KEY); // "Load New File" discards the persisted session
   mergeSeq++; // invalidates any in-flight merge read — its primary is gone (#459 review F2)
   lastRows = null;
+  scannerPostSortRecords = [];
+  refreshScannerActivity();
   lastRecurring = {};
   currentRecurringMap = {};
   refreshRawViewerIfOpen(); // #388: drop the Browse Report viewer back to its empty state

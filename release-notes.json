@@ -1361,6 +1361,25 @@
       "mergedAt": null,
       "commit": null,
       "shippedAt": null
+    },
+    {
+      "id": "pr-1160",
+      "pr": 1160,
+      "issue": 1159,
+      "tool": "ibno-coder",
+      "title": "Scan-aware entry and Express tracking lists",
+      "summary": "Ready to Enter separates packages with a van or delivery scan and lets you copy just the Express tracking numbers for EMS. Scanner activity shows package counts by scanner and sort day.",
+      "watchFor": [
+        "Code and service filters work together. The EMS button says whether it will copy checked or shown Express packages.",
+        "Double-click a package row or use its arrow for details. Select a data column heading to sort."
+      ],
+      "howToSee": [
+        "Open Ready to Enter, choose Express and a code, and check the EMS count.",
+        "Open Scanner activity in Desk tools and choose a period."
+      ],
+      "mergedAt": null,
+      "commit": null,
+      "shippedAt": null
     }
   ],
   "queueIssue": 1025
