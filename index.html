@@ -2558,8 +2558,7 @@
       background: var(--surface-2); border-bottom-color: var(--desk-rule);
       font: 700 10px/1.35 var(--desk-type); letter-spacing: .04em;
     }
-    /* The table is its own horizontal viewport. Keeping it directly under
-       the section preserves the fold controls and the sticky toolbar. */
+    /* Package queues scroll in their wrapper so native table columns fill the desk. */
     @media screen {
       .ibno-workspace .section:not(.collapsed) table {
         display: block; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain;
@@ -2920,8 +2919,8 @@
     .work-tracking { font: 600 11px/1.4 ui-monospace, monospace; letter-spacing: .03em; }
     #work-advance { background: var(--brand-ink); color: var(--surface); border: 1px solid currentColor; }
     @media screen {
-      body[data-queue-view="cards"] :is(#manual-section:not(.collapsed),#other-areas-body) > table { display: block; width: 100%; overflow: visible; }
-      body[data-queue-view="cards"] :is(#manual-section,#other-areas-body) > table > thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      body[data-queue-view="cards"] :is(#manual-section:not(.collapsed),#other-areas-body) > .section-table-scroll > table { display: block; width: 100%; overflow: visible; }
+      body[data-queue-view="cards"] :is(#manual-section,#other-areas-body) > .section-table-scroll > table > thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
       body[data-queue-view="cards"] .manual-body { display: grid; gap: 12px; padding: 12px; background: var(--surface-2); }
       body[data-queue-view="cards"] .manual-body > tr { min-width: 0; }
       body[data-queue-view="cards"] .manual-body > tr[data-label] {
@@ -3009,6 +3008,41 @@
     #scanner-table th[aria-sort="descending"] button::after { content: " ↓"; }
     #scanner-status.scanner-partial { border-inline-start: 3px solid var(--warn-ink); padding-inline-start: 9px; font-weight: 650; }
     .scanner-body .hint-text { margin-top: 12px; }
+    .set-aside-layout, .set-aside-heading, .set-aside-tabs { display: flex; align-items: center; gap: 8px; }
+    .set-aside-tabs { flex-wrap: wrap; }
+    @media screen and (min-width: 1000px) {
+      #set-aside-line .set-aside-layout {
+        display: grid; grid-template-columns: auto minmax(0,1fr); gap: 6px 16px; width: 100%;
+      }
+      #set-aside-line .set-aside-tabs { display: flex; gap: 6px; }
+      #set-aside-line .set-aside-tab {
+        flex: 1 1 auto; justify-content: space-between; min-height: 34px;
+        font-family: inherit; font-size: 12px; line-height: 1.2; font-weight: 650;
+      }
+      #set-aside-line .badge { font-variant-numeric: tabular-nums; }
+      #set-aside-line .lane-scope {
+        grid-column: 2; margin: 0; text-transform: none; letter-spacing: normal;
+      }
+      #set-aside-body [role="tabpanel"] > .section-header {
+        position: static; display: grid; grid-template-columns: minmax(0,1fr) auto;
+        gap: 12px; align-items: center; min-height: 46px; cursor: default;
+      }
+      #set-aside-body .section-header > div:first-child { min-width: 0; flex-wrap: wrap; }
+      #set-aside-body .section-header .right { justify-self: end; gap: 8px; }
+      #set-aside-body .section-header .right button { white-space: nowrap; }
+      #other-desk-groups table { table-layout: fixed; }
+      #other-desk-groups th:first-child { width: 23%; }
+      #other-desk-groups th:nth-child(2) { width: 37%; }
+      #other-desk-groups th:nth-child(3) { width: 12%; }
+      #other-desk-groups td { overflow-wrap: anywhere; }
+      #set-aside-body .section-table-scroll { container-type: inline-size; }
+      #set-aside-body .detail-panel { max-width: 100cqi; }
+      #set-aside-pane-assigned [data-col="label"] {
+        position: sticky; left: 0; z-index: 1; background-color: var(--surface);
+        box-shadow: 1px 0 var(--border-soft);
+      }
+      #set-aside-pane-assigned thead [data-col="label"] { background-color: var(--surface-2); z-index: 2; }
+    }
     .ready-last-scan { display: block; margin-top: 3px; font-size: 11px; color: var(--text-muted); }
 </style>
   <link rel="stylesheet" href="theme.css">
@@ -3731,39 +3765,41 @@
     <div id="post-sort-fold" style="display:none;margin:0;font-size:13px;color:var(--text-muted);width:100%;"></div>
     <div id="post-sort-barcode-status" style="display:none;margin:0;font-size:13px;color:var(--text-faint);width:100%;"></div>
   </div>
-  <table>
-    <thead>
-      <tr>
-        <!-- data-col names each column for lib/ibno-column-layout.js (#701).
-             The order here is MARKUP order and never changes; Tyler's order
-             lives in the layout model and is applied to this row and to every
-             data row after render. The two structural columns (the select
-             checkbox, the Resolve cell) carry data-col-role so the model keeps
-             them pinned at the ends. -->
-        <th style="width:28px" data-col="select" data-col-role="lead"></th>
-        <th data-col="label" class="sortable" data-table="manual" data-sort="label">Tracking #</th>
-        <th data-col="category" class="sortable" data-table="manual" data-sort="category">Category</th>
-        <th class="sortable" data-col="inbound" data-table="manual" data-sort="inbound">Inbound Date</th>
-        <th class="sortable" data-col="scan" data-table="manual" data-sort="time">Scan Time</th>
-        <th data-col="workarea" class="sortable" data-table="manual" data-sort="wa">IB_WORK_AREA</th>
-        <th class="sortable street-col" data-col="street" title="House number and street only — what you paste into FRO. Shown while Copy mode is on." data-table="manual" data-sort="street">Street</th>
-        <th class="sortable goesto-col" data-col="goesto" title="Where this package ACTUALLY goes — typed by you, printed on the barcode. Not from the report." data-table="manual" data-sort="goesto">Goes To</th>
-        <th class="sortable" data-col="zip" data-table="manual" data-sort="zip">ZIP</th>
-        <th class="sortable" data-col="isp" data-table="manual" data-sort="isp">Service Provider</th>
-        <th data-col="reason" class="sortable" data-table="manual" data-sort="reason">Reason</th>
-        <th class="sortable" data-col="recipient" data-table="manual" data-sort="address">Recipient / Address</th>
-        <th data-col="service" class="sortable" data-table="manual" data-sort="service">Service</th>
-        <th style="width:180px" data-col="code" data-col-role="trail" class="sortable" data-table="manual" data-sort="code">Resolve</th>
-      </tr>
-    </thead>
-    <!-- ONE tbody per lane (#703). #post-sort-tbody, the sibling that held this
-         lane's Post Sort rows under their own "⏱ Post Sort (early)" heading,
-         is gone: an early row renders here, under the same need-based bucket
-         heading and in the same sorted list as every other row in its bucket.
-         Its origin shows only as the transient "awaiting barcode" mark next to
-         the tracking number, which clears when the main report supplies one. -->
-    <tbody id="manual-tbody" class="manual-body"></tbody>
-  </table>
+  <div class="section-table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <!-- data-col names each column for lib/ibno-column-layout.js (#701).
+               The order here is MARKUP order and never changes; Tyler's order
+               lives in the layout model and is applied to this row and to every
+               data row after render. The two structural columns (the select
+               checkbox, the Resolve cell) carry data-col-role so the model keeps
+               them pinned at the ends. -->
+          <th style="width:28px" data-col="select" data-col-role="lead"></th>
+          <th data-col="label" class="sortable" data-table="manual" data-sort="label">Tracking #</th>
+          <th data-col="category" class="sortable" data-table="manual" data-sort="category">Category</th>
+          <th class="sortable" data-col="inbound" data-table="manual" data-sort="inbound">Inbound Date</th>
+          <th class="sortable" data-col="scan" data-table="manual" data-sort="time">Scan Time</th>
+          <th data-col="workarea" class="sortable" data-table="manual" data-sort="wa">IB_WORK_AREA</th>
+          <th class="sortable street-col" data-col="street" title="House number and street only — what you paste into FRO. Shown while Copy mode is on." data-table="manual" data-sort="street">Street</th>
+          <th class="sortable goesto-col" data-col="goesto" title="Where this package ACTUALLY goes — typed by you, printed on the barcode. Not from the report." data-table="manual" data-sort="goesto">Goes To</th>
+          <th class="sortable" data-col="zip" data-table="manual" data-sort="zip">ZIP</th>
+          <th class="sortable" data-col="isp" data-table="manual" data-sort="isp">Service Provider</th>
+          <th data-col="reason" class="sortable" data-table="manual" data-sort="reason">Reason</th>
+          <th class="sortable" data-col="recipient" data-table="manual" data-sort="address">Recipient / Address</th>
+          <th data-col="service" class="sortable" data-table="manual" data-sort="service">Service</th>
+          <th style="width:180px" data-col="code" data-col-role="trail" class="sortable" data-table="manual" data-sort="code">Resolve</th>
+        </tr>
+      </thead>
+      <!-- ONE tbody per lane (#703). #post-sort-tbody, the sibling that held this
+           lane's Post Sort rows under their own "⏱ Post Sort (early)" heading,
+           is gone: an early row renders here, under the same need-based bucket
+           heading and in the same sorted list as every other row in its bucket.
+           Its origin shows only as the transient "awaiting barcode" mark next to
+           the tracking number, which clears when the main report supplies one. -->
+      <tbody id="manual-tbody" class="manual-body"></tbody>
+    </table>
+  </div>
 </div>
 
 <!-- SECTION 3: MANUALLY RESOLVED -->
@@ -3783,21 +3819,23 @@
       <button class="btn btn-purple" onclick="downloadResolvedTable()">&#8595; TSV</button>
     </div>
   </div>
-  <table>
-    <thead>
-      <tr>
-        <th class="sortable" data-table="resolved" data-sort="label">Tracking #</th>
-        <th class="sortable" data-table="resolved" data-sort="code">Code</th>
-        <th class="sortable" data-table="resolved" data-sort="category">Category</th>
-        <th class="sortable" data-table="resolved" data-sort="wa">IB_WORK_AREA</th>
-        <th class="sortable" data-table="resolved" data-sort="reason">Reason</th>
-        <th class="sortable" data-table="resolved" data-sort="address">Recipient / Address</th>
-        <th class="sortable" data-table="resolved" data-sort="service">Service</th>
-        <th style="width:72px"></th>
-      </tr>
-    </thead>
-    <tbody id="resolved-tbody"></tbody>
-  </table>
+  <div class="section-table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th class="sortable" data-table="resolved" data-sort="label">Tracking #</th>
+          <th class="sortable" data-table="resolved" data-sort="code">Code</th>
+          <th class="sortable" data-table="resolved" data-sort="category">Category</th>
+          <th class="sortable" data-table="resolved" data-sort="wa">IB_WORK_AREA</th>
+          <th class="sortable" data-table="resolved" data-sort="reason">Reason</th>
+          <th class="sortable" data-table="resolved" data-sort="address">Recipient / Address</th>
+          <th class="sortable" data-table="resolved" data-sort="service">Service</th>
+          <th style="width:72px"></th>
+        </tr>
+      </thead>
+      <tbody id="resolved-tbody"></tbody>
+    </table>
+  </div>
 </div>
 
 <!-- SECTION 4: RECURRING IBNO (REPEAT PACKAGES) -->
@@ -3921,33 +3959,35 @@
         </div>
       </div>
     </div>
-    <table>
-      <thead>
-        <tr>
-          <!-- Same 14 columns, same data-col names, same layout state as the
-               merged section above (#701): Other work areas is the same rows
-               with the same columns, so one arrangement governs both tables. -->
-          <th style="width:28px" data-col="select" data-col-role="lead"></th>
-          <th class="sortable" data-col="label" data-table="other-areas" data-sort="label">Tracking #</th>
-          <th class="sortable" data-col="category" data-table="other-areas" data-sort="category">Category</th>
-          <th class="sortable" data-col="inbound" data-table="other-areas" data-sort="inbound">Inbound Date</th>
-          <th class="sortable" data-col="scan" data-table="other-areas" data-sort="time">Scan Time</th>
-          <th class="sortable" data-col="workarea" data-table="other-areas" data-sort="wa">IB_WORK_AREA</th>
-          <th class="sortable street-col" data-col="street" title="House number and street only — what you paste into FRO. Shown while Copy mode is on." data-table="other-areas" data-sort="street">Street</th>
-          <th class="sortable goesto-col" data-col="goesto" title="Where this package ACTUALLY goes — typed by you, printed on the barcode. Not from the report." data-table="other-areas" data-sort="goesto">Goes To</th>
-          <th class="sortable" data-col="zip" data-table="other-areas" data-sort="zip">ZIP</th>
-          <th class="sortable" data-col="isp" data-table="other-areas" data-sort="isp">Service Provider</th>
-          <th class="sortable" data-col="reason" data-table="other-areas" data-sort="reason">Reason</th>
-          <th class="sortable" data-col="recipient" data-table="other-areas" data-sort="address">Recipient / Address</th>
-          <th data-col="service" class="sortable" data-table="other-areas" data-sort="service">Service</th>
-          <th style="width:180px" data-col="code" data-col-role="trail" class="sortable" data-table="other-areas" data-sort="code">Resolve</th>
-        </tr>
-      </thead>
-      <!-- Post Sort early rows demoted by the same population rule land in
-           THIS tbody, bucketed and sorted among the full-report rows, exactly
-           as they do in the merged section above (#703). -->
-      <tbody id="other-areas-tbody" class="manual-body"></tbody>
-    </table>
+    <div class="section-table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <!-- Same 14 columns, same data-col names, same layout state as the
+                 merged section above (#701): Other work areas is the same rows
+                 with the same columns, so one arrangement governs both tables. -->
+            <th style="width:28px" data-col="select" data-col-role="lead"></th>
+            <th class="sortable" data-col="label" data-table="other-areas" data-sort="label">Tracking #</th>
+            <th class="sortable" data-col="category" data-table="other-areas" data-sort="category">Category</th>
+            <th class="sortable" data-col="inbound" data-table="other-areas" data-sort="inbound">Inbound Date</th>
+            <th class="sortable" data-col="scan" data-table="other-areas" data-sort="time">Scan Time</th>
+            <th class="sortable" data-col="workarea" data-table="other-areas" data-sort="wa">IB_WORK_AREA</th>
+            <th class="sortable street-col" data-col="street" title="House number and street only — what you paste into FRO. Shown while Copy mode is on." data-table="other-areas" data-sort="street">Street</th>
+            <th class="sortable goesto-col" data-col="goesto" title="Where this package ACTUALLY goes — typed by you, printed on the barcode. Not from the report." data-table="other-areas" data-sort="goesto">Goes To</th>
+            <th class="sortable" data-col="zip" data-table="other-areas" data-sort="zip">ZIP</th>
+            <th class="sortable" data-col="isp" data-table="other-areas" data-sort="isp">Service Provider</th>
+            <th class="sortable" data-col="reason" data-table="other-areas" data-sort="reason">Reason</th>
+            <th class="sortable" data-col="recipient" data-table="other-areas" data-sort="address">Recipient / Address</th>
+            <th data-col="service" class="sortable" data-table="other-areas" data-sort="service">Service</th>
+            <th style="width:180px" data-col="code" data-col-role="trail" class="sortable" data-table="other-areas" data-sort="code">Resolve</th>
+          </tr>
+        </thead>
+        <!-- Post Sort early rows demoted by the same population rule land in
+             THIS tbody, bucketed and sorted among the full-report rows, exactly
+             as they do in the merged section above (#703). -->
+        <tbody id="other-areas-tbody" class="manual-body"></tbody>
+      </table>
+    </div>
   </div>
 </div>
 
@@ -3966,9 +4006,12 @@
   <div class="section-header other-areas-line" id="set-aside-line"
        role="button" tabindex="0" aria-expanded="false" aria-controls="set-aside-body"
        onclick="toggleSetAside()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleSetAside()}">
-    <div style="display:flex;align-items:center;gap:10px">
+    <div class="set-aside-layout">
+      <div class="set-aside-heading">
       <span class="g-chevron" id="set-aside-chevron">&#9656;</span>
       <h2>Set aside</h2>
+      </div>
+      <div class="set-aside-tabs" role="tablist" aria-label="Set aside queues">
       <!-- TABS, not labels (#699). Each one selects its own pane; the group's
            own expand/collapse lives on the line around them, so both handlers
            stop propagation rather than firing the toggle underneath. -->
@@ -4039,6 +4082,7 @@
               aria-selected="false" aria-controls="set-aside-pane-other"
               onclick="event.stopPropagation();clickSetAsideTab('other')"
               onkeydown="event.stopPropagation()">&#128421; Other desk <span class="badge other-desk-count" id="other-desk-count">0</span></button>
+      </div>
       <!-- PER-TAB, SINCE #1000 (the #1004 verify's cosmetic finding). This
            caption was static Park copy, and #998 made Station the tab this
            strip lands on almost every real drop — so the line beside the
@@ -4060,19 +4104,21 @@
           <button class="btn btn-gray" id="barcode-all-parked" onclick="barcodeAllParked()" title="Print a barcode sheet for every parked row, so the FTrack pass can be walked off paper. Read-only; it never codes a row, never unparks one, and a card shows an area only if you typed one.">&#9612;&#9613;&#9612; Barcode all (0)</button>
         </div>
       </div>
-      <table>
-        <thead>
-          <tr>
-            <th>Tracking #</th>
-            <th>Category</th>
-            <th>IB_WORK_AREA</th>
-            <th>Recipient / Address</th>
-            <th>Reason</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody id="parked-tbody"></tbody>
-      </table>
+      <div class="section-table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Tracking #</th>
+              <th>Category</th>
+              <th>IB_WORK_AREA</th>
+              <th>Recipient / Address</th>
+              <th>Reason</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="parked-tbody"></tbody>
+        </table>
+      </div>
     </div>
 
     <!-- THE 503s TAB (#699, spec #690 stories 17-18, decision #615; two groups
@@ -4105,19 +4151,21 @@
         </div>
       </div>
       <div class="filter-note not-fixed-note" id="not-fixed-note" style="display:none"></div>
-      <table>
-        <thead>
-          <tr>
-            <th>Tracking #</th>
-            <th>Category</th>
-            <th>IB_WORK_AREA</th>
-            <th>Recipient / Address</th>
-            <th>Reason</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody id="filed-503-tbody"></tbody>
-      </table>
+      <div class="section-table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Tracking #</th>
+              <th>Category</th>
+              <th>IB_WORK_AREA</th>
+              <th>Recipient / Address</th>
+              <th>Reason</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="filed-503-tbody"></tbody>
+        </table>
+      </div>
     </div>
 
     <!-- ✅ WORK AREA ASSIGNED (#734, spec #690, map #608). Rows Tyler generated
@@ -4152,27 +4200,29 @@
           <button class="btn btn-gray" id="barcode-all-assigned" onclick="barcodeAllAssigned()" title="Re-print a barcode sheet for every row in this tab — for a sheet that was lost or smudged. Read-only; it never codes a row and never files one again.">&#9612;&#9613;&#9612; Barcode all (0)</button>
         </div>
       </div>
-      <table>
-        <thead>
-          <tr>
-            <th style="width:28px" data-col="select" data-col-role="lead"></th>
-            <th data-col="label">Tracking #</th>
-            <th data-col="category">Category</th>
-            <th data-col="inbound">Inbound Date</th>
-            <th data-col="scan">Scan Time</th>
-            <th data-col="workarea">IB_WORK_AREA</th>
-            <th class="street-col" data-col="street" title="House number and street only — what you paste into FRO. Shown while Copy mode is on.">Street</th>
-            <th class="goesto-col" data-col="goesto" title="Where this package ACTUALLY goes — typed by you, printed on the barcode. Not from the report.">Goes To</th>
-            <th data-col="zip">ZIP</th>
-            <th data-col="isp">Service Provider</th>
-            <th data-col="reason">Reason</th>
-            <th data-col="recipient">Recipient / Address</th>
-            <th data-col="service">Service</th>
-            <th style="width:180px" data-col="code" data-col-role="trail">Resolve</th>
-          </tr>
-        </thead>
-        <tbody id="assigned-tbody" class="assigned-body"></tbody>
-      </table>
+      <div class="section-table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:28px" data-col="select" data-col-role="lead"></th>
+              <th data-col="label">Tracking #</th>
+              <th data-col="category">Category</th>
+              <th data-col="inbound">Inbound Date</th>
+              <th data-col="scan">Scan Time</th>
+              <th data-col="workarea">IB_WORK_AREA</th>
+              <th class="street-col" data-col="street" title="House number and street only — what you paste into FRO. Shown while Copy mode is on.">Street</th>
+              <th class="goesto-col" data-col="goesto" title="Where this package ACTUALLY goes — typed by you, printed on the barcode. Not from the report.">Goes To</th>
+              <th data-col="zip">ZIP</th>
+              <th data-col="isp">Service Provider</th>
+              <th data-col="reason">Reason</th>
+              <th data-col="recipient">Recipient / Address</th>
+              <th data-col="service">Service</th>
+              <th style="width:180px" data-col="code" data-col-role="trail">Resolve</th>
+            </tr>
+          </thead>
+          <tbody id="assigned-tbody" class="assigned-body"></tbody>
+        </table>
+      </div>
     </div>
 
     <!-- ── THE STATION PANE (#998, spec #996) ────────────────────────────────
@@ -4213,19 +4263,21 @@
              cage PC has is nothing at all. -->
         <div class="right" id="station-actions"></div>
       </div>
-      <table>
-        <thead>
-          <tr>
-            <th>Tracking #</th>
-            <th>Firm name</th>
-            <th>Address line 2</th>
-            <th>Status code</th>
-            <th>Came in</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody id="station-tbody"></tbody>
-      </table>
+      <div class="section-table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Tracking #</th>
+              <th>Firm name</th>
+              <th>Address line 2</th>
+              <th>Status code</th>
+              <th>Came in</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="station-tbody"></tbody>
+        </table>
+      </div>
     </div>
 
     <!-- ── THE MISLOADS PANE (#1076 tracer, #1078-#1081, spec #1043) ─────────
@@ -4256,19 +4308,21 @@
         </div>
       </div>
       <div class="misloads-result" id="misloads-result" role="status" aria-live="polite" style="display:none"></div>
-      <table>
-        <thead>
-          <tr>
-            <th>Tracking #</th>
-            <th>Address</th>
-            <th>ZIP, city, state</th>
-            <th>Work area</th>
-            <th>Service</th>
-            <th class="misload-action-col">Code</th>
-          </tr>
-        </thead>
-        <tbody id="misloads-tbody"></tbody>
-      </table>
+      <div class="section-table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Tracking #</th>
+              <th>Address</th>
+              <th>ZIP, city, state</th>
+              <th>Work area</th>
+              <th>Service</th>
+              <th class="misload-action-col">Code</th>
+            </tr>
+          </thead>
+          <tbody id="misloads-tbody"></tbody>
+        </table>
+      </div>
     </div>
 
     <!-- ── THE OTHER DESK PANE (#949) ────────────────────────────────────────
@@ -9427,6 +9481,13 @@ const OTHER_DESK_KINDS = [
   { key: 'assigned', title: '✅ Work area assigned' },
 ];
 
+function appendOtherDeskTable(group, table) {
+  const scroll = document.createElement('div');
+  scroll.className = 'section-table-scroll';
+  scroll.appendChild(table);
+  group.appendChild(scroll);
+}
+
 // renderOtherDeskTab(data) -> the pane, rebuilt whole on every renderSetAside.
 //
 // PLAIN CELLS, NO CONTROLS. buildManualRow is deliberately NOT reused here, and
@@ -9546,7 +9607,7 @@ function renderOtherDeskTab(data) {
       });
       table.appendChild(tbody);
       preparePaneSort(tbody, JSON.stringify([group.by, 'recent']));
-      wrap.appendChild(table);
+      appendOtherDeskTable(wrap, table);
     }
 
     if (!group.rows.length) {
@@ -9594,7 +9655,7 @@ function renderOtherDeskTab(data) {
       });
       table.appendChild(tbody);
       preparePaneSort(tbody, JSON.stringify([group.by, kind.key]));
-      wrap.appendChild(table);
+      appendOtherDeskTable(wrap, table);
     });
 
     host.appendChild(wrap);

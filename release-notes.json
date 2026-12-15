@@ -1380,6 +1380,24 @@
       "mergedAt": null,
       "commit": null,
       "shippedAt": null
+    },
+    {
+      "id": "pr-1162",
+      "pr": 1162,
+      "issue": 1161,
+      "tool": "ibno-coder",
+      "title": "Set aside uses the full desktop workspace",
+      "summary": "All six Set aside queues fill the available desk width. Counts, tab descriptions and bulk actions line up as you switch queues or close Desk tools.",
+      "watchFor": [
+        "Wide Work area assigned rows scroll inside the queue."
+      ],
+      "howToSee": [
+        "Open Set aside and switch between populated tabs.",
+        "Collapse Desk tools to give the package columns more room."
+      ],
+      "mergedAt": null,
+      "commit": null,
+      "shippedAt": null
     }
   ],
   "queueIssue": 1025
