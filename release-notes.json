@@ -1475,6 +1475,27 @@
       "mergedAt": null,
       "commit": null,
       "shippedAt": null
+    },
+    {
+      "id": "pr-1172",
+      "pr": 1172,
+      "issue": 1171,
+      "tool": "ibno-coder",
+      "title": "Track admin workload in flagged areas and 503",
+      "summary": "Statistics opens to assignments touching flagged work areas or 503. Choose your admins, compare packages worked by each person, and open the counts for tracking numbers.",
+      "watchFor": [
+        "An inbound scan records who scanned the package. The assignment report names who assigned the area.",
+        "Ready now counts the loaded queue. Historical scan counts come from records available on this device."
+      ],
+      "howToSee": [
+        "Click Statistics, import a Manual Assignment Detail report, and choose your admins.",
+        "Rank by Routed out or by work into or out of 999 and 503.",
+        "In Scan activity by person, click a count to see its tracking numbers and scan evidence.",
+        "In Ready to Enter, click Stats by inbound scanner and choose a code or a category to see the counts and tracking numbers."
+      ],
+      "mergedAt": null,
+      "commit": null,
+      "shippedAt": null
     }
   ],
   "queueIssue": 1025

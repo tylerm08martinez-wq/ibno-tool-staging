@@ -3018,7 +3018,41 @@
     #settings-panel .setting-field { display: grid; min-width: 0; gap: 5px; margin: 0; }
     #settings-panel .setting-field input { width: 100%; min-width: 0; }
     #settings-panel .settings-actions { flex-wrap: wrap; }
-    #scanner-panel { margin-bottom: 20px; }
+    #assignment-stats { padding: 14px; margin: 12px 0 20px; border: 1px solid var(--shell-rule); border-inline-start: 3px solid var(--brand-ink); border-radius: 6px; }
+    .assignment-head, .assignment-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+    .assignment-head { justify-content: space-between; }
+    #assignment-stats h3, #assignment-stats h4, #assignment-scope { margin: 0; }
+    #assignment-scope, #assignment-status { font-size: 12px; color: var(--shell-muted); }
+    #assignment-status:empty { display: none; }
+    .assignment-controls { margin: 12px 0; }
+    .assignment-controls label { display: inline-flex; align-items: center; gap: 5px; }
+    #assignment-stats .desk-history-scroll { max-height: 300px; }
+    .assignment-column, .assignment-count { border: 0; background: transparent; font: inherit; color: inherit; cursor: pointer; }
+    .assignment-column { font-weight: 650; }
+    .assignment-count { color: var(--brand-ink); text-decoration: underline; text-underline-offset: 3px; }
+    #assignment-detail { margin-top: 12px; }
+    #assignment-detail .assignment-head { margin-bottom: 8px; }
+    #scanner-panel { margin-bottom: 20px; scroll-margin-top: 80px; }
+    #scanner-date-label[hidden], #scanner-detail[hidden] { display: none; }
+    #scanner-detail { margin: 16px 0; padding: 12px; background: var(--surface); border: 1px solid var(--shell-rule); border-radius: 7px; }
+    .scanner-detail-tools { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .scanner-detail-tools h3 { flex: 1; }
+    .scanner-body h3 { margin: 12px 0 6px; }
+    #scanner-detail .desk-history-scroll { max-height: 340px; }
+    #scanner-detail-status { color: var(--shell-muted); }
+    #scanner-table .scanner-person, #scanner-table .scanner-metric { font: inherit; color: var(--brand-ink); border: 0; background: transparent; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+    #scanner-table .scanner-person { font-weight: 650; }
+    #scanner-table td { font-variant-numeric: tabular-nums; }
+    .admin-team-tools { display:flex; gap:16px; align-items:baseline; margin-bottom:12px; }
+    .admin-team-tools summary { cursor:pointer; font-weight:650; color:var(--brand-ink); }
+    #ready-inbound-stats[hidden], #assignment-stats[hidden], #scanner-scan-view[hidden] { display:none; }
+    #scanner-panel nav [aria-pressed="true"] { background:var(--brand-ink); color:var(--surface); }
+    #admin-team-editor { flex:1; }
+    #admin-team-editor p { margin:8px 0; }
+    #admin-team-names { display:grid; grid-template-columns:repeat(auto-fill,minmax(145px,1fr)); gap:6px; max-height:175px; overflow:auto; padding:8px 2px; }
+    #scanner-header-toggle { font-weight: 650; }
+
+    #assignment-stats, #scanner-people-title { scroll-margin-top: 85px; }
     #scanner-panel[hidden] { display: none; }
     .scanner-body { padding: 14px clamp(14px,2vw,28px); }
     #scanner-status { color: var(--shell-muted); margin-bottom: 10px; }
@@ -3187,6 +3221,7 @@
        long page. Hidden until a report is loaded, exactly as it was. -->
   <button type="button" class="header-btn" id="collapse-all-btn" style="display:none"
           onclick="toggleAllSections()" title="Fold every section shut, or open them all">&#10996; Collapse all</button>
+  <button type="button" class="header-btn" id="scanner-header-toggle" aria-controls="scanner-panel" aria-expanded="false" onclick="toggleScannerActivity('assignments')">Statistics</button>
   <span id="file-label">No file loaded</span>
   <button type="button" class="header-btn" id="desktop-rail-toggle" aria-controls="desk-tools" aria-expanded="true"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg><span>Hide desk tools</span></button>
   <button type="button" class="desk-tools-disclosure" id="desk-tools-disclosure" aria-controls="desk-tools-actions" aria-expanded="false"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4zM4 9h16M9 9v11"/></svg>Desk tools<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m7 10 5 5 5-5"/></svg></button>
@@ -3198,7 +3233,7 @@
   <button class="btn btn-gray" id="work-toggle" aria-pressed="false" onclick="setWorkMode(!workModeOn)" title="Work the manual review list top to bottom: Street column, quiet chips, keyboard entry (shortcut: W)"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 10 7-10 7z"/></svg><span>Work mode</span></button>
   <button class="btn btn-gray" id="raw-viewer-toggle" aria-controls="raw-viewer-panel" aria-expanded="false" onclick="toggleRawViewer()"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>Browse Report</span></button>
   <button class="btn btn-gray" id="search-toggle" aria-controls="search-panel" aria-expanded="false" onclick="toggleSearch()"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="6"/><path d="m15 15 5.5 5.5"/></svg><span>Search Data</span></button>
-  <button class="btn btn-gray" id="scanner-toggle" aria-controls="scanner-panel" aria-expanded="false" onclick="toggleScannerActivity()"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 20h18M6 16v-5m6 5V4m6 12V8"/></svg><span>Scanner activity</span></button>
+  <button class="btn btn-gray" id="scanner-toggle" aria-controls="scanner-panel" aria-expanded="false" onclick="toggleScannerActivity('activity')"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 20h18M6 16v-5m6 5V4m6 12V8"/></svg><span>Scanner activity</span></button>
   <button class="btn btn-gray" id="history-toggle" aria-controls="history-panel" aria-expanded="false" onclick="toggleHistory()"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.2 7M3 5v6h6M12 7v5l3 2"/></svg><span>Repeat History</span></button>
   <button class="btn btn-gray" id="code-lookup-toggle" aria-controls="code-lookup-panel" aria-expanded="false" onclick="toggleCodeLookup()"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16M7 4v16M11 4v16M14 4v16M19 4v16"/></svg><span>Code Lookup</span></button>
   <button class="btn btn-gray" id="settings-toggle" aria-controls="settings-panel" aria-expanded="false" onclick="toggleSettings()"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h5m5 0h6M4 17h9m5 0h2"/><circle cx="11.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg><span>Settings</span></button>
@@ -3246,22 +3281,85 @@
 
 <div id="scanner-panel" class="desk-reference" role="region" aria-labelledby="scanner-title" hidden>
   <div class="hist-head">
-    <h2 id="scanner-title">Scanner activity</h2>
-    <span class="hist-sub">Packages handled by each reported scanner, grouped by inbound sort day.</span>
+    <h2 id="scanner-title" tabindex="-1">Admin statistics</h2>
+    <span class="hist-sub">Flagged work areas, 503 handling and package follow-up.</span>
   </div>
+  <nav class="hist-toolbar" aria-label="Statistics views">
+    <button type="button" id="scanner-tab-assignments" class="btn btn-gray" aria-controls="assignment-stats" aria-pressed="true" onclick="setStatisticsView('assignments')">Admin workload</button>
+    <button type="button" id="scanner-tab-activity" class="btn btn-gray" aria-controls="scanner-scan-view" aria-pressed="false" onclick="setStatisticsView('activity')">Scan activity by person</button>
+    <button type="button" id="scanner-tab-ready" class="btn btn-gray" aria-controls="ready-inbound-stats" aria-pressed="false" onclick="setStatisticsView('ready')">Ready by inbound scanner</button>
+  </nav>
+  <div class="scanner-body">
+    <div class="admin-team-tools">
+      <label><input type="checkbox" id="admin-team-only" disabled onchange="adminTeamOnly=this.checked;saveAdminTeam()"> My admins only</label>
+      <details id="admin-team-editor" ontoggle="renderAdminTeam()"><summary id="admin-team-summary">Choose my admins</summary>
+        <p>Choose the report usernames and desk names your admins use. This selection is saved in this browser.</p>
+        <input type="search" id="admin-team-search" class="hist-search" placeholder="Find a name…" aria-label="Find an admin name" oninput="renderAdminTeam()">
+        <div id="admin-team-names"></div>
+      </details>
+    </div>
+    <section id="assignment-stats" aria-labelledby="assignment-title">
+      <div class="assignment-head"><div><h3 id="assignment-title">Work area assignments</h3><p id="assignment-scope"></p></div>
+        <div><button type="button" class="btn btn-gray" id="assignment-clear" hidden onclick="clearAssignmentReports()">Clear imported reports</button> <button type="button" class="btn btn-purple" id="assignment-import" onclick="document.getElementById('assignment-file').click()">Import assignment report</button></div>
+        <input type="file" id="assignment-file" hidden multiple accept=".csv,.xls,.xlsx" onchange="importAssignmentStats(this)">
+      </div>
+      <div class="assignment-controls">
+        <label>Source <select id="assignment-source" class="sort-select" onchange="resetAssignmentFilters()"><option value="report">Manual Assignment Detail</option><option value="desk">Saved Goes To areas</option></select></label>
+        <label>Workload <select id="assignment-workload" class="sort-select" onchange="resetAssignmentAreas()"><option value="flagged">Flagged areas + 503</option><option value="all">All work areas</option></select></label>
+        <label>Assignment day <select id="assignment-day" class="sort-select" onchange="resetAssignmentAreas()"><option value="">All available days</option></select></label>
+        <label id="assignment-from-label">From <select id="assignment-from" class="sort-select" onchange="changeAssignmentFilter()"></select></label>
+        <label>To <select id="assignment-to" class="sort-select" onchange="changeAssignmentFilter()"></select></label>
+        <label>Rank by <select id="assignment-rank" class="sort-select" onchange="changeAssignmentRank()">
+          <option value="packages">Packages assigned</option><option value="routedOut">Routed out</option><option value="from999">Worked from 999</option><option value="to999">Assigned to 999</option><option value="to503">Assigned to 503</option><option value="from503">Worked from 503</option><option value="name">Name</option>
+        </select></label>
+      </div>
+      <p id="assignment-status" role="status"></p>
+      <div id="assignment-results"></div>
+      <div id="assignment-detail" hidden></div>
+    </section>
+    <section id="ready-inbound-stats" hidden aria-labelledby="inbound-stats-title">
+      <h3 id="inbound-stats-title">Ready to Enter by last inbound scanner</h3>
+      <p class="hint-text">Counts use the last recorded inbound scan for each tracking number and inbound day in the loaded queue. Codes reflect current entries, including overrides.</p>
+      <div class="hist-toolbar">
+        <label>Queue <select id="inbound-stats-view" class="sort-select" onchange="resetInboundStats()"><option value="pending">Needs entry</option><option value="scanned">Already scanned</option><option value="all">Include scanned</option></select></label>
+        <label>Code <select id="inbound-stats-code" class="sort-select" onchange="resetInboundStats()"><option value="">All codes</option></select></label>
+        <label>Category <select id="inbound-stats-category" class="sort-select" onchange="resetInboundStats()"><option value="">All categories</option></select></label>
+        <label>Breakdown <select id="inbound-stats-group" class="sort-select" onchange="resetInboundStats()"><option value="code">By code</option><option value="category">By category</option></select></label>
+      </div>
+      <p id="inbound-stats-status" role="status"></p>
+      <div class="desk-history-scroll"><table id="inbound-stats-people"><thead></thead><tbody></tbody></table></div>
+      <div id="inbound-stats-detail" hidden><div class="scanner-detail-tools"><h4 id="inbound-stats-person-title" tabindex="-1"></h4><button type="button" class="btn btn-gray" onclick="closeInboundStatsDetail()">Close details</button></div>
+        <div class="desk-history-scroll"><table><thead><tr><th>Tracking number</th><th>Inbound day</th><th>Inbound time</th><th>Code</th><th>Category</th><th>Queue status</th></tr></thead><tbody id="inbound-stats-evidence"></tbody></table></div>
+        <button type="button" class="btn btn-gray" id="inbound-stats-more" hidden onclick="inboundStatsLimit += 100; paintInboundStats()">Show more packages</button>
+      </div>
+    </section>
+    <section id="scanner-scan-view" hidden aria-labelledby="scanner-people-title">
+    <h3 id="scanner-people-title">Scan activity by person</h3>
   <div class="hist-toolbar">
     <label>Period <select id="scanner-period" class="sort-select" onchange="refreshScannerActivity()">
-      <option value="day">Loaded sort day</option><option value="all">All available days</option>
+      <option value="day">Loaded sort day</option><option value="date">Choose a sort day</option><option value="all">All available days</option>
     </select></label>
+    <label id="scanner-date-label" hidden>Sort day <input type="date" id="scanner-date" onchange="refreshScannerActivity()"></label>
     <input id="scanner-search" class="hist-search" type="search" placeholder="Find a scanner…" aria-label="Find a scanner" oninput="paintScannerActivity()">
   </div>
-  <div class="scanner-body">
     <p id="scanner-status" role="status"></p>
     <div id="scanner-totals"></div>
+    <p class="hint-text">999 and 503 count the work area on the last inbound scan. Onward % is the share of those package-days with a van scan or delivery recorded that day, including scans before an inbound rescan. Hold areas may have no onward scan by design.</p>
     <div class="desk-history-scroll"><table id="scanner-table">
       <thead><tr></tr></thead><tbody></tbody>
     </table></div>
+    <section id="scanner-detail" hidden aria-labelledby="scanner-detail-title">
+      <div class="scanner-detail-tools"><h3 id="scanner-detail-title" tabindex="-1"></h3>
+        <label>Show <select id="scanner-detail-filter" class="sort-select" onchange="loadScannerDetail()">
+          <option value="handled">Packages handled</option><option value="999">Inbound to 999</option><option value="503">Inbound to 503</option>
+          <option value="last">Last inbound scan</option><option value="onward">Van or delivery recorded</option><option value="pending">No van or delivery</option>
+          <option value="inbound">Any inbound scan</option><option value="van">Any van scan</option>
+        </select></label><button class="btn btn-gray" type="button" onclick="closeScannerDetail(true)">Close details</button></div>
+      <div class="scanner-detail-tools"><p id="scanner-detail-status" role="status"></p><button id="scanner-detail-copy" type="button" class="btn btn-gray" disabled onclick="copyScannerEvidencePage()">Copy tracking on this page</button><button id="scanner-detail-prev" class="btn btn-gray" type="button" onclick="loadScannerDetail(scannerDetailPage - 1)" hidden>Previous 100</button><button id="scanner-detail-next" class="btn btn-gray" type="button" onclick="loadScannerDetail(scannerDetailPage + 1)" hidden>Next 100</button></div>
+      <div class="desk-history-scroll"><table><thead><tr><th>Tracking number</th><th>Sort day</th><th>Inbound area</th><th>Last inbound scan</th><th>Last van scan</th><th>Recorded status</th></tr></thead><tbody id="scanner-detail-rows"></tbody></table></div>
+    </section>
     <p class="hint-text">A package counts once per person per sort day. “No van / delivery” groups packages by the last recorded inbound scanner. “Ready now” counts the loaded entry queue across all its filters.</p>
+    </section>
   </div>
 </div>
 
@@ -3683,6 +3781,7 @@
       <label for="ready-find">Find packages</label>
       <textarea rows="1" wrap="off" spellcheck="false" id="ready-find" placeholder="Tracking, barcode, recipient or address" title="Search one value or paste a list of tracking numbers" aria-describedby="ready-find-status" oninput="changeReadyFind()" onkeydown="if(event.key==='Escape' && this.value){event.preventDefault();event.stopPropagation();clearReadyFind()}"></textarea>
       <button class="btn btn-gray" id="ready-find-clear" type="button" disabled onclick="clearReadyFind()">Clear search</button>
+      <button type="button" class="btn btn-gray" id="ready-stats-button" onclick="openReadyInboundStats()">Stats by inbound scanner</button>
       <span id="ready-find-status" role="status">Paste a tracking list to find a batch.</span>
     </div>
     <div class="ready-scan-views" role="group" aria-label="Ready entry status">
@@ -4559,6 +4658,7 @@
 <script src="lib/release-notes.js"></script>
 <script src="lib/whats-new-feedback.js"></script>
 <script src="lib/csv.js"></script>
+<script src="lib/masterlist.js"></script>
 <script src="lib/xlsx.js"></script>
 <script src="lib/spreadsheet.js"></script>
 <script src="lib/github-json-sync.js"></script>
@@ -4688,6 +4788,7 @@
 <script src="lib/data-table.js"></script>
 <script src="lib/ibno-archive.js"></script>
 <script src="lib/ibno-scan-activity.js"></script>
+<script src="lib/ibno-assignment-stats.js"></script>
 <script src="lib/ibno-session.js"></script>
 <script src="lib/scan-codes.js"></script>
 <script src="lib/ibno-sync.js"></script>
@@ -5587,6 +5688,7 @@ function saveSettings() {
   FLAGGED_WORK_AREAS = raw.split(/[\n,]+/).map(v => v.trim()).filter(v => v.length > 0);
   IbnoRules.setFlaggedWorkAreas(FLAGGED_WORK_AREAS);
   toolStorage.set('ibno_flagged_areas', FLAGGED_WORK_AREAS);
+  if (!document.getElementById('scanner-panel').hidden) changeAssignmentFilter();
   // A full lane re-render, not just the copy button: since 2026-08-14 the rows
   // THEMSELVES are filtered by this list (earlyIsMine), not only the copy
   // batch, and the lane split is memoized on postSortItems identity + fold
@@ -5691,6 +5793,7 @@ function resetStationConfig() {
 function resetSettings() {
   FLAGGED_WORK_AREAS = IbnoRules.setFlaggedWorkAreas(DEFAULT_FLAGGED_WORK_AREAS);
   toolStorage.remove('ibno_flagged_areas');
+  if (!document.getElementById('scanner-panel').hidden) changeAssignmentFilter();
   renderEarlyLane(); // same staleness as saveSettings — the ROWS filter on this list too
   document.getElementById('flagged-areas-input').value = FLAGGED_WORK_AREAS.join('\n');
   const status = document.getElementById('settings-status');
@@ -6241,35 +6344,531 @@ let scannerPostSortRecords = [];
 let scannerView = null;
 let scannerRequest = 0;
 let scannerSort = {key: 'packages', ascending: false};
-const scannerColumns = [['name','Scanner'], ['packages','Packages handled'], ['inbound','Inbound'], ['van','Van'], ['pending','No van / delivery'], ['ready','Ready now']];
+const scannerColumns = [['name','Scanner'], ['packages','Packages handled'], ['inbound','Inbound'], ['van','Van'], ['pending','No van / delivery'], ['ready','Ready now'], ['area999','Inbound to 999'], ['area503','Inbound to 503'], ['lastInbound','Last inbound'], ['onward','With onward scan'], ['rate','Onward %']];
 
-function toggleScannerActivity() {
+const ADMIN_TEAM_KEY = 'ibno_statistics_team';
+const savedAdminTeam = toolStorage.get(ADMIN_TEAM_KEY, {});
+const adminTeam = new Map();
+const adminNameKey = name => String(name || '').trim().replace(/\s+/g, ' ').toLowerCase();
+for (const name of (Array.isArray(savedAdminTeam?.names) ? savedAdminTeam.names : [])) {
+  if (typeof name === 'string' && adminNameKey(name)) adminTeam.set(adminNameKey(name), name);
+}
+let adminTeamOnly = Boolean(savedAdminTeam?.only && adminTeam.size);
+let assignmentTeamOptions = [];
+
+function assignmentTeamPeople(people, names = people) {
+  assignmentTeamOptions = names.map(person => person.name).filter(Boolean);
+  renderAdminTeam();
+  return adminTeamOnly ? people.filter(person => adminTeam.has(adminNameKey(person.name))) : people;
+}
+
+function saveAdminTeam() {
+  toolStorage.set(ADMIN_TEAM_KEY, {names: [...adminTeam.values()], only: adminTeamOnly});
+  closeScannerDetail();
+  changeAssignmentFilter();
+  paintScannerActivity();
+  renderAdminTeam();
+  paintInboundStats();
+}
+
+function toggleAdminTeamMember(input) {
+  const name = input.value;
+  const key = adminNameKey(name);
+  if (input.checked) {
+    adminTeam.set(key, name);
+    adminTeamOnly = true;
+  } else {
+    adminTeam.delete(key);
+    if (!adminTeam.size) adminTeamOnly = false;
+  }
+  saveAdminTeam();
+  const restored = [...document.querySelectorAll('#admin-team-names input')].find(box => adminNameKey(box.value) === key);
+  restored?.focus({preventScroll:true});
+}
+
+function renderAdminTeam() {
+  const editor = document.getElementById('admin-team-editor');
+  const toggle = document.getElementById('admin-team-only');
+  toggle.disabled = !adminTeam.size;
+  toggle.checked = adminTeamOnly;
+  document.getElementById('admin-team-summary').textContent = adminTeam.size
+    ? 'My admins (' + adminTeam.size + ' selected)' : 'Choose my admins';
+  if (!editor.open) return;
+  const options = new Map(adminTeam);
+  for (const name of [...assignmentTeamOptions, ...(scannerView?.people || []).map(row => row.name)]) {
+    if (name && !options.has(adminNameKey(name))) options.set(adminNameKey(name), name);
+  }
+  const search = adminNameKey(document.getElementById('admin-team-search').value);
+  const names = [...options].filter(([key]) => key.includes(search)).sort((a,b) =>
+    Number(adminTeam.has(b[0])) - Number(adminTeam.has(a[0])) || a[1].localeCompare(b[1]));
+  const list = document.getElementById('admin-team-names');
+  const esc = ToolHelpers.escapeHtml;
+  list.innerHTML = names.map(([key,name]) => '<label><input type="checkbox" onchange="toggleAdminTeamMember(this)" value="' +
+    esc(name) + '"' + (adminTeam.has(key) ? ' checked' : '') + '> ' + esc(name) + '</label>').join('');
+  if (!names.length) list.textContent = options.size ? 'No matching names.' : 'Load a scan or assignment report to choose recorded names.';
+}
+
+let assignmentHistory = new Map();
+let assignmentStore;
+let assignmentLoaded;
+let assignmentSelected = null;
+let assignmentAscending = false;
+let assignmentDetailLimit = 50;
+let assignmentPaintKey = null;
+
+function readAssignmentFile(file) {
+  return new Promise((resolve,reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('File could not be read.'));
+    reader.onload = () => resolve(Promise.resolve().then(() => SpreadsheetLib.readSpreadsheet(reader.result)));
+    reader.readAsArrayBuffer(file);
+  });
+}
+
+async function importAssignmentStats(input) {
+  const files = Array.from(input.files || []);
+  input.value = '';
+  if (!files.length) return;
+  const button = document.getElementById('assignment-import');
+  const status = document.getElementById('assignment-status');
+  button.disabled = true;
+  status.textContent = 'Reading assignment reports…';
+  const messages = [];
+  try {
+    await assignmentLoaded;
+    document.getElementById('assignment-clear').disabled = true;
+    let imported = 0, skipped = 0, unsaved = false, successful = 0;
+    for (const file of files) {
+      try {
+        const parsed = IbnoAssignmentStats.reportRows(await readAssignmentFile(file));
+        if (!parsed.rows.length) throw new Error('No dated assignments found.');
+        try { await assignmentStore.save(parsed.rows); } catch (_) { unsaved = true; }
+        for (const row of parsed.rows) {
+          const key = IbnoAssignmentStats.keyOf(row);
+          if (!assignmentHistory.has(key)) imported++;
+          assignmentHistory.set(key, row);
+        }
+        skipped += parsed.skipped;
+        successful++;
+      } catch (error) { messages.push(file.name + ' — ' + error.message); }
+    }
+    if (successful) {
+      document.getElementById('assignment-source').value = 'report';
+      resetAssignmentFilters();
+      messages.unshift(imported.toLocaleString() + ' new assignment scans from ' + successful + (successful === 1 ? ' report.' : ' reports.'));
+      if (skipped) messages.push(skipped + ' rows lacked an assignment date or destination.');
+      if (unsaved) messages.push('Available this session only. This browser could not save the import.');
+    }
+    status.textContent = messages.join(' ');
+  } finally { button.disabled = false; document.getElementById('assignment-clear').disabled = false; }
+}
+
+async function clearAssignmentReports() {
+  if (!confirm('Remove all imported assignment reports from this browser?')) return;
+  const clear = document.getElementById('assignment-clear');
+  clear.disabled = true;
+  try {
+    if (assignmentStore && window.indexedDB) await assignmentStore.clear();
+    assignmentHistory.clear();
+    resetAssignmentFilters();
+    document.getElementById('assignment-status').textContent = 'Imported reports cleared.';
+  } catch (_) {
+    document.getElementById('assignment-status').textContent = 'Could not clear saved reports. Try again when browser storage is available.';
+  } finally { clear.disabled = false; }
+}
+
+function resetAssignmentFilters() {
+  document.getElementById('assignment-day').value = '';
+  resetAssignmentAreas();
+}
+function resetAssignmentAreas() {
+  document.getElementById('assignment-from').value = '';
+  document.getElementById('assignment-to').value = '';
+  changeAssignmentFilter();
+}
+function changeAssignmentRank() {
+  assignmentAscending = document.getElementById('assignment-rank').value === 'name';
+  changeAssignmentFilter();
+}
+function changeAssignmentFilter() {
+  assignmentSelected = null;
+  assignmentPaintKey = null;
+  renderAssignmentStats();
+}
+
+function renderAssignmentStats() {
+  if (!assignmentLoaded) {
+    assignmentLoaded = Promise.resolve().then(async () => {
+      try {
+        assignmentStore = IbnoAssignmentStats.database(window.indexedDB);
+        const saved = await assignmentStore.read();
+        for (const row of saved) assignmentHistory.set(IbnoAssignmentStats.keyOf(row),row);
+      } catch (_) {
+        document.getElementById('assignment-status').textContent = 'Assignment history unavailable. Imported reports can still be reviewed in this session.';
+      }
+      assignmentPaintKey = null;
+      renderAssignmentStats();
+    });
+  }
+  const el = id => document.getElementById('assignment-' + id);
+  const desk = el('source').value === 'desk';
+  el('clear').hidden = desk || !assignmentHistory.size;
+  // The area store is replaced on each write. Scanner searches repaint their
+  // own table often; a desk update or assignment filter changes this panel.
+  const identity = desk ? actualAreaStore : assignmentHistory;
+  const flags = JSON.stringify(IbnoRules.getFlaggedWorkAreas());
+  if (assignmentPaintKey?.source === identity && assignmentPaintKey.flags === flags) return;
+  assignmentPaintKey = {source:identity, flags};
+  const rows = desk ? IbnoAssignmentStats.deskRows(actualAreaStore) : assignmentHistory.values();
+  el('scope').textContent = desk
+    ? 'Current Goes To values by recorded desk, including synced and early assignments. Automatic address fills are excluded. A correction replaces the prior value.'
+    : 'Manual Assignment Detail at IB Scan names the user, original area and destination. Counts are distinct packages per user per day. Imported history stays in this browser.';
+  el('from-label').hidden = desk;
+  if (el('workload').value === 'flagged') {
+    el('scope').textContent += desk ? ' Includes destinations in your Flagged Work Areas or 503.' : ' Includes assignments into or out of your Flagged Work Areas or 503.';
+  }
+  if (!desk) el('scope').textContent += ' Routed out counts packages moved from those areas to an ordinary numbered destination.';
+  for (const key of ['from999','from503','routedOut']) el('rank').querySelector('[value="' + key + '"]').disabled = desk;
+  if (desk && el('rank').selectedOptions[0].disabled) { el('rank').value = 'packages'; assignmentAscending = false; }
+  const filter = {workload:el('workload').value, day:el('day').value, from:desk ? '' : el('from').value, to:el('to').value};
+  const view = IbnoAssignmentStats.summary(rows,filter);
+  function options(select, items, first, value) {
+    select.replaceChildren(new Option(first,''));
+    items.forEach(item => select.add(new Option(item,item)));
+    select.value = items.includes(value) ? value : '';
+  }
+  options(el('day'),view.days,'All available days',filter.day);
+  options(el('from'),view.origins,'Any area',filter.from);
+  options(el('to'),view.destinations,'Any area',filter.to);
+  if (el('day').value !== filter.day || el('from').value !== filter.from || el('to').value !== filter.to) {
+    changeAssignmentFilter();
+    return;
+  }
+  const rank = el('rank').value;
+  const titleFor = row => row.name || (desk ? 'Desk unreported' : 'User unreported');
+  const people = assignmentTeamPeople(view.people, view.names).sort((a,b) => {
+    const order = rank === 'name' ? titleFor(a).localeCompare(titleFor(b)) : a[rank].size - b[rank].size;
+    return order * (assignmentAscending ? 1 : -1) || b.packages.size - a.packages.size || titleFor(a).localeCompare(titleFor(b));
+  });
+  const esc = ToolHelpers.escapeHtml;
+  const cols = desk ? [['packages','Saved packages'],['to999','To 999'],['to503','To 503']] :
+    [['packages','Assigned packages'],['routedOut','Routed out'],['from999','From 999'],['to999','To 999'],['to503','To 503'],['from503','From 503']];
+  const host = el('results');
+  el('detail').hidden = true;
+  if (!people.length) {
+    host.textContent = (desk || assignmentHistory.size)
+      ? 'No assignments match this source and selection.'
+      : 'Import a Manual Assignment Detail at IB Scan report to see who worked each area. Saved Goes To areas are available under Source.';
+    return;
+  }
+  const columns = [['name',desk ? 'Recorded desk' : 'Report user'],...cols];
+  host.innerHTML = '<div class="desk-history-scroll"><table><thead><tr>' +
+    columns.map(([key,title]) => '<th scope="col"' + (rank === key ? ' aria-sort="' + (assignmentAscending ? 'ascending' : 'descending') + '"' : '') +
+      '><button type="button" class="assignment-column" data-assignment-rank="' + key + '">' + title + (rank === key ? (assignmentAscending ? ' ↑' : ' ↓') : '') + '</button></th>').join('') +
+    '</tr></thead><tbody>' + people.map((p,i) => '<tr><td>' + esc(titleFor(p)) + '</td>' + cols.map(([key,title]) =>
+      '<td>' + (p[key].size ? '<button type="button" class="assignment-count" data-person="' + i + '" data-measure="' + key +
+        '" aria-label="' + esc(title + ' for ' + titleFor(p)) + '">' + p[key].size.toLocaleString() + '</button>' : '0') + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
+  host.onclick = event => {
+    const column = event.target.closest('[data-assignment-rank]');
+    if (column) {
+      assignmentAscending = column.dataset.assignmentRank === rank ? !assignmentAscending : column.dataset.assignmentRank === 'name';
+      el('rank').value = column.dataset.assignmentRank;
+      changeAssignmentFilter();
+      return;
+    }
+    const btn = event.target.closest('[data-person]');
+    if (!btn) return;
+    assignmentSelected = {key:people[Number(btn.dataset.person)].key, measure:btn.dataset.measure};
+    assignmentDetailLimit = 50;
+    showDetail();
+    el('detail').scrollIntoView?.({block:'nearest'});
+  };
+  function showDetail() {
+    if (!assignmentSelected) return;
+    const person = people.find(p => p.key === assignmentSelected.key);
+    if (!person) return;
+    const measure = assignmentSelected.measure;
+    const records = person.records.filter(r => {
+      if (measure === 'packages') return true;
+      if (measure === 'routedOut') return r.routedOut;
+      return measure.startsWith('from') ? r.from === measure.slice(4) : r.to === measure.slice(2);
+    })
+      .sort((a,b) => b.day.localeCompare(a.day) || a.label.localeCompare(b.label) || a.time.localeCompare(b.time));
+    const measureTitle = cols.find(([key]) => key === measure)[1];
+    const detail = el('detail');
+    detail.hidden = false;
+    detail.innerHTML = '<div class="assignment-head"><h4>' + esc(titleFor(person)) + ' · ' + measureTitle + ' (' + person[measure].size + ')</h4>' +
+      '<div><button type="button" class="btn btn-gray" data-copy>Copy tracking numbers</button> <button type="button" class="btn btn-gray" data-close>Close detail</button></div></div>' +
+      '<div class="desk-history-scroll"><table><thead><tr><th>Tracking number</th><th>Assignment day</th>' + (desk ? '' : '<th>Scan time</th><th>From area</th>') +
+      '<th>To area</th></tr></thead><tbody>' + records.slice(0,assignmentDetailLimit).map(r => '<tr><td>' + esc(r.label) + '</td><td>' + esc(r.day || '—') + '</td>' +
+        (desk ? '' : '<td>' + esc(r.time || '—') + '</td><td>' + esc(r.from || '—') + '</td>') + '<td>' + esc(r.to) + '</td></tr>').join('') + '</tbody></table></div>' +
+      (records.length > assignmentDetailLimit ? '<button type="button" class="btn btn-gray" data-more>Show more scans (' + (records.length-assignmentDetailLimit).toLocaleString() + ' remaining)</button>' : '');
+    detail.onclick = event => {
+      if (event.target.closest('[data-copy]')) {
+        const labels = [...new Set(records.map(r => r.label))];
+        copyWithFeedback(labels.join('\n'), () => { el('status').textContent = 'Copied ' + labels.length + ' tracking numbers.'; },
+          () => { el('status').textContent = 'Clipboard unavailable. Select tracking numbers in the table to copy.'; });
+      } else if (event.target.closest('[data-close]')) { assignmentSelected = null; detail.hidden = true; }
+      else if (event.target.closest('[data-more]')) { assignmentDetailLimit += 50; showDetail(); }
+    };
+  }
+  showDetail();
+}
+
+let inboundStatsSelection = null;
+let inboundStatsLimit = 100;
+let inboundStatsSort = {key:'total', ascending:false};
+
+function openReadyInboundStats() {
   const panel = document.getElementById('scanner-panel');
+  if (panel.hidden) toggleScannerActivity('ready');
+  else {
+    setStatisticsView('ready');
+    panel.scrollIntoView?.({block:'start'});
+  }
+}
+
+function closeInboundStatsDetail() {
+  inboundStatsSelection = null;
+  document.getElementById('inbound-stats-detail').hidden = true;
+}
+
+function resetInboundStats() {
+  closeInboundStatsDetail();
+  inboundStatsSort = {key:'total', ascending:false};
+  paintInboundStats();
+}
+
+function paintInboundStats() {
+  if (document.getElementById('scanner-panel').hidden || document.getElementById('ready-inbound-stats').hidden) return;
+  const el = key => document.getElementById('inbound-stats-' + key);
+  const scanView = el('view').value;
+  const group = el('group').value;
+  const byCode = group === 'code';
+  const input = readyItems.filter(item => item.label && item.code && !is503Area(item));
+  const filters = {scanView, code:el('code').value, category:el('category').value};
+  let summary = IbnoScanActivity.readyInboundBreakdown(input, filters);
+  function options(select, values, first) {
+    const value = select.value;
+    select.replaceChildren(new Option(first, ''), ...values.map(v => new Option(v,v)));
+    select.value = values.includes(value) ? value : '';
+  }
+  options(el('code'), summary.codes, 'All codes');
+  options(el('category'), summary.categories, 'All categories');
+  if (filters.code !== el('code').value || filters.category !== el('category').value) {
+    summary = IbnoScanActivity.readyInboundBreakdown(input, {scanView, code:el('code').value, category:el('category').value});
+  }
+  const people = summary.people.filter(row => !adminTeamOnly || adminTeam.has(adminNameKey(row.name)));
+  const keys = [...new Set(people.flatMap(row => Array.from((byCode ? row.byCode : row.byCategory).keys())))].sort((a,b) => a.localeCompare(b,undefined,{numeric:true}));
+  const columns = [['name','Last inbound scanner'],['total','Packages'], ...keys.map(key => ['bucket:' + key, byCode ? 'Code ' + key : key])];
+  if (!columns.some(([key]) => key === inboundStatsSort.key)) inboundStatsSort = {key:'total',ascending:false};
+  const bucket = (row, key) => (byCode ? row.byCode : row.byCategory).get(key.slice(7)) || 0;
+  const metric = (row, key) => key === 'total' ? row.total : bucket(row,key);
+  const nameOf = row => row.name || 'Scanner unreported';
+  people.sort((a,b) => {
+    const key = inboundStatsSort.key;
+    const diff = key === 'name' ? nameOf(a).localeCompare(nameOf(b)) : metric(a,key) - metric(b,key);
+    return diff * (inboundStatsSort.ascending ? 1 : -1) || nameOf(a).localeCompare(nameOf(b));
+  });
+  const esc = ToolHelpers.escapeHtml;
+  const table = el('people');
+  const total = people.reduce((sum, person) => sum + person.total, 0);
+  el('status').textContent = total.toLocaleString() + ' package-days · ' + (adminTeamOnly ? 'Selected admins' : 'All reported scanners') +
+    (loadedReportDay ? ' · Loaded sort day ' + loadedReportDay : ' · Load an inbound report') +
+    (scanReviewPartial ? ' · Partial scan coverage. Reload the report for complete results.' : '');
+  table.tHead.innerHTML = '<tr>' + columns.map(([key,title]) => '<th scope="col"' +
+    (inboundStatsSort.key === key ? ' aria-sort="' + (inboundStatsSort.ascending ? 'ascending' : 'descending') + '"' : '') +
+    '><button type="button" class="assignment-column" data-sort="' + esc(key) + '">' + esc(title) +
+    (inboundStatsSort.key === key ? (inboundStatsSort.ascending ? ' ↑' : ' ↓') : '') + '</button></th>').join('') + '</tr>';
+  table.tBodies[0].innerHTML = people.length ? people.map((row,i) => '<tr>' + columns.map(([key]) => {
+    const title = key === 'name' ? nameOf(row) : metric(row,key).toLocaleString();
+    return '<td>' + (key !== 'name' && !metric(row,key) ? '0' : '<button type="button" class="' +
+      (key === 'name' ? 'inbound-stats-person ' : '') + 'assignment-count" data-person="' + i + '" data-key="' + esc(key) + '">' + esc(title) + '</button>') + '</td>';
+  }).join('') + '</tr>').join('') : '<tr><td colspan="' + columns.length + '">No Ready packages match this selection.</td></tr>';
+  table.onclick = event => {
+    const sort = event.target.closest('[data-sort]');
+    if (sort) {
+      const key = sort.dataset.sort;
+      inboundStatsSort = {key,ascending: key === inboundStatsSort.key ? !inboundStatsSort.ascending : key === 'name'};
+      paintInboundStats();
+      return;
+    }
+    const btn = event.target.closest('[data-person]');
+    if (!btn) return;
+    inboundStatsSelection = {name:people[Number(btn.dataset.person)].name, key:btn.dataset.key};
+    inboundStatsLimit = 100;
+    showDetail();
+    el('person-title').focus({preventScroll:true});
+    el('detail').scrollIntoView?.({block:'nearest'});
+  };
+  function showDetail() {
+    const row = inboundStatsSelection && people.find(p => p.name === inboundStatsSelection.name);
+    if (!row) { closeInboundStatsDetail(); return; }
+    const key = inboundStatsSelection.key;
+    const entries = key.startsWith('bucket:') ? row.entries.filter(item => item[group] === key.slice(7)) : row.entries;
+    el('detail').hidden = false;
+    el('person-title').textContent = [nameOf(row), key.startsWith('bucket:') && (byCode ? 'Code ' : '') + key.slice(7), entries.length.toLocaleString() + ' package-days'].filter(Boolean).join(' · ');
+    el('evidence').innerHTML = entries.slice(0,inboundStatsLimit).map(item => '<tr>' + [item.label,item.day,item.time,item.code,item.category,
+      item.delivery ? 'Delivered' : item.van ? 'Van scan' : 'Needs entry'].map(value => '<td>' + esc(value || '—') + '</td>').join('') + '</tr>').join('');
+    el('more').hidden = entries.length <= inboundStatsLimit;
+  }
+  showDetail();
+}
+
+function setStatisticsView(view) {
+  const activity = view === 'activity';
+  document.getElementById('assignment-stats').hidden = view !== 'assignments';
+  document.getElementById('ready-inbound-stats').hidden = view !== 'ready';
+  document.getElementById('scanner-tab-ready').setAttribute('aria-pressed', String(view === 'ready'));
+  document.getElementById('scanner-scan-view').hidden = !activity;
+  document.getElementById('scanner-tab-activity').setAttribute('aria-pressed', String(activity));
+  document.getElementById('scanner-tab-assignments').setAttribute('aria-pressed', String(view === 'assignments'));
+  if (view === 'ready') paintInboundStats();
+}
+
+function toggleScannerActivity(view) {
+  const panel = document.getElementById('scanner-panel');
+  if (view && !panel.hidden && document.getElementById('scanner-tab-' + view).getAttribute('aria-pressed') !== 'true') {
+    setStatisticsView(view);
+    panel.scrollIntoView?.({block:'start'});
+    return;
+  }
   panel.hidden = !panel.hidden;
-  document.getElementById('scanner-toggle').setAttribute('aria-expanded', String(!panel.hidden));
+  if (!panel.hidden) setStatisticsView(view || 'assignments');
+  for (const id of ['scanner-toggle','scanner-header-toggle']) document.getElementById(id).setAttribute('aria-expanded', String(!panel.hidden));
   if (!panel.hidden) {
     if (!loadedReportDay) document.getElementById('scanner-period').value = 'all';
     refreshScannerActivity();
-  } else scannerRequest++;
+    document.getElementById('scanner-title').focus({preventScroll:true});
+    panel.scrollIntoView?.({block:'start'});
+  } else { scannerRequest++; closeScannerDetail(); }
 }
 
-async function refreshScannerActivity() {
-  if (document.getElementById('scanner-panel').hidden) return;
-  const request = ++scannerRequest;
-  const all = document.getElementById('scanner-period').value === 'all';
-  const day = loadedReportDay || '';
+let scannerDetailPage = 0;
+let scannerDetailRequest = 0;
+let scannerDetailReturn = null;
+
+function closeScannerDetail(restoreFocus = false) {
+  scannerDetailRequest++;
+  document.getElementById('scanner-detail').hidden = true;
+  if (restoreFocus && scannerDetailReturn?.isConnected) scannerDetailReturn.focus();
+  scannerDetailReturn = null;
+}
+
+function openScannerDetail(name, filter) {
+  const panel = document.getElementById('scanner-detail');
+  scannerDetailReturn = document.activeElement;
+  panel.dataset.scanner = name;
+  panel.hidden = false;
+  const title = document.getElementById('scanner-detail-title');
+  title.textContent = name || 'Scanner unreported';
+  document.getElementById('scanner-detail-filter').value = filter;
+  loadScannerDetail();
+  title.focus({preventScroll:true});
+  panel.scrollIntoView?.({block:'nearest'});
+}
+
+function copyScannerEvidencePage() {
+  const labels = [...new Set(Array.from(document.getElementById('scanner-detail-rows').rows, row => row.cells[0].textContent))];
+  const button = document.getElementById('scanner-detail-copy');
+  const request = scannerDetailRequest;
+  const feedback = message => { if (request === scannerDetailRequest) button.textContent = message; };
+  return copyWithFeedback(labels.join('\n'), () => feedback('Copied ' + labels.length + ' tracking numbers'), () => feedback('Copy failed · retry'));
+}
+
+async function loadScannerDetail(page = 0) {
+  const panel = document.getElementById('scanner-detail');
+  if (panel.hidden || !scannerView) return;
+  const request = ++scannerDetailRequest;
+  const current = () => request === scannerDetailRequest;
+  const name = panel.dataset.scanner;
+  const filter = document.getElementById('scanner-detail-filter').value;
+  const body = document.getElementById('scanner-detail-rows');
+  const status = document.getElementById('scanner-detail-status');
+  body.replaceChildren();
+  const copy = document.getElementById('scanner-detail-copy');
+  copy.disabled = true;
+  copy.textContent = 'Copy tracking on this page';
+  status.textContent = 'Reading matching packages…';
+  const shown = [];
+  let count = 0;
+  let archiveFailed = false;
+  scannerDetailPage = Math.max(0, page);
+  const skip = scannerDetailPage * 100;
+  const prev = document.getElementById('scanner-detail-prev');
+  const next = document.getElementById('scanner-detail-next');
+  prev.hidden = next.hidden = true;
+  const collect = details => {
+    const matches = IbnoScanActivity.filterScannerDetails(details, name, filter);
+    const start = Math.max(0, skip - count);
+    if (shown.length < 100) shown.push(...matches.slice(start, start + 100 - shown.length));
+    count += matches.length;
+  };
+  if (scannerView.details) collect(scannerView.details);
+  else {
+    const {activeRecords} = scannerActiveSource();
+    let reader = IbnoScanActivity.archiveSummary(activeRecords, loadedReportDay, collect);
+    try {
+      await ArchiveStore.visitScannerRecords((record, day) => reader.add(record, day), current);
+    } catch (_) {
+      archiveFailed = true;
+      count = 0;
+      shown.length = 0;
+      reader = IbnoScanActivity.archiveSummary(activeRecords, loadedReportDay, collect);
+    }
+    if (!current()) return;
+    reader.result();
+  }
+  if (!current()) return;
+  if (skip && !shown.length) return loadScannerDetail(0);
+  copy.disabled = !shown.length;
+  prev.hidden = !skip;
+  next.hidden = count <= skip + shown.length;
+  status.textContent = count.toLocaleString() + (count === 1 ? ' package-day' : ' package-days') +
+    (count > shown.length ? ' · Showing ' + (skip + 1).toLocaleString() + '–' + (skip + shown.length).toLocaleString() : '') +
+    (archiveFailed ? ' · Archive unavailable. Showing loaded report records.' : '');
+  const esc = ToolHelpers.escapeHtml;
+  body.innerHTML = shown.map(pkg => {
+    function eventCell(time, lastName, names) {
+      const otherNames = names.filter(actor => actor.toLowerCase() !== lastName.toLowerCase());
+      const recent = [time, lastName].filter(Boolean).join(' · ');
+      return '<td>' + esc(recent || '—') + (otherNames.length ? '<small class="ready-last-scan">Recorded scanners · ' +
+        esc(otherNames.join(', ')) + '</small>' : '') + '</td>';
+    }
+    const outcome = pkg.delivery ? (pkg.van ? 'Van + delivered' : 'Delivered') : (pkg.van ? 'Van scan' : 'No van or delivery recorded');
+    return '<tr>' + [pkg.label, pkg.day, pkg.workArea].map(value => '<td>' + esc(value || '—') + '</td>').join('') +
+      eventCell(pkg.inboundTime, pkg.inboundName, pkg.inboundNames) + eventCell(pkg.vanTime, pkg.vanName, pkg.vanNames) + '<td>' + outcome + '</td></tr>';
+  }).join('');
+}
+
+function scannerActiveSource() {
   const activeRecords = lastRows ? IbnoArchive.recordsFromRows(lastRows) : scannerPostSortRecords.slice();
-  const restored = !!day && !lastRows && !scannerPostSortRecords.length;
+  const restored = !!loadedReportDay && !lastRows && !scannerPostSortRecords.length;
   if (restored) {
     for (const list of [autoItems, manualItems, resolvedItems, postSortItems]) {
       for (const item of list) activeRecords.push(item);
     }
   }
-  let counts = all ? IbnoScanActivity.archiveSummary(activeRecords, day) : IbnoScanActivity.accumulator();
+  return {activeRecords, restored};
+}
+
+async function refreshScannerActivity() {
+  if (document.getElementById('scanner-panel').hidden) return;
+  renderAssignmentStats();
+  const request = ++scannerRequest;
+  const periodKey = document.getElementById('scanner-period').value;
+  const all = periodKey === 'all';
+  const date = document.getElementById('scanner-date');
+  document.getElementById('scanner-date-label').hidden = periodKey !== 'date';
+  if (!date.value && loadedReportDay) date.value = loadedReportDay;
+  const day = periodKey === 'date' ? date.value : loadedReportDay;
+  const {activeRecords, restored} = scannerActiveSource();
+  let counts = all ? IbnoScanActivity.archiveSummary(activeRecords, loadedReportDay) : IbnoScanActivity.accumulator({details:true});
   const include = (record, fallbackDay) => {
     const recordDay = IbnoRules.toIsoDate(record.INBOUND_DATE || record.inboundDate) || fallbackDay;
     if (all || (day && day === recordDay)) counts.add(record, fallbackDay);
   };
+  closeScannerDetail();
   scannerView = null;
   paintScannerActivity();
   document.getElementById('scanner-status').textContent = 'Reading scan records…';
@@ -6283,10 +6882,10 @@ async function refreshScannerActivity() {
     }
   } catch (_) {
     readFailed = true;
-    counts = all ? IbnoScanActivity.archiveSummary(activeRecords, day) : IbnoScanActivity.accumulator();
+    counts = all ? IbnoScanActivity.archiveSummary(activeRecords, loadedReportDay) : IbnoScanActivity.accumulator({details:true});
   }
   if (request !== scannerRequest) return;
-  if (!all) activeRecords.forEach(record => include(record, day));
+  if (!all) activeRecords.forEach(record => include(record, loadedReportDay));
   scannerView = counts.result();
   const period = all ? 'Loaded report and up to 30 days of local archive' : (day ? 'Inbound sort day · ' + day : 'Load a report to see its sort day');
   const coverage = restored ? 'Restored session · Partial scan counts. Reload the source report for full coverage. ' : '';
@@ -6306,6 +6905,8 @@ function paintScannerActivity() {
     tbody.addEventListener('click', event => {
       const button = event.target.closest('button.scanner-drill');
       if (button) showReadyForScanner(button.dataset.scanner);
+      const metric = event.target.closest('button[data-detail-filter]');
+      if (metric) openScannerDetail(metric.dataset.scanner, metric.dataset.detailFilter);
     });
     scannerColumns.forEach(([key, label]) => {
       const cell = document.createElement('th');
@@ -6326,20 +6927,33 @@ function paintScannerActivity() {
     if (key === scannerSort.key) cell.setAttribute('aria-sort', scannerSort.ascending ? 'ascending' : 'descending');
     else cell.removeAttribute('aria-sort');
   });
+  renderAdminTeam();
   if (!scannerView) { tbody.textContent = ''; totals.textContent = ''; return; }
-  const eligible = autoItems.filter(item => item.code && !is503Area(item) && !readyHasScan(item));
+  const period = document.getElementById('scanner-period').value;
+  const showReady = period !== 'date' || document.getElementById('scanner-date').value === loadedReportDay;
+  const eligible = showReady ? autoItems.filter(item => item.code && !is503Area(item) && !readyHasScan(item)) : [];
   const {people, totals: t} = IbnoScanActivity.withReady(scannerView, eligible);
-  totals.innerHTML = [['Package-days',t.packages],['With van scans',t.van],['With delivery scans',t.delivery],['Ready now',t.ready]]
-    .map(([label,value]) => '<div><strong>' + value.toLocaleString() + '</strong><span>' + label + '</span></div>').join('');
+  const displayed = adminTeamOnly ? people.filter(person => adminTeam.has(adminNameKey(person.name))) : people;
+  const sum = metric => displayed.reduce((total, person) => total + person[metric], 0);
+  const metrics = adminTeamOnly ? [['Admins with activity',displayed.length],['Last inbound',sum('lastInbound')],['With onward scan',sum('onward')],['Ready now',showReady ? sum('ready') : '—']] : [['Package-days',t.packages],['With van scans',t.van],['With delivery scans',t.delivery],['Ready now',showReady ? t.ready : '—']];
+  totals.innerHTML = metrics.map(([label,value]) => '<div><strong>' + value.toLocaleString() + '</strong><span>' + label + '</span></div>').join('');
   const name = person => person.name || 'Scanner unreported';
   const q = document.getElementById('scanner-search').value.trim().toLowerCase();
-  const rows = people.filter(person => name(person).toLowerCase().includes(q)).sort((a,b) => {
+  const rows = displayed.filter(person => name(person).toLowerCase().includes(q)).sort((a,b) => {
     const key = scannerSort.key;
+    if (a[key] == null || b[key] == null) return (a[key] == null) - (b[key] == null) || name(a).localeCompare(name(b));
     const cmp = key === 'name' ? name(a).localeCompare(name(b)) : a[key] - b[key];
     return cmp * (scannerSort.ascending ? 1 : -1) || name(a).localeCompare(name(b));
   });
   function cell(person, key) {
-    if (key === 'name') return esc(name(person));
+    const filter = {name:'handled', packages:'handled', inbound:'inbound', van:'van', pending:'pending', area999:'999', area503:'503', lastInbound:'last', onward:'onward', rate:'last'}[key];
+    if (filter && (key === 'name' || person[key] > 0)) {
+      const label = key === 'name' ? name(person) : person[key].toLocaleString(undefined, {maximumFractionDigits:1}) + (key === 'rate' ? '%' : '');
+      return '<button type="button" class="' + (key === 'name' ? 'scanner-person' : 'scanner-metric') + '" data-scanner="' +
+        esc(person.name) + '" data-detail-filter="' + filter + '" title="View matching packages">' + esc(label) + '</button>';
+    }
+    if (key === 'rate') return person.rate == null ? '—' : '0%';
+    if (key === 'ready' && !showReady) return '—';
     if (key === 'ready' && person.ready) {
       return '<button type="button" class="btn btn-gray scanner-drill" data-scanner="' + esc(person.name) +
         '" aria-label="Show ' + person.ready + ' ready for ' + esc(name(person)) + '">' + person.ready.toLocaleString() + '</button>';
@@ -6348,7 +6962,7 @@ function paintScannerActivity() {
   }
   tbody.innerHTML = rows.length ? rows.map(person => '<tr>' +
     scannerColumns.map(([key]) => '<td>' + cell(person, key) + '</td>').join('') + '</tr>').join('')
-    : '<tr><td colspan="6" class="empty-state">' + (q ? 'No scanner matches this search.' : 'No scanner activity for this period.') + '</td></tr>';
+    : '<tr><td colspan="' + scannerColumns.length + '" class="empty-state">' + (q ? 'No scanner matches this search.' : adminTeamOnly ? 'No scan activity for the selected admin names in this period.' : 'No scanner activity for this period.') + '</td></tr>';
 }
 
 function toggleSearch() {
@@ -15203,6 +15817,7 @@ function readyCopyScope(visible) {
 }
 
 function updateReadySelection() {
+  paintInboundStats();
   if (scannerView && !document.getElementById('scanner-panel').hidden) paintScannerActivity();
   const items = readyEntryItems();
   const {checked, express} = readyCopyScope(items);
@@ -17560,6 +18175,7 @@ function loadActualAreas() {
 // for a missing sort day ("a box that keeps a typed value while persisting
 // nothing is worse than one that refuses"). Same standard, second cause.
 function saveActualAreas() {
+  if (!document.getElementById('scanner-panel').hidden && document.getElementById('assignment-source').value === 'desk') renderAssignmentStats();
   return toolStorage.set(ACTUAL_AREA_KEY, ActualArea.serialize(actualAreaStore));
 }
 
