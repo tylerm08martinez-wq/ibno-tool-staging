@@ -1514,6 +1514,26 @@
       "mergedAt": null,
       "commit": null,
       "shippedAt": null
+    },
+    {
+      "id": "pr-1176",
+      "pr": 1176,
+      "issue": 1175,
+      "tool": "ibno-coder",
+      "title": "Count coder assignments and review possible misloads with their scan codes",
+      "summary": "Admin workload opens on assignments made in the coder. Misloads shows destination and contractor discrepancies beside the package status from the report.",
+      "watchFor": [
+        "An area typed by an admin can count as flagged work when the package started in a flagged area and was assigned to an ordinary route.",
+        "Open a misload to review its evidence before applying code 65.",
+        "The coder excludes a wrong-barcode report row when the address line consists only of “, KY”. Packages with a real Kentucky address stay visible."
+      ],
+      "howToSee": [
+        "Open Statistics and check the coder assignments for the loaded day.",
+        "Open Misloads under Set aside. Compare the package ZIP, contractor and reported status."
+      ],
+      "mergedAt": null,
+      "commit": null,
+      "shippedAt": null
     }
   ],
   "queueIssue": 1025

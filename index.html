@@ -2321,6 +2321,9 @@
        sheet may not cover Express) and is the same size and colour on purpose: the
        E-OPS chip beside the tracking number is the one Express signal. */
     #misloads-tbody .misload-claim { display: block; font-size: 11.5px; color: var(--text-muted); margin-top: 2px; max-width: 34ch; }
+    .misload-status { display:block; font-size:11px; font-weight:650; margin:0 0 4px; color:var(--text-muted); white-space:normal; overflow-wrap:anywhere; }
+    .misload-status[data-kind="65"] { color:var(--ok-ink); }
+    .misload-status[data-kind="other"], .misload-status[data-kind="unknown"] { color:var(--warn-ink); }
     #misloads-tbody td.misload-action { white-space: nowrap; }
     #misloads-tbody tr.row-coded > td:not(.misload-action) { opacity: .55; }
     #misloads-tbody tr.row-coded .coded-tag {
@@ -3032,6 +3035,9 @@
     .assignment-count { color: var(--brand-ink); text-decoration: underline; text-underline-offset: 3px; }
     #assignment-detail { margin-top: 12px; }
     #assignment-detail .assignment-head { margin-bottom: 8px; }
+    .routing-owner-form, #routing-owner-list { display:flex; align-items:end; gap:8px; flex-wrap:wrap; margin:8px 0; }
+    .routing-owner-form label { display:grid; gap:4px; }
+    #routing-owner-area { width:9ch; }
     #scanner-panel { margin-bottom: 20px; scroll-margin-top: 80px; }
     #scanner-date-label[hidden], #scanner-detail[hidden] { display: none; }
     #scanner-detail { margin: 16px 0; padding: 12px; background: var(--surface); border: 1px solid var(--shell-rule); border-radius: 7px; }
@@ -3304,13 +3310,13 @@
         <input type="file" id="assignment-file" hidden multiple accept=".csv,.xls,.xlsx" onchange="importAssignmentStats(this)">
       </div>
       <div class="assignment-controls">
-        <label>Source <select id="assignment-source" class="sort-select" onchange="resetAssignmentFilters()"><option value="report">Manual Assignment Detail</option><option value="desk">Saved Goes To areas</option></select></label>
-        <label>Workload <select id="assignment-workload" class="sort-select" onchange="resetAssignmentAreas()"><option value="flagged">Flagged areas + 503</option><option value="all">All work areas</option></select></label>
+        <label>Source <select id="assignment-source" class="sort-select" onchange="resetAssignmentFilters()"><option value="desk">IBNO Coder assignments</option><option value="report">Manual Assignment Detail</option></select></label>
+        <label>Workload <select id="assignment-workload" class="sort-select" onchange="resetAssignmentAreas()"><option value="all">All work areas</option><option value="flagged">Flagged areas + 503</option></select></label>
         <label>Assignment day <select id="assignment-day" class="sort-select" onchange="resetAssignmentAreas()"><option value="">All available days</option></select></label>
         <label id="assignment-from-label">From <select id="assignment-from" class="sort-select" onchange="changeAssignmentFilter()"></select></label>
         <label>To <select id="assignment-to" class="sort-select" onchange="changeAssignmentFilter()"></select></label>
         <label>Rank by <select id="assignment-rank" class="sort-select" onchange="changeAssignmentRank()">
-          <option value="packages">Packages assigned</option><option value="routedOut">Routed out</option><option value="from999">Worked from 999</option><option value="to999">Assigned to 999</option><option value="to503">Assigned to 503</option><option value="from503">Worked from 503</option><option value="name">Name</option>
+          <option value="packages">Packages assigned</option><option value="routedOut">Routed out</option><option value="from999">Worked from 999</option><option value="to999">Assigned to 999</option><option value="to503">Assigned to 503</option><option value="from503">Worked from 503</option><option value="synced">Via live sync</option><option value="name">Name</option>
         </select></label>
       </div>
       <p id="assignment-status" role="status"></p>
@@ -3452,6 +3458,16 @@
       <span id="settings-status">&#10003; Saved</span>
     </div>
 
+    </div></details>
+
+    <details class="desk-setting" id="routing-owner-settings"><summary>Misloads · work area contractors</summary><div class="setting-body">
+      <p class="hint-text">Save a confirmed contractor for a numbered work area on this device. Misloads compares that contractor with the CSP assigned to the package ZIP.</p>
+      <form id="routing-owner-form" class="routing-owner-form" onsubmit="event.preventDefault();saveRoutingOwner()">
+        <label>Work area <input id="routing-owner-area" class="sync-field" type="text" required pattern="[1-9][0-9]{2,3}" maxlength="4" inputmode="numeric" autocomplete="off"></label>
+        <label>Contractor <select id="routing-owner-csp" class="sort-select" required></select></label>
+        <button type="submit" class="btn btn-purple">Save work area</button>
+      </form>
+      <div id="routing-owner-list"></div><div role="status" id="routing-owner-status"></div>
     </div></details>
 
     <!-- ── THE STATION CONFIG EDITOR (#1001, spec #996 stories 29/30) ──────
@@ -4535,12 +4551,21 @@
       <div class="section-header">
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
           <span class="filter-note showing-note" id="misloads-counts">0 misloads</span>
-          <span class="filter-note showing-note">Code 65 &middot; rebuilt from the report on every drop</span>
+          <span class="filter-note showing-note">Bulk 65 applies to off-sheet ZIPs with no reported code. Review other routing flags individually.</span>
         </div>
         <div class="right" id="misloads-actions">
-          <button class="btn btn-gray" id="copy-all-misloads" onclick="copyAllMisloads()" title="Copy every misload in this tab (tracking # or full barcode per the Copy-as toggle), one per line, to hand the list to whoever sends them back. Coded rows included. Read-only.">Copy all (0)</button>
-          <button class="btn-bulk b65 misload-apply-all" id="apply-65-all-misloads" onclick="applyAllMisloads65()" title="Code 65 on every misload in this tab that is not coded yet. Rows already coded are left alone.">Apply 65 to all (0)</button>
+          <button class="btn btn-gray" id="copy-all-misloads" onclick="copyAllMisloads()" title="Copy every shown package in the selected Copy-as format, including coded rows.">Copy all (0)</button>
+          <button class="btn-bulk b65 misload-apply-all" id="apply-65-all-misloads" onclick="applyAllMisloads65()" title="Apply 65 to eligible off-sheet packages with a blank reported status.">Apply 65 to all (0)</button>
         </div>
+      </div>
+      <div class="ready-select-tools">
+        <label>Report status <select class="sort-select" id="misloads-status" onchange="renderSetAside()">
+          <option value="">All statuses</option><option value="none">No status code</option><option value="65">Already has 65</option><option value="other">Other reported codes</option><option value="unknown">Status unavailable</option>
+        </select></label>
+        <label>Routing flag <select class="sort-select" id="misloads-reason" onchange="renderSetAside()">
+          <option value="">All flags</option><option value="zip">Off-sheet ZIP</option><option value="city">City or state</option><option value="contractor">Contractor mismatch</option>
+        </select></label>
+        <button type="button" class="btn btn-gray" onclick="openRoutingOwners()">Work area contractors</button>
       </div>
       <div class="misloads-result" id="misloads-result" role="status" aria-live="polite" style="display:none"></div>
       <div class="section-table-scroll">
@@ -4552,7 +4577,7 @@
               <th>ZIP, city, state</th>
               <th>Work area</th>
               <th>Service</th>
-              <th class="misload-action-col">Code</th>
+              <th class="misload-action-col">Status &amp; action</th>
             </tr>
           </thead>
           <tbody id="misloads-tbody"></tbody>
@@ -4788,6 +4813,7 @@
 <script src="lib/data-table.js"></script>
 <script src="lib/ibno-archive.js"></script>
 <script src="lib/ibno-scan-activity.js"></script>
+<script src="lib/ibno-misload-review.js"></script>
 <script src="lib/ibno-assignment-stats.js"></script>
 <script src="lib/ibno-session.js"></script>
 <script src="lib/scan-codes.js"></script>
@@ -4812,6 +4838,11 @@ const DEFAULT_FLAGGED_WORK_AREAS = IbnoRules.DEFAULT_FLAGGED_WORK_AREAS.slice();
 // silently into the entered record. ScanCodes.isKnownCode / .listApplyCodes.
 const HISTORY_KEY  = IbnoRules.HISTORY_KEY;
 let FLAGGED_WORK_AREAS = IbnoRules.getFlaggedWorkAreas();
+// Retain tracking numbers only, for the same window as the package archive.
+// This lets a later addressless desk record inherit a known destination.
+const badBarcodeLabels = IbnoSession.destinationExclusions(toolStorage, new Date(), refreshExcludedPackages);
+let mainMisloadEvidence = new Map();
+let earlyMisloadEvidence = new Map();
 let lastRows = null; // stores the last parsed CSV rows for re-run
 let lastRecurring = {}; // recurring-IBNO map from the last upload, reused on re-run
 let mergeSeq = 0; // guards a stale merge-file read from landing after a newer merge drop, primary load, or reset (DSW pattern)
@@ -5646,10 +5677,105 @@ function whatsNewSendFeedback(pr) {
   });
 }
 
+const ROUTING_OWNERS_KEY = 'ibno_confirmed_area_contractors';
+let confirmedAreaOwners = toolStorage.get(ROUTING_OWNERS_KEY, {});
+if (!confirmedAreaOwners || typeof confirmedAreaOwners !== 'object' || Array.isArray(confirmedAreaOwners)) confirmedAreaOwners = {};
+
+function openRoutingOwners() {
+  if (document.getElementById('settings-toggle').getAttribute('aria-expanded') !== 'true') toggleSettings();
+  document.getElementById('routing-owner-settings').open = true;
+  document.getElementById('routing-owner-area').focus();
+}
+
+// A supplementary import can supply a destination missing from the active report.
+function refreshExcludedPackages() {
+  if (!window.document) return;
+  const keep = row => !badBarcodeLabels.has(row.label);
+  const lists = [readyItems, manualItems, resolvedItems, postSortItems, glitchHeldMain, glitchHeldEarly];
+  if (lists.some(list => list.some(row => !keep(row))) ||
+      [...mainMisloadEvidence.keys(), ...earlyMisloadEvidence.keys()].some(label => badBarcodeLabels.has(label))) {
+    readyItems = readyItems.filter(keep);
+    autoItems = autoItems.filter(keep);
+    manualItems = manualItems.filter(keep);
+    resolvedItems = resolvedItems.filter(keep);
+    postSortItems = postSortItems.filter(keep);
+    glitchHeldEarly = glitchHeldEarly.filter(keep);
+    glitchHeldMain = glitchHeldMain.filter(keep);
+    if (lastRows) lastRows = IbnoRules.withoutBadBarcodeRows(lastRows, badBarcodeLabels);
+    scannerPostSortRecords = IbnoRules.withoutBadBarcodeRecords(scannerPostSortRecords, badBarcodeLabels);
+    for (const label of badBarcodeLabels) {
+      mainMisloadEvidence.delete(label);
+      earlyMisloadEvidence.delete(label);
+    }
+    currentRecurringMap = IbnoRules.withoutExcludedKeys(currentRecurringMap, badBarcodeLabels);
+    lastRecurring = IbnoRules.withoutExcludedKeys(lastRecurring, badBarcodeLabels);
+    renderAutoSectionRows();
+    renderAutoChips();
+    applyAutoFilter();
+    renderRecurringSection(currentRecurringMap);
+    document.getElementById('stat-repeat').textContent = Object.keys(currentRecurringMap).length;
+    renderResolvedSection();
+    renderEarlyLane();
+    if (lastRows || readyItems.length || manualItems.length || resolvedItems.length) persistSession();
+  }
+  renderSetAside();
+  renderAreaConflicts();
+  if (!document.getElementById('scanner-panel').hidden) refreshScannerActivity();
+}
+
+function renderRoutingOwners() {
+  const csp = document.getElementById('routing-owner-csp');
+  if (!csp.options.length) {
+    csp.add(new Option('Choose contractor', ''));
+    const names = new Set(ZipIspBeltLib.TABLE.filter(row => row.belt && row.isp).map(row => row.isp));
+    for (const name of Array.from(names).sort()) csp.add(new Option(name, name));
+  }
+  const host = document.getElementById('routing-owner-list');
+  host.replaceChildren();
+  for (const area of Object.keys(confirmedAreaOwners).sort((a,b) => a.localeCompare(b, undefined, {numeric:true}))) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'btn btn-gray';
+    button.textContent = area + ' · ' + confirmedAreaOwners[area] + ' ×';
+    button.setAttribute('aria-label', 'Remove area ' + area + ' from confirmed contractors');
+    button.title = 'Remove this work area mapping';
+    button.addEventListener('click', () => {
+      const next = Object.assign({}, confirmedAreaOwners);
+      delete next[area];
+      updateRoutingOwners(next, 'Removed area ' + area + '.');
+    });
+    host.appendChild(button);
+  }
+}
+
+function updateRoutingOwners(next, message) {
+  const status = document.getElementById('routing-owner-status');
+  if (!toolStorage.set(ROUTING_OWNERS_KEY, next)) {
+    status.textContent = 'Could not save work area contractors on this device.';
+    return;
+  }
+  confirmedAreaOwners = next;
+  renderRoutingOwners();
+  const complete = refreshMisloadRoutingOwners();
+  status.textContent = message + (complete === false ? ' Reopen the source report to recheck every package.' : '');
+}
+
+function saveRoutingOwner() {
+  const field = document.getElementById('routing-owner-area');
+  const area = field.value.trim();
+  const csp = document.getElementById('routing-owner-csp').value;
+  if (!ZipIspBeltLib.validRoutingArea(area) || !csp) {
+    document.getElementById('routing-owner-status').textContent = 'Choose a numbered route area and a contractor. Flagged and hold areas do not identify a contractor.';
+    return;
+  }
+  updateRoutingOwners(Object.assign({}, confirmedAreaOwners, {[area]:csp}), 'Area ' + area + ' saved for ' + csp + '.');
+}
+
 function toggleSettings() {
   const panel = document.getElementById('settings-panel');
   const open  = panel.style.display === 'block';
   if (!open) {
+    renderRoutingOwners();
     document.getElementById('flagged-areas-input').value = FLAGGED_WORK_AREAS.join('\n');
     document.getElementById('device-name-input').value = deviceName;
     // The station config editor, gated and refilled on every open (#1001). Both
@@ -5689,14 +5815,8 @@ function saveSettings() {
   IbnoRules.setFlaggedWorkAreas(FLAGGED_WORK_AREAS);
   toolStorage.set('ibno_flagged_areas', FLAGGED_WORK_AREAS);
   if (!document.getElementById('scanner-panel').hidden) changeAssignmentFilter();
-  // A full lane re-render, not just the copy button: since 2026-08-14 the rows
-  // THEMSELVES are filtered by this list (earlyIsMine), not only the copy
-  // batch, and the lane split is memoized on postSortItems identity + fold
-  // state — neither of which changes here. renderEarlyLane() invalidates that
-  // cache and refreshes the button (it calls updateFlaggedCopyButton itself),
-  // so editing the list updates rows, badges, stat cards and the count in one
-  // pass instead of leaving rows on screen that no longer match the setting.
-  renderEarlyLane();
+  // Flagged areas affect both the visible work lanes and routing evidence.
+  refreshMisloadRoutingOwners();
   const status = document.getElementById('settings-status');
   status.textContent = '✓ Saved';
   status.classList.add('show');
@@ -5794,7 +5914,7 @@ function resetSettings() {
   FLAGGED_WORK_AREAS = IbnoRules.setFlaggedWorkAreas(DEFAULT_FLAGGED_WORK_AREAS);
   toolStorage.remove('ibno_flagged_areas');
   if (!document.getElementById('scanner-panel').hidden) changeAssignmentFilter();
-  renderEarlyLane(); // same staleness as saveSettings — the ROWS filter on this list too
+  refreshMisloadRoutingOwners();
   document.getElementById('flagged-areas-input').value = FLAGGED_WORK_AREAS.join('\n');
   const status = document.getElementById('settings-status');
   status.textContent = '↺ Reset';
@@ -5935,7 +6055,11 @@ function clearRepeatHistory() {
 
 function loadHistory() {
   const parsed = toolStorage.get(HISTORY_KEY, {});
-  return (parsed && typeof parsed === 'object') ? parsed : {};
+  const history = parsed && typeof parsed === 'object' ? parsed : {};
+  for (const [label, entry] of Object.entries(history)) {
+    if (IbnoRules.hasBadBarcodeAddress(entry?.detail)) badBarcodeLabels.add(label);
+  }
+  return IbnoRules.withoutExcludedKeys(history, badBarcodeLabels);
 }
 
 function saveHistory(history) {
@@ -5990,6 +6114,8 @@ const ArchiveStore = (function () {
   let hasIDB = false;
   try { hasIDB = !!window.indexedDB; } catch (e) { hasIDB = false; }
   const mem = new Map(); // fallback: key -> { key, iso, seenDay?, rec }
+  let searchCountCache = null;
+  let archiveRevision = 0;
 
   function openDB() {
     return new Promise(function (resolve, reject) {
@@ -6025,9 +6151,8 @@ const ArchiveStore = (function () {
     for (const [k, v] of mem) if (v.iso < cutoff) mem.delete(k);
   }
   function memSearch(q, cap) {
-    const out = [];
-    for (const v of mem.values()) { if (IbnoArchive.recordMatches(v.rec, q)) { out.push(v.rec); if (out.length >= cap) break; } }
-    return out;
+    return IbnoRules.withoutBadBarcodeRecords(Array.from(mem.values(), entry => entry.rec), badBarcodeLabels)
+      .filter(rec => IbnoArchive.recordMatches(rec, q)).slice(0, cap);
   }
 
   // ── IndexedDB backend ──
@@ -6074,13 +6199,16 @@ const ArchiveStore = (function () {
   async function idbSearch(q, cap) {
     const db = await openDB();
     const out = [];
+    const reader = IbnoArchive.visibleEntryReader(rec => {
+      if (out.length < cap && IbnoArchive.recordMatches(rec, q)) out.push(rec);
+    }, badBarcodeLabels);
     try {
       await new Promise(function (resolve) {
         const tx = db.transaction(STORE, 'readonly');
         tx.objectStore(STORE).openCursor().onsuccess = function (e) {
           const cur = e.target.result;
-          if (cur && out.length < cap) { if (IbnoArchive.recordMatches(cur.value.rec, q)) out.push(cur.value.rec); cur.continue(); }
-          else resolve();
+          if (cur && out.length < cap) { reader.add(cur.value); cur.continue(); }
+          else { reader.flush(); resolve(); }
         };
       });
     } finally { db.close(); }
@@ -6122,17 +6250,6 @@ const ArchiveStore = (function () {
     for (const v of mem.values()) if (IbnoArchive.entrySeenOnDay(v, day)) out.push(v.rec);
     return out;
   }
-  async function idbCount() {
-    const db = await openDB();
-    try {
-      return await new Promise(function (resolve, reject) {
-        const tx = db.transaction(STORE, 'readonly');
-        const req = tx.objectStore(STORE).count();
-        req.onsuccess = function () { resolve(req.result); };
-        req.onerror = function () { reject(req.error); };
-      });
-    } finally { db.close(); }
-  }
   async function idbClear() {
     const db = await openDB();
     try {
@@ -6159,9 +6276,11 @@ const ArchiveStore = (function () {
   // that failed says nothing about where the data lives, so it does not —
   // it reports the failure instead (see recordsForDay) or returns what it can.
   async function addAll(records, today, seenDay) {
+    records = IbnoRules.withoutBadBarcodeRecords(records, badBarcodeLabels);
     const cutoff = IbnoArchive.cutoffIso(today);
-    if (hasIDB) { try { return await idbAdd(records, cutoff, seenDay); } catch (e) { hasIDB = false; } }
+    if (hasIDB) { try { await idbAdd(records, cutoff, seenDay); archiveRevision++; return; } catch (e) { hasIDB = false; } }
     memAdd(records, cutoff, seenDay);
+    archiveRevision++;
   }
   async function search(query, cap) {
     const q = String(query || '').trim().toLowerCase();
@@ -6170,12 +6289,19 @@ const ArchiveStore = (function () {
     return memSearch(q, cap);
   }
   async function count() {
-    if (hasIDB) { try { return await idbCount(); } catch (e) { return mem.size; } }
-    return mem.size;
+    const revision = archiveRevision;
+    if (searchCountCache?.revision === revision && searchCountCache.labels === badBarcodeLabels.size) return searchCountCache.total;
+    let total = 0;
+    try { await visitScannerRecords(() => { total++; }, () => true); }
+    catch (e) { return IbnoRules.withoutBadBarcodeRecords(Array.from(mem.values(), entry => entry.rec), badBarcodeLabels).length; }
+    if (revision !== archiveRevision) return count();
+    searchCountCache = {revision, labels:badBarcodeLabels.size, total};
+    return total;
   }
   async function clear() {
     mem.clear();
-    if (hasIDB) { try { return await idbClear(); } catch (e) { hasIDB = false; } }
+    if (hasIDB) { try { await idbClear(); } catch (e) { hasIDB = false; } }
+    archiveRevision++;
   }
 
   // Day-scoped read. The day rule and the dedupe are applied ONCE, in
@@ -6192,20 +6318,22 @@ const ArchiveStore = (function () {
     const d = String(day || '').trim();
     if (!d) return { rows: [], failed: false };
     if (hasIDB) {
-      try { return { rows: IbnoArchive.seenRowsForDay(await idbRecordsForDay(d), d), failed: false }; }
+      try { return { rows: IbnoArchive.seenRowsForDay(await idbRecordsForDay(d), d, badBarcodeLabels), failed: false }; }
       catch (e) { return { rows: [], failed: true }; }
     }
-    return { rows: IbnoArchive.seenRowsForDay(memRecordsForDay(d), d), failed: false };
+    return { rows: IbnoArchive.seenRowsForDay(memRecordsForDay(d), d, badBarcodeLabels), failed: false };
   }
 
   // Walk in batches so archive totals do not retain full raw records or
   // perform a separate IndexedDB round trip for every package in a month.
   async function visitScannerRecords(visit, current) {
+    const reader = IbnoArchive.visibleEntryReader(visit, badBarcodeLabels);
     if (!hasIDB) {
       for (const key of Array.from(mem.keys()).sort()) {
         const entry = mem.get(key);
-        visit(entry.rec, entry.seenDay);
+        reader.add(entry);
       }
+      reader.flush();
       return;
     }
     const db = await openDB();
@@ -6218,11 +6346,11 @@ const ArchiveStore = (function () {
           req.onsuccess = () => {
             if (!current()) return;
             const entries = req.result;
-            entries.forEach(entry => visit(entry.rec, entry.seenDay));
+            entries.forEach(reader.add);
             if (entries.length === 600) batch(IDBKeyRange.lowerBound(entries[entries.length - 1].key, true));
           };
         };
-        tx.oncomplete = resolve;
+        tx.oncomplete = () => { if (current()) reader.flush(); resolve(); };
         tx.onabort = tx.onerror = () => reject(tx.error);
         batch(null);
       });
@@ -6305,7 +6433,7 @@ function archiveSeenDay(records, hint) {
 
 // Fold a freshly parsed file's rows into the archive. Called on every load.
 async function ingestArchive(rows) {
-  const records = IbnoArchive.recordsFromRows(rows);
+  const records = IbnoArchive.recordsFromRows(rows, badBarcodeLabels);
   const write = (async function () {
     try { await ArchiveStore.addAll(records, new Date(), archiveSeenDay(records)); renderSearchCount(); refreshScannerActivity(); }
     catch (e) { /* archive is best-effort; never block coding on it */ }
@@ -6409,6 +6537,46 @@ function renderAdminTeam() {
 }
 
 let assignmentHistory = new Map();
+const coderAssignmentHistory = new Map();
+const assignmentOrigins = new Map();
+
+function rememberCoderRows(rows) {
+  for (const row of rows) coderAssignmentHistory.set(IbnoAssignmentStats.packageKey(row.day,row.label),row);
+}
+
+function assignmentDatabase() {
+  if (!assignmentStore) assignmentStore = IbnoAssignmentStats.database(window.indexedDB);
+  return assignmentStore;
+}
+
+async function archiveRolledAssignments(store, labels) {
+  const rolled = Object.fromEntries(labels.map(label => [label,store[label]]));
+  const rows = IbnoAssignmentStats.deskRows(rolled, assignmentOrigins);
+  if (!rows.length) return;
+  rememberCoderRows(rows);
+  try {
+    // Prior builds saved only the destination. An admin can complete a sort
+    // without opening Statistics, so consult that day's stored scan evidence.
+    const missing = rows.filter(row => !row.from && !assignmentOrigins.has(IbnoAssignmentStats.packageKey(row.day,row.label)));
+    const missingDays = new Set(missing.map(row => row.day));
+    if (missingDays.size) await assignmentDatabase().saveCoder(rows);
+    for (const day of missingDays) {
+      const history = await ArchiveStore.recordsForDay(day);
+      const index = new Map();
+      for (const rec of history.rows) IbnoAssignmentStats.collectOrigin(index, rec, day);
+      for (const row of missing) {
+        if (row.day === day) row.from = index.get(IbnoAssignmentStats.packageKey(day,row.label)) || '';
+      }
+    }
+    await assignmentDatabase().saveCoder(rows);
+    if (typeof document === 'undefined' || !document) return;
+    assignmentPaintKey = null;
+    if (!document.getElementById('scanner-panel').hidden) renderAssignmentStats();
+  } catch (_) {
+    if (typeof document === 'undefined' || !document) return;
+    document.getElementById('assignment-status').textContent = 'Completed-day coder assignments are available this session only. Browser storage could not save them.';
+  }
+}
 let assignmentStore;
 let assignmentLoaded;
 let assignmentSelected = null;
@@ -6440,7 +6608,7 @@ async function importAssignmentStats(input) {
     let imported = 0, skipped = 0, unsaved = false, successful = 0;
     for (const file of files) {
       try {
-        const parsed = IbnoAssignmentStats.reportRows(await readAssignmentFile(file));
+        const parsed = IbnoAssignmentStats.reportRows(await readAssignmentFile(file), badBarcodeLabels);
         if (!parsed.rows.length) throw new Error('No dated assignments found.');
         try { await assignmentStore.save(parsed.rows); } catch (_) { unsaved = true; }
         for (const row of parsed.rows) {
@@ -6478,6 +6646,7 @@ async function clearAssignmentReports() {
 }
 
 function resetAssignmentFilters() {
+  document.getElementById('assignment-workload').value = document.getElementById('assignment-source').value === 'desk' ? 'all' : 'flagged';
   document.getElementById('assignment-day').value = '';
   resetAssignmentAreas();
 }
@@ -6500,12 +6669,18 @@ function renderAssignmentStats() {
   if (!assignmentLoaded) {
     assignmentLoaded = Promise.resolve().then(async () => {
       try {
-        assignmentStore = IbnoAssignmentStats.database(window.indexedDB);
-        const saved = await assignmentStore.read();
+        const db = assignmentDatabase();
+        const [saved, coder] = await Promise.all([db.read(), db.readCoder()]);
+        for (const row of coder) {
+          const key = IbnoAssignmentStats.packageKey(row.day,row.label);
+          if (!coderAssignmentHistory.has(key)) coderAssignmentHistory.set(key,row);
+        }
         for (const row of saved) assignmentHistory.set(IbnoAssignmentStats.keyOf(row),row);
       } catch (_) {
-        document.getElementById('assignment-status').textContent = 'Assignment history unavailable. Imported reports can still be reviewed in this session.';
+        if (typeof document === 'undefined' || !document) return;
+        document.getElementById('assignment-status').textContent = 'Saved assignment history unavailable. Current coder assignments are still shown.';
       }
+      if (typeof document === 'undefined' || !document) return;
       assignmentPaintKey = null;
       renderAssignmentStats();
     });
@@ -6516,22 +6691,21 @@ function renderAssignmentStats() {
   // The area store is replaced on each write. Scanner searches repaint their
   // own table often; a desk update or assignment filter changes this panel.
   const identity = desk ? actualAreaStore : assignmentHistory;
-  const flags = JSON.stringify(IbnoRules.getFlaggedWorkAreas());
+  const flags = JSON.stringify([IbnoRules.getFlaggedWorkAreas(), badBarcodeLabels.size]);
   if (assignmentPaintKey?.source === identity && assignmentPaintKey.flags === flags) return;
   assignmentPaintKey = {source:identity, flags};
-  const rows = desk ? IbnoAssignmentStats.deskRows(actualAreaStore) : assignmentHistory.values();
+  const rows = desk
+    ? IbnoAssignmentStats.currentAndCompleted(coderAssignmentHistory, IbnoAssignmentStats.deskRows(actualAreaStore, assignmentOrigins))
+    : assignmentHistory.values();
   el('scope').textContent = desk
-    ? 'Current Goes To values by recorded desk, including synced and early assignments. Automatic address fills are excluded. A correction replaces the prior value.'
+    ? 'Goes To assignments by recorded desk name. Each package counts once per sort day under its latest saved assignment. Synced desks and Day Export assignments are included. Known automatic fills are excluded.'
     : 'Manual Assignment Detail at IB Scan names the user, original area and destination. Counts are distinct packages per user per day. Imported history stays in this browser.';
-  el('from-label').hidden = desk;
-  if (el('workload').value === 'flagged') {
-    el('scope').textContent += desk ? ' Includes destinations in your Flagged Work Areas or 503.' : ' Includes assignments into or out of your Flagged Work Areas or 503.';
-  }
-  if (!desk) el('scope').textContent += ' Routed out counts packages moved from those areas to an ordinary numbered destination.';
-  for (const key of ['from999','from503','routedOut']) el('rank').querySelector('[value="' + key + '"]').disabled = desk;
-  if (desk && el('rank').selectedOptions[0].disabled) { el('rank').value = 'packages'; assignmentAscending = false; }
-  const filter = {workload:el('workload').value, day:el('day').value, from:desk ? '' : el('from').value, to:el('to').value};
-  const view = IbnoAssignmentStats.summary(rows,filter);
+  if (el('workload').value === 'flagged') el('scope').textContent += ' Includes assignments into or out of your Flagged Work Areas or 503.';
+  if (desk) el('scope').textContent += ' From is the recorded inbound area. Live sync credits the publishing desk and may include address fills. Name each desk in Settings to record its admin.';
+  el('rank').querySelector('[value=synced]').hidden = !desk;
+  if (!desk && el('rank').value === 'synced') { el('rank').value = 'packages'; assignmentAscending = false; }
+  const filter = {workload:el('workload').value, day:el('day').value, from:el('from').value, to:el('to').value};
+  const view = IbnoAssignmentStats.summary(badBarcodeLabels.size ? Array.from(rows).filter(row => !badBarcodeLabels.has(row.label)) : rows,filter);
   function options(select, items, first, value) {
     select.replaceChildren(new Option(first,''));
     items.forEach(item => select.add(new Option(item,item)));
@@ -6551,14 +6725,14 @@ function renderAssignmentStats() {
     return order * (assignmentAscending ? 1 : -1) || b.packages.size - a.packages.size || titleFor(a).localeCompare(titleFor(b));
   });
   const esc = ToolHelpers.escapeHtml;
-  const cols = desk ? [['packages','Saved packages'],['to999','To 999'],['to503','To 503']] :
-    [['packages','Assigned packages'],['routedOut','Routed out'],['from999','From 999'],['to999','To 999'],['to503','To 503'],['from503','From 503']];
+  const cols = [['packages','Assigned packages'],['routedOut','Routed out'],['from999','From 999'],['to999','To 999'],['to503','To 503'],['from503','From 503']];
+  if (desk) cols.push(['synced','Via live sync']);
   const host = el('results');
   el('detail').hidden = true;
   if (!people.length) {
     host.textContent = (desk || assignmentHistory.size)
-      ? 'No assignments match this source and selection.'
-      : 'Import a Manual Assignment Detail at IB Scan report to see who worked each area. Saved Goes To areas are available under Source.';
+      ? (desk && !view.names.length ? 'No coder assignments on this device yet. Save a Goes To area, sync a named desk, or import its Day Export.' : 'No assignments match this source and selection.')
+      : 'Import a Manual Assignment Detail at IB Scan report to see who worked each area. Select IBNO Coder assignments for desk activity.';
     return;
   }
   const columns = [['name',desk ? 'Recorded desk' : 'Report user'],...cols];
@@ -6590,6 +6764,7 @@ function renderAssignmentStats() {
     const measure = assignmentSelected.measure;
     const records = person.records.filter(r => {
       if (measure === 'packages') return true;
+      if (measure === 'synced') return r.synced;
       if (measure === 'routedOut') return r.routedOut;
       return measure.startsWith('from') ? r.from === measure.slice(4) : r.to === measure.slice(2);
     })
@@ -6599,9 +6774,9 @@ function renderAssignmentStats() {
     detail.hidden = false;
     detail.innerHTML = '<div class="assignment-head"><h4>' + esc(titleFor(person)) + ' · ' + measureTitle + ' (' + person[measure].size + ')</h4>' +
       '<div><button type="button" class="btn btn-gray" data-copy>Copy tracking numbers</button> <button type="button" class="btn btn-gray" data-close>Close detail</button></div></div>' +
-      '<div class="desk-history-scroll"><table><thead><tr><th>Tracking number</th><th>Assignment day</th>' + (desk ? '' : '<th>Scan time</th><th>From area</th>') +
+      '<div class="desk-history-scroll"><table><thead><tr><th>Tracking number</th><th>Assignment day</th>' + (desk ? '' : '<th>Scan time</th>') + '<th>From area</th>' +
       '<th>To area</th></tr></thead><tbody>' + records.slice(0,assignmentDetailLimit).map(r => '<tr><td>' + esc(r.label) + '</td><td>' + esc(r.day || '—') + '</td>' +
-        (desk ? '' : '<td>' + esc(r.time || '—') + '</td><td>' + esc(r.from || '—') + '</td>') + '<td>' + esc(r.to) + '</td></tr>').join('') + '</tbody></table></div>' +
+        (desk ? '' : '<td>' + esc(r.time || '—') + '</td>') + '<td>' + esc(r.from || 'Unknown') + '</td>' + '<td>' + esc(r.to) + '</td></tr>').join('') + '</tbody></table></div>' +
       (records.length > assignmentDetailLimit ? '<button type="button" class="btn btn-gray" data-more>Show more scans (' + (records.length-assignmentDetailLimit).toLocaleString() + ' remaining)</button>' : '');
     detail.onclick = event => {
       if (event.target.closest('[data-copy]')) {
@@ -6807,14 +6982,14 @@ async function loadScannerDetail(page = 0) {
   if (scannerView.details) collect(scannerView.details);
   else {
     const {activeRecords} = scannerActiveSource();
-    let reader = IbnoScanActivity.archiveSummary(activeRecords, loadedReportDay, collect);
+    let reader = IbnoScanActivity.archiveSummary(activeRecords, loadedReportDay, collect, badBarcodeLabels);
     try {
       await ArchiveStore.visitScannerRecords((record, day) => reader.add(record, day), current);
     } catch (_) {
       archiveFailed = true;
       count = 0;
       shown.length = 0;
-      reader = IbnoScanActivity.archiveSummary(activeRecords, loadedReportDay, collect);
+      reader = IbnoScanActivity.archiveSummary(activeRecords, loadedReportDay, collect, badBarcodeLabels);
     }
     if (!current()) return;
     reader.result();
@@ -6849,7 +7024,7 @@ function scannerActiveSource() {
       for (const item of list) activeRecords.push(item);
     }
   }
-  return {activeRecords, restored};
+  return {activeRecords:IbnoRules.withoutBadBarcodeRecords(activeRecords, badBarcodeLabels), restored};
 }
 
 async function refreshScannerActivity() {
@@ -6863,10 +7038,19 @@ async function refreshScannerActivity() {
   if (!date.value && loadedReportDay) date.value = loadedReportDay;
   const day = periodKey === 'date' ? date.value : loadedReportDay;
   const {activeRecords, restored} = scannerActiveSource();
-  let counts = all ? IbnoScanActivity.archiveSummary(activeRecords, loadedReportDay) : IbnoScanActivity.accumulator({details:true});
+  const origins = new Map();
+  // Keep the current report's evidence ready for a desk pull arriving after
+  // this panel opened. Historical scans only need indexing for held answers.
+  for (const record of activeRecords) IbnoAssignmentStats.collectOrigin(origins, record, loadedReportDay);
+  let counts = all ? IbnoScanActivity.archiveSummary(activeRecords, loadedReportDay, null, badBarcodeLabels) : IbnoScanActivity.accumulator({details:true});
   const include = (record, fallbackDay) => {
+    if (badBarcodeLabels.has(String(record.PKG_LABEL_XREF || record.label || '').trim())) return;
     const recordDay = IbnoRules.toIsoDate(record.INBOUND_DATE || record.inboundDate) || fallbackDay;
     if (all || (day && day === recordDay)) counts.add(record, fallbackDay);
+  };
+  const includeArchived = (record, fallbackDay) => {
+    if (!all || actualAreaStore[record.PKG_LABEL_XREF || record.label]) IbnoAssignmentStats.collectOrigin(origins, record, fallbackDay);
+    include(record, fallbackDay);
   };
   closeScannerDetail();
   scannerView = null;
@@ -6874,18 +7058,21 @@ async function refreshScannerActivity() {
   document.getElementById('scanner-status').textContent = 'Reading scan records…';
   let readFailed = false;
   try {
-    if (all) await ArchiveStore.visitScannerRecords((record, seenDay) => include(record, seenDay), () => request === scannerRequest);
+    if (all) await ArchiveStore.visitScannerRecords(includeArchived, () => request === scannerRequest);
     else if (day) {
       const history = await ArchiveStore.recordsForDay(day);
       readFailed = history.failed;
-      history.rows.forEach(record => include(record, day));
+      history.rows.forEach(record => includeArchived(record, day));
     }
   } catch (_) {
     readFailed = true;
-    counts = all ? IbnoScanActivity.archiveSummary(activeRecords, loadedReportDay) : IbnoScanActivity.accumulator({details:true});
+    counts = all ? IbnoScanActivity.archiveSummary(activeRecords, loadedReportDay, null, badBarcodeLabels) : IbnoScanActivity.accumulator({details:true});
   }
-  if (request !== scannerRequest) return;
+  if (request !== scannerRequest || typeof document === 'undefined' || !document) return;
   if (!all) activeRecords.forEach(record => include(record, loadedReportDay));
+  for (const [key, area] of origins) assignmentOrigins.set(key, assignmentOrigins.has(key) && assignmentOrigins.get(key) !== area ? '' : area);
+  assignmentPaintKey = null;
+  renderAssignmentStats();
   scannerView = counts.result();
   const period = all ? 'Loaded report and up to 30 days of local archive' : (day ? 'Inbound sort day · ' + day : 'Load a report to see its sort day');
   const coverage = restored ? 'Restored session · Partial scan counts. Reload the source report for full coverage. ' : '';
@@ -7160,7 +7347,7 @@ function rawViewerQuickCodeRender(record) {
   // package would leave the Misloads tab and draw as coded work in Needs Review.
   // A misload that sits in Parked or the 503s tab is handled there: no pill.
   if (isMisloadItem(item)) {
-    if (!misloadRows().some(r => r.label === label)) return null;
+    if (!misloadRows().some(r => r.label === label && r.misloadAction === 'apply')) return null;
     return { label: PostSortLane.MISLOAD_CODE, className: 'quick-code b65', title: 'Code 65 + done (misload)' };
   }
   const quick = suggestedManualCode(item);
@@ -7245,7 +7432,7 @@ function refreshRawViewerPillsIfOpen() {
 async function renderSearchCount() {
   const host = document.getElementById('search-results');
   const input = document.getElementById('data-search');
-  if (!host || input.value.trim()) return;
+  if (!host || input.value.trim() || document.getElementById('search-panel').style.display !== 'block') return;
   const total = await ArchiveStore.count();
   if (input.value.trim()) return;
   host.innerHTML = '<div class="empty-state">' + total +
@@ -7889,8 +8076,8 @@ async function deskStatePublish(token, coords) {
     day: currentSortDay,
     by: deviceName,
     updatedAt: new Date().toISOString(),
-    parked: SortDay.serializeDayStore(parkedStore),
-    filed: SortDay.serializeDayStore(filedStore),
+    parked: {...parkedStore, items:IbnoRules.withoutExcludedKeys(parkedStore.items, badBarcodeLabels)},
+    filed: {...filedStore, items:IbnoRules.withoutExcludedKeys(filedStore.items, badBarcodeLabels)},
   });
   await GithubJsonSync.pushMerge(token, env, {
     coords: Object.assign({}, coords, { path: path }),
@@ -8168,7 +8355,7 @@ const deskCtl = SyncController.create({
     day: currentSortDay,
     by: deviceName,
     updatedAt: new Date().toISOString(),
-    areas: RemoteAreas.localAreas(actualAreaStore, { day: currentSortDay }),
+    areas: RemoteAreas.localAreas(IbnoRules.withoutExcludedKeys(actualAreaStore, badBarcodeLabels), { day: currentSortDay }),
   }),
   // Applies the other desks' envelopes into the area store. Reached on both
   // phases: on 'pull' with their files, and on 'push' with the echo of our own,
@@ -9269,7 +9456,7 @@ const SET_ASIDE_TABS = [
   // either: Parked, 503s, Work area assigned and Station are all work he has
   // already begun, and a misload nobody has touched should not steal focus.
   { key: 'misloads', tab: 'set-aside-tab-misloads', pane: 'set-aside-pane-misloads',
-    scope: 'ZIP is not on the CSP sheet · code 65 and send back · rebuilt from the report each drop' },
+    scope: 'ZIP, city and contractor checks against the CSP breakdown' },
   // 🖥 Other desk (#949): THEIR park, 503s and work area assigned, read-only.
   // LAST IN THE STRIP ON PURPOSE. renderSetAside lands on the first tab that
   // has rows, and Tyler's own work must win that race — the pane is an audit
@@ -9737,7 +9924,7 @@ function parkedLiveItems() {
 function parkedDrawItems() {
   const live = parkedLiveItems();
   if (!live.length) return live;
-  return IbnoParked.loadedItems([live, parkedRowSnapshot]);
+  return IbnoParked.loadedItems([live, parkedRowSnapshot]).filter(row => !badBarcodeLabels.has(row.label));
 }
 
 // reconcilePostSortParked() -> the PARTIAL report's half of the same rule
@@ -10163,10 +10350,11 @@ function otherDeskGroups() {
   const counted = new Set();
 
   const push = (by, updatedAt, fresh, rows, absent) => {
+    rows = rows.filter(row => !badBarcodeLabels.has(row.label));
     rows.forEach(r => counted.add(r.label));
     const activity = DeskActivity.activityFor({
       roster: (deskHealth && deskHealth.desks) || {},
-      store: store,
+      store: IbnoRules.withoutExcludedKeys(store, badBarcodeLabels),
       log: deskArrivals,
       by: by,
       now: now,
@@ -10916,7 +11104,7 @@ function stationPaneRows() {
     out.push(stored[it.label] || StationStore.pickRow(it));
   });
   Object.keys(stored).forEach(function (label) {
-    if (liveByLabel[label] || stationPaneOwnedElsewhere(label)) return;
+    if (badBarcodeLabels.has(label) || liveByLabel[label] || stationPaneOwnedElsewhere(label)) return;
     // THE "Not ours" OVERRIDE SUPPRESSES THE CARRY-OVER TOO (PR #1009 review,
     // finding 3). markNotOurs used to DELETE the day-store entry to keep this
     // branch from drawing the row forever; the deletion took firstSeenDay and
@@ -10937,20 +11125,39 @@ function stationPaneRows() {
 
 // ─── MISLOADS (#1076, spec #1043) ─────────────────────────────────────────────
 //
-// A MISLOAD IS A PACKAGE ADDRESSED TO A ZIP THAT IS NOT ON THE CSP SHEET, minus
-// the few off-sheet ZIPs 849 delivers anyway (OFF_SHEET_ZIPS_849_DELIVERS).
-// ZipIspBeltLib.isMisloadZip is the one definition (lib/zip-isp-belt.js);
-// this is the page's one binding of it to a row, through the page's own zipOf so
-// the ZIP is read the way every other ZIP on the page is read.
-//
-// BOTH REPORT PATHS READ THIS ONE FUNCTION (#1077). The Post Sort path hands it
-// to PostSortLane (EARLY_LANE_CTX); the main report path hands it to
-// IbnoMergedView through MERGED_VIEW_CTX.isMisload. A package is a misload
-// whichever report is loaded.
+// The source report owns its routing flags and status history. Evaluate overlapping
+// observations together so a blank status cannot overwrite a recorded code 65.
+function rebuildMisloadEvidence() {
+  const main = lastRows ? IbnoArchive.recordsFromRows(lastRows) : [];
+  const early = scannerPostSortRecords;
+  const records = main.length && early.length ? main.concat(early) : main.length ? main : early;
+  const evidence = IbnoMisloadReview.collect(records, {areaOwners:confirmedAreaOwners, isFlaggedArea:IbnoRules.isWorkAreaFlagged, excludedLabels:badBarcodeLabels});
+  if (main.length && early.length) {
+    const bySource = rows => {
+      const labels = new Set(rows.map(row => row.PKG_LABEL_XREF));
+      return new Map([...evidence].filter(([label]) => labels.has(label)));
+    };
+    mainMisloadEvidence = bySource(main);
+    earlyMisloadEvidence = bySource(early);
+  } else if (lastRows) mainMisloadEvidence = evidence;
+  else if (early.length) earlyMisloadEvidence = evidence;
+}
+
+function refreshMisloadRoutingOwners() {
+  rebuildMisloadEvidence();
+  renderEarlyLane();
+  if (lastRows) persistSession();
+  return !!(lastRows || scannerPostSortRecords.length || noReportOnScreen());
+}
+
 function isMisloadItem(item) {
-  const lib = window.ZipIspBeltLib;
-  if (!lib || typeof lib.isMisloadZip !== 'function') return false;
-  return lib.isMisloadZip(zipOf(item));
+  if (!item) return false;
+  const evidence = mainMisloadEvidence.get(item.label) || earlyMisloadEvidence.get(item.label);
+  // City and contractor flags supplement the existing assignment queue. A
+  // local 65 closes that work until Undo, like an off-sheet misload.
+  if (evidence) return evidence.routingIssues.some(issue => issue.kind === 'zip') ||
+    resolvedItems.some(row => row.misload && row.label === item.label);
+  return ZipIspBeltLib.isMisloadZip(zipOf(item));
 }
 
 // The one place PostSortLane is handed the page's misload reader. A WRAPPER,
@@ -10961,39 +11168,16 @@ function earlyIsMisloadRow(item) {
   return PostSortLane.earlyIsMisload(item, EARLY_LANE_CTX);
 }
 
-// misloadRows() -> what the Misloads tab DRAWS, and the one population every
-// count on it reads. Modelled on stationRows(): a derived selector over the
-// loaded report, composed through the same loadedItems seam Park and 503 use.
-//
-// BOTH REPORTS (#1077): the source is the same union Station and Parked read,
-// the main report's open rows first, then the shaped Post Sort rows. loadedItems
-// keeps one row per label, so a package both reports carry is listed once, and
-// manualLaneItems takes a misload out of the Needs Review lanes, so it is drawn
-// only here. The open main-report rows are by definition rows that need work,
-// the same gate earlyIsMisload applies to a Post Sort row.
-//
-// EVERY WORK AREA, NOT JUST FLAGGED ONES (spec decision 25), and only rows that
-// still need work (earlyIsMisload's disposition gate).
-//
-// NO STORE, NO PERSISTENCE, NO CARRY-OVER (#1043). This selector reads the
-// report and writes nothing. Apply 65 is the one writer, and it goes through
-// resolveItem into resolvedItems like every other coded row. That record, and
-// the done state the tab draws from it, lasts until the next re-drop, Load New
-// File or reload; then the tab is rebuilt purely from the report in front of
-// Tyler and no coded misload is left in resolvedItems, Manually Resolved or
-// Copy Coded. A reload does not restore it (restoreSession drops misload
-// records), exactly as the Station pane behaved before #999.
-//
-// PRECEDENCE: THIS TAB SITS AT THE BOTTOM (spec). Parked, 503s, Work area
-// assigned and Station all win, because a state a person put the row into beats
-// a fact about its address, that state being the one with a control to undo it
-// (the rule stationRows states, applied to a second address-derived tab). It
-// preserves #944 decision 2: one package is never in two tabs, so no badge
-// double-counts. The parked store crosses sort days, so a row parked yesterday
-// can be off-sheet today. All read-only; no store moves.
+// Show routing evidence even when the ordinary classification skipped a package.
 function misloadRows() {
-  return IbnoParked.loadedItems([manualItems, shapedEarlyItems()])
-    .filter(earlyIsMisloadRow)
+  const loaded = IbnoParked.loadedItems([manualItems, shapedEarlyItems()]);
+  const eligible = new Set(loaded.filter(earlyIsMisloadRow).map(row => row.label));
+  const assigned = new Map(readyItems.concat(resolvedItems.filter(row => !row.misload)).map(row => [row.label, row]));
+  const work = loaded.filter(row => eligible.has(row.label) || mainMisloadEvidence.has(row.label) || earlyMisloadEvidence.has(row.label));
+  return IbnoParked.loadedItems([work, Array.from(mainMisloadEvidence.values()), Array.from(earlyMisloadEvidence.values())])
+    .map(row => IbnoMisloadReview.rowView(row, mainMisloadEvidence.get(row.label) || earlyMisloadEvidence.get(row.label),
+      eligible.has(row.label), assigned.get(row.label)))
+    .filter(it => !badBarcodeLabels.has(it.label))
     .filter(it => !IbnoParked.isParked(parkedStore, it && it.label))
     .filter(it => !isSetAside503(it))
     .filter(it => !IbnoFiled.isFiled(filedStore, it && it.label))
@@ -11006,7 +11190,10 @@ function misloadRows() {
 // none of them can disagree about what is left. Coded means a misload-marked
 // record in resolvedItems, the same list every other coded row lives in.
 function misloadSplit(rows) {
-  return PostSortLane.misloadSplit(rows, resolvedItems);
+  const split = PostSortLane.misloadSplit(rows, resolvedItems);
+  split.eligible = split.uncoded.filter(row => row.misloadAction === 'apply');
+  split.open = split.uncoded.filter(row => ['apply','review'].includes(row.misloadAction));
+  return split;
 }
 
 // What the last Apply 65 to all did, for the result line and its Undo (#1081).
@@ -11016,10 +11203,21 @@ let misloadsLastBulk = null;
 // renderMisloadsTab(rows) -> the tab, its badge and its list. The tab hides
 // itself when there is nothing to list (spec story 28); coded rows are still
 // listed, so it stays up while the done state is on screen.
+function filteredMisloads(rows) {
+  return IbnoMisloadReview.filtered(rows, document.getElementById('misloads-status').value, document.getElementById('misloads-reason').value);
+}
+
+function resetMisloadFilters() {
+  document.getElementById('misloads-status').value = '';
+  document.getElementById('misloads-reason').value = '';
+}
+
 function renderMisloadsTab(rows) {
   const list = Array.isArray(rows) ? rows : [];
   misloadsShown = list.length;
-  const split = misloadSplit(list);
+  const shown = filteredMisloads(list);
+  const filtered = shown.length !== list.length;
+  const split = misloadSplit(shown);
   const tabEl = document.getElementById('set-aside-tab-misloads');
   // BOTH THE ATTRIBUTE AND THE INLINE DISPLAY: see renderOtherDeskTab.
   if (tabEl) {
@@ -11028,19 +11226,22 @@ function renderMisloadsTab(rows) {
   }
   // THE BADGE IS WHAT IS LEFT (#1079, spec story 13): uncoded rows only.
   const badge = document.getElementById('misloads-badge');
-  if (badge) badge.textContent = split.uncoded.length;
+  if (badge) badge.textContent = filtered ? misloadSplit(list).open.length : split.open.length;
   const counts = document.getElementById('misloads-counts');
   if (counts) {
-    counts.textContent = list.length + (list.length === 1 ? ' misload' : ' misloads') +
-      ' · ' + split.uncoded.length + ' still to code';
+    counts.textContent = (filtered ? shown.length + ' of ' : '') + list.length + (list.length === 1 ? ' misload' : ' misloads') +
+      ' · ' + split.eligible.length + ' still to code · ' + (split.open.length - split.eligible.length) + ' to review · ' + (shown.length - split.open.length) + ' already handled';
   }
   const applyAll = document.getElementById('apply-65-all-misloads');
   if (applyAll) {
-    applyAll.textContent = 'Apply 65 to all (' + split.uncoded.length + ')';
-    applyAll.disabled = !split.uncoded.length;
+    applyAll.textContent = (filtered ? 'Apply 65 to shown (' : 'Apply 65 to all (') + split.eligible.length + ')';
+    applyAll.disabled = !split.eligible.length;
   }
   const copyAll = document.getElementById('copy-all-misloads');
-  if (copyAll) copyAll.textContent = 'Copy all (' + list.length + ')';
+  if (copyAll) {
+    copyAll.textContent = (filtered ? 'Copy shown (' : 'Copy all (') + shown.length + ')';
+    copyAll.disabled = !shown.length;
+  }
   renderMisloadsResult();
   // Cleared BEFORE any early return, the rule every neighbouring tab follows: a
   // badge reading 0 over the previous report's rows is the tab claiming nothing
@@ -11049,7 +11250,8 @@ function renderMisloadsTab(rows) {
   if (!tbody) return;
   tbody.innerHTML = '';
   const done = PostSortLane.misloadCodedLabels(resolvedItems);
-  list.forEach(item => tbody.appendChild(buildMisloadRow(item, done.has(item.label))));
+  shown.forEach(item => tbody.appendChild(buildMisloadRow(item, done.has(item.label))));
+  if (!shown.length && list.length) tbody.innerHTML = '<tr><td colspan="6" class="empty-state">No packages match these filters</td></tr>';
   preparePaneSort(tbody);
 }
 
@@ -11086,6 +11288,8 @@ function renderMisloadsResult() {
 function buildMisloadRow(item, coded) {
   const it = item || {};
   const v = PostSortLane.misloadView(it, zipOf(it), itemIsExpress(it));
+  const reasons = it.routingIssues.map(issue => issue.kind === 'zip' ? v.claim : issue.detail);
+  const claim = reasons.join(' ');
   const tr = document.createElement('tr');
   tr.dataset.label = v.label;
   if (coded) {
@@ -11110,7 +11314,7 @@ function buildMisloadRow(item, coded) {
   const cityState = v.zipLine.slice(v.zip.length).trim();
   zip.innerHTML = '<span class="misload-zip mono">' + ToolHelpers.escapeHtml(v.zip || '—') + '</span>' +
     (cityState ? ' <span class="misload-place">' + ToolHelpers.escapeHtml(cityState) + '</span>' : '') +
-    '<span class="misload-claim">' + ToolHelpers.escapeHtml(v.claim) + '</span>';
+    reasons.map(reason => '<span class="misload-claim">' + ToolHelpers.escapeHtml(reason) + '</span>').join('');
   tr.appendChild(zip);
   const area = document.createElement('td');
   area.className = 'cat-text misload-area';
@@ -11124,6 +11328,12 @@ function buildMisloadRow(item, coded) {
   tr.appendChild(svc);
   const act = document.createElement('td');
   act.className = 'misload-action action-cell';
+  const status = document.createElement('span');
+  status.className = 'misload-status';
+  status.dataset.kind = it.reportStatus.kind;
+  const actionLabel = {reported:'65 already on file', handled:'Already handled', review:'Review before coding', apply:'Eligible for 65'}[it.misloadAction];
+  status.textContent = [it.reportStatus.label, it.onward, it.existingDecision, it.misloadAction === 'reported' ? actionLabel : ''].filter(Boolean).join(' · ');
+  act.appendChild(status);
   if (coded) {
     const tag = document.createElement('span');
     tag.className = 'coded-tag';
@@ -11136,18 +11346,18 @@ function buildMisloadRow(item, coded) {
     undo.title = 'Take code 65 back off this package';
     undo.addEventListener('click', e => { e.stopPropagation(); undoMisload(v.label); });
     act.appendChild(undo);
-  } else {
+  } else if (['apply','review'].includes(it.misloadAction)) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'btn-bulk quick-code b65 misload-apply';
-    btn.textContent = 'Apply 65';
+    btn.textContent = it.misloadAction === 'apply' ? 'Apply 65' : 'Review 65…';
     const meaning = ScanCodes.meaning(PostSortLane.MISLOAD_CODE, 'status');
     btn.title = 'Code 65' + (meaning ? ' (' + meaning + ')' : '') + ' on this package';
     btn.addEventListener('click', e => { e.stopPropagation(); applyMisload65(v.label); });
     act.appendChild(btn);
   }
   tr.appendChild(act);
-  attachPackageDetail(tr, it, () => ({ fields: [['Misload', v.claim], ['Review status', coded ? 'Coded 65' : 'Waiting for code']] }));
+  attachPackageDetail(tr, it, () => ({ fields: [['Misload', claim], ['Report status', it.reportStatus.label], ['Review status', coded ? 'Coded 65 on this desk' : (it.existingDecision || actionLabel)]] }));
   attachLabelCopy(tr, v.label, it.scanBarcode, copyOptsFor(it));
   return tr;
 }
@@ -11158,8 +11368,8 @@ function buildMisloadRow(item, coded) {
 // Copy Coded, the TSV, the session) exactly as any coded row does. The
 // misload-marked record is how the lanes and the progress count leave it out.
 // Returns false, and writes nothing, for a row already coded.
-function codeMisload(row) {
-  if (!row || !row.label) return false;
+function codeMisload(row, reviewed = false) {
+  if (!row || !row.label || (row.misloadAction !== 'apply' && !(reviewed && row.misloadAction === 'review'))) return false;
   if (PostSortLane.misloadCodedLabels(resolvedItems).has(row.label)) return false;
   resolveItem(PostSortLane.misloadCodedRecord(row, currentSortDay), null);
   return true;
@@ -11171,8 +11381,12 @@ function codeMisload(row) {
 function applyMisload65(label) {
   const row = misloadRows().find(r => r.label === label);
   if (!row) return false;
-  const did = codeMisload(row);
-  if (did) renderSetAside();
+  const reviewed = row.misloadAction === 'review';
+  if (reviewed && !confirm(row.label + ' · ' + row.reportStatus.label + (row.onward ? ' · ' + row.onward : '') + '\n' +
+    row.routingIssues.map(issue => issue.detail).join('\n') + '\nApply 65 on this desk?')) return false;
+  const did = codeMisload(row, reviewed);
+  if (did && reviewed && !row.routingIssues.some(issue => issue.kind === 'zip')) renderEarlyLane();
+  else if (did) renderSetAside();
   return did;
 }
 
@@ -11180,10 +11394,10 @@ function applyMisload65(label) {
 // the same misloadRows() and the same split the badge reads, never a second
 // query. Coded rows are not touched, and nothing outside the tab is.
 function applyAllMisloads65() {
-  const split = misloadSplit(misloadRows());
-  if (!split.uncoded.length) return 0;
+  const split = misloadSplit(filteredMisloads(misloadRows()));
+  if (!split.eligible.length) return 0;
   const coded = [];
-  split.uncoded.forEach(row => { if (codeMisload(row)) coded.push(row.label); });
+  split.eligible.forEach(row => { if (codeMisload(row)) coded.push(row.label); });
   misloadsLastBulk = { labels: coded, alreadyCoded: split.coded.length };
   renderSetAside();
   return coded.length;
@@ -11194,7 +11408,6 @@ function applyAllMisloads65() {
 // Needs Manual Review working list.
 function undoMisload(label) {
   undoResolve(label);
-  renderSetAside();
 }
 
 // Undo exactly the rows the last Apply 65 to all coded, and only those still
@@ -11213,7 +11426,7 @@ function undoMisloadsBulk() {
 // no-fallback barcode rule, the skip note and the failure feedback are the ones
 // the 503s and Parked tabs already have. Read-only.
 function copyAllMisloads() {
-  const rows = misloadRows();
+  const rows = filteredMisloads(misloadRows());
   if (!rows.length) return;
   const batch = setAsideCopyBatch(rows);
   const btn = document.getElementById('copy-all-misloads');
@@ -14896,7 +15109,7 @@ function renderManualSectionRows() {
 // and nothing empty is left on screen.
 function noReportOnScreen() {
   return noReportLoaded()
-    && !manualItems.length && !readyItems.length && !resolvedItems.length;
+    && !manualItems.length && !readyItems.length && !resolvedItems.length && !mainMisloadEvidence.size;
 }
 
 // updateManualSectionVisibility() -> #manual-section is on screen exactly while
@@ -14943,7 +15156,10 @@ function updateManualSectionVisibility() {
 
 const SESSION_KEY = 'ibno_session';
 
-function renderResults({ auto, manual, dayType, glitch, scannedAuto = [], partialScans = false }, recurringMap = {}) {
+function renderResults({ auto, manual, dayType, glitch, scannedAuto = [], partialScans = false, misloadEvidence = [] }, recurringMap = {}) {
+  resetMisloadFilters();
+  if (lastRows) rebuildMisloadEvidence();
+  else mainMisloadEvidence = IbnoMisloadReview.restore(misloadEvidence, badBarcodeLabels);
   currentRecurringMap = recurringMap || {};
   // #1043, NO CARRY-OVER: every main-report load (a fresh drop, a merge, a re-run,
   // a session restore) rebuilds the Misloads tab purely from the report in front
@@ -15170,6 +15386,7 @@ function persistSession() {
   const snap = IbnoSession.snapshot({
     auto: autoItems,
     scannedAuto: readyItems.slice(autoItems.length),
+    misloadEvidence:IbnoMisloadReview.snapshot(mainMisloadEvidence, manualItems),
     partialScans: scanReviewPartial,
     // #1143: the glitch rows the owner has set aside ride in the stored list so
     // an F5 restore (which prunes against the restored report) still carries
@@ -15228,13 +15445,13 @@ function showStorageWarning(show) {
 }
 
 function restoreSession() {
-  const s = IbnoSession.restore(toolStorage.get(SESSION_KEY, null));
+  const s = IbnoSession.restore(toolStorage.get(SESSION_KEY, null), badBarcodeLabels);
   if (!s) return false;
   // F5. The restored ITEMS carry their own INBOUND_DATE, so the sort day comes
   // back with them and a same-sort-day refresh keeps every typed Goes To area
   // (#695). The raw report is not persisted, which is exactly why the day is
   // read off the items rather than off a file.
-  applySortDayFrom(s.auto.concat(s.manual, s.resolved, s.scannedAuto || []));
+  applySortDayFrom(s.auto.concat(s.manual, s.resolved, s.scannedAuto || [], s.misloadEvidence || []));
   // Set resolved first so renderResults computes the right total and shows the
   // resolved section. Restore renders from the persisted models — it never
   // re-runs detectRecurring, so the 30-day history is not re-touched.
@@ -15247,7 +15464,7 @@ function restoreSession() {
   document.getElementById('collapse-all-btn').style.display = 'inline-flex';
   // Re-run needs the original CSV (lastRows), which a restore doesn't have, so
   // the Re-run button stays hidden until a fresh upload.
-  renderResults({ auto: s.auto, scannedAuto: s.scannedAuto, partialScans: s.partialScans, manual: s.manual, dayType: s.dayType || 'weekday' }, s.recurring || {});
+  renderResults({ auto: s.auto, scannedAuto: s.scannedAuto, partialScans: s.partialScans, misloadEvidence:s.misloadEvidence, manual: s.manual, dayType: s.dayType || 'weekday' }, s.recurring || {});
   return true;
 }
 
@@ -16698,7 +16915,7 @@ let parkedRowSnapshotWritten = '';
 // never runs, so a projection loaded only on the session path would come back
 // from an F5 mid-interlude with the count at 0 all over again (#732 AC2).
 function loadParkedRowSnapshot() {
-  parkedRowSnapshot = IbnoParked.restoreParkedRows(toolStorage.get(PARKED_ROWS_KEY, null));
+  parkedRowSnapshot = IbnoRules.withoutBadBarcodeRecords(IbnoParked.restoreParkedRows(toolStorage.get(PARKED_ROWS_KEY, null)), badBarcodeLabels);
   parkedRowSnapshotWritten = '';
 }
 
@@ -17033,7 +17250,12 @@ function undoStationDelivered(label) {
 const FILED_503_LOG_KEY = 'ibno_503_log';
 let filed503Log = {};
 
-function load503Log() { filed503Log = Ibno503.restore(toolStorage.get(FILED_503_LOG_KEY, null)); }
+function load503Log() {
+  filed503Log = Ibno503.restore(toolStorage.get(FILED_503_LOG_KEY, null));
+  for (const entry of Object.values(filed503Log)) {
+    if (IbnoRules.hasBadBarcodeAddress(entry)) for (const label of entry.labels) badBarcodeLabels.add(label);
+  }
+}
 
 // Returns whether the write LANDED, the same standard the park and Goes To
 // writers hold (#728 review finding 5). A dropped write here loses the record
@@ -17353,6 +17575,8 @@ function applySortDayFrom(rows, opts) {
     notes: areaNoteStore,
     day: day,
   });
+  archiveRolledAssignments(actualAreaStore, rolled.carried);
+  assignmentOrigins.clear();
   actualAreaStore = rolled.areas;
   // The desk clear tombstones roll with the areas they are about (#918
   // round-two finding 2). A rejection is evidence about TODAY's stop, so one
@@ -19450,6 +19674,7 @@ function commitGoesTo(label, raw) {
   // left to say whose answer was just rejected.
   const beforeEntry = actualAreaStore[label];
   const result = ActualArea.set(actualAreaStore, label, raw, {
+    fromArea: itemByLabel(label)?.ibWork,
     items: items,
     // The LOADED REPORT's sort day, not the device's (#695). Stamping with the
     // device date is what made a 1:30 AM sort look like two days.
@@ -20038,6 +20263,7 @@ function persistEarlyLane() {
   // #1143: the glitch rows the owner has set aside ride in the stored lane so a
   // refresh keeps them (restoreEarlyGlitch splits them back out).
   const snap = PostSortLane.snapshotEarly(postSortItems.concat(glitchHeldEarly.filter(it => isSetAsideLabel(it.label))));
+  if (earlyMisloadEvidence.size) snap.misloadEvidence = IbnoMisloadReview.snapshot(earlyMisloadEvidence, postSortItems);
   // Free the previous payload's bytes before writing the new one, same reason
   // persistSession() does: replacing a key in a near-full store needs room for
   // both copies at once, so an in-place overwrite can fail even when the new
@@ -20118,7 +20344,7 @@ function persistedSessionSortDay() {
   try {
     const s = IbnoSession.restore(toolStorage.get(SESSION_KEY, null));
     if (!s) return '';
-    return SortDay.sortDayOf(s.auto.concat(s.manual, s.resolved));
+    return SortDay.sortDayOf(s.auto.concat(s.manual, s.resolved, s.scannedAuto || [], s.misloadEvidence || []));
   } catch (e) { return ''; }
 }
 
@@ -20133,12 +20359,16 @@ function persistedSessionSortDay() {
 // and every refusal is CLEANED UP here rather than left to be re-evaluated on
 // every reload forever.
 function restoreEarlyLane(knownSortDay) {
-  const items = PostSortLane.restoreEarly(toolStorage.get(POST_SORT_KEY, null),
-    { sortDay: knownSortDay || currentSortDay });
+  const stored = toolStorage.get(POST_SORT_KEY, null);
+  // Routing-only evidence may hold the only copy of a destination. Register
+  // those labels before restoring compact work rows and vice versa.
+  const storedEvidence = IbnoRules.withoutBadBarcodeRecords(stored?.misloadEvidence, badBarcodeLabels);
+  const options = {sortDay:knownSortDay || currentSortDay, excludedLabels:badBarcodeLabels};
+  const items = PostSortLane.restoreEarly(stored, options);
   if (!items.length) { toolStorage.remove(POST_SORT_KEY); return false; }
   postSortItems = items;
-  glitchHeldEarly = PostSortLane.restoreEarlyGlitch(toolStorage.get(POST_SORT_KEY, null),
-    { sortDay: knownSortDay || currentSortDay });
+  earlyMisloadEvidence = IbnoMisloadReview.restore(IbnoRules.withoutBadBarcodeRecords(storedEvidence, badBarcodeLabels));
+  glitchHeldEarly = PostSortLane.restoreEarlyGlitch(stored, options);
   // The restored rows carry their own INBOUND_DATE, so the sort day comes back
   // with them and the typed Goes To areas stay scoped to it (#695) — the same
   // reason restoreSession() reads the day off items rather than off a file.
@@ -20537,11 +20767,16 @@ function loadPostSortAsMain(rows, fileName) {
   // A coded misload does NOT survive this reset (#1043: no store, no
   // persistence, no carry-over). resetApp() empties resolvedItems, and the
   // Misloads tab is rebuilt from the report in front of Tyler.
+  const records = IbnoRules.withoutBadBarcodeRecords(parsed.records, badBarcodeLabels);
   resetApp();
+  if (parsed.records.length && !records.length) {
+    document.getElementById('file-label').textContent = fileName + ' · No packages after excluding bad barcode addresses';
+    return;
+  }
   document.getElementById('file-label').textContent = fileName;
   document.getElementById('drop-zone').style.display = 'none';
   document.getElementById('reset-btn').style.display = 'inline-flex';
-  ingestPostSortRecords(parsed.records, fileName);
+  ingestPostSortRecords(records, fileName);
 }
 
 // ingestPostSortRecords(records, fileName) -> build, render, and auto-copy
@@ -20561,7 +20796,9 @@ function ingestPostSortRecords(records, fileName) {
   // seen-rows from and which every other report path already writes to. Fire
   // and forget, exactly like applySnapshot's ingestArchive call: the archive is
   // best-effort and must never block or delay the lane rendering below.
+  resetMisloadFilters();
   scannerPostSortRecords = records || [];
+  rebuildMisloadEvidence();
   ingestArchiveRecords(records);
   postSortItems = PostSortLane.buildPostSortLane(records);
   // #1143: the glitch-ZIP rows the lane just dropped, held for the owner's own
@@ -20810,6 +21047,8 @@ function clearPostSortLane() {
   postSortSeq++; // invalidate any in-flight read from before this clear
   postSortBarcodeSeq++; // and any in-flight barcode-lookup read too
   postSortItems = [];
+  earlyMisloadEvidence.clear();
+  scannerPostSortRecords = [];
   glitchHeldEarly = [];   // #1143: held rows belong to the lane being cleared
   // Reset the fold and the selection with the data they describe (code
   // review, 2026-08-13). postSortShowAll's own declaration says the folded
@@ -21488,7 +21727,7 @@ function renderEarlyLane() {
   // Misloads tab LISTS, so it reads misloadRows(), the same call the tab and its
   // badge read. Two counts of "misloads" on one screen is the disagreement
   // (26 against 23) this replaces.
-  const misloadsListed = misloadRows().length;
+  const misloadsListed = misloadRows().filter(row => !row.reviewOnly && earlyIsMisloadRow(row)).length;
   // The rest of the misloads sit in ANOTHER Set aside tab (parked, 503s, work
   // area assigned), which outranks the Misloads tab. The strip says so in
   // words, so Show all N still adds up: shown + hidden + listed + elsewhere.
@@ -21884,6 +22123,7 @@ function commitPostSortGoesTo(label, raw) {
   const beforeEntry = actualAreaStore[label];
   // Stamped with the loaded report's sort day, same clock as commitGoesTo (#695).
   const result = ActualArea.setEarly(actualAreaStore, label, raw, {
+    fromArea: postSortItemByLabel(label)?.ibWork,
     items: items,
     today: currentSortDay,
     // Same attribution as commitGoesTo (#793). Both lanes write areas, so a
@@ -25655,6 +25895,7 @@ function resolveItem(item, tr, deferRefresh = false) {
   // refreshRawViewerPillsIfOpen; a full remount here would freeze a bulkApply
   // loop over many checked rows.
   refreshRawViewerPillsIfOpen();
+  if (!item.misload && (mainMisloadEvidence.has(item.label) || earlyMisloadEvidence.has(item.label))) renderMisloadsTab(misloadRows());
 }
 
 function undoResolve(label) {
@@ -25679,7 +25920,8 @@ function undoResolve(label) {
     updateStatTotal();
     persistSession();
     refreshRawViewerPillsIfOpen();
-    renderSetAside();
+    if (item.routingIssues?.every(issue => issue.kind !== 'zip')) renderEarlyLane();
+    else renderSetAside();
     return;
   }
   // Back in the working list, so it is no longer coded on any day. Left behind,
@@ -25703,6 +25945,7 @@ function undoResolve(label) {
     renderResolvedSection();
   }
   persistSession();
+  if (mainMisloadEvidence.has(label) || earlyMisloadEvidence.has(label)) renderMisloadsTab(misloadRows());
   refreshRawViewerPillsIfOpen(); // undo also flips the viewer pill back to live (#392, cheap repaint)
 }
 
@@ -25841,11 +26084,11 @@ function exportCleanCSV() {
 // (F6): the primary load already ingested everything else.
 function applySnapshot(rows, opts) {
   opts = opts || {};
-  const snap = IbnoSession.applyRows(rows, { history: loadHistory() });
+  const snap = IbnoSession.applyRows(rows, { history: loadHistory(), excludedLabels:badBarcodeLabels });
   // The sort-day clock (#695) reads the report BEFORE anything renders, so the
   // rows paint against the right day's Goes To areas rather than flashing
   // yesterday's and then clearing them.
-  applySortDayFrom(rows);
+  applySortDayFrom(snap.rows);
   saveHistory(snap.updatedHistory);
   scheduleHistorySync(); // write the new inbound dates through to other devices (#174)
   ingestArchive(opts.archiveRows || snap.rows); // accumulate raw rows for global search (#286) — local only, not synced
@@ -25993,7 +26236,7 @@ async function buildDayExportText() {
     const got = await ArchiveStore.recordsForDay(day);
     rows = got.rows; readFailed = got.failed;
   } catch (e) { rows = []; readFailed = true; }
-  return { readFailed: readFailed, text: DayExport.stringify(DayExport.build({
+  return { readFailed: readFailed, text: DayExport.stringify(DayExport.excludeDestinations(DayExport.build({
     areas: actualAreaStore,
     parked: parkedStore,
     filed: filedStore,
@@ -26008,7 +26251,7 @@ async function buildDayExportText() {
     rows: rows,
     by: deviceName,
     day: day,
-  })), rows: rows.length };
+  }), badBarcodeLabels)), rows: rows.length };
 }
 
 function dayExportFilename() {
@@ -26111,7 +26354,7 @@ function saveAreaConflicts() {
 function renderAreaConflicts() {
   const panel = document.getElementById('area-conflict-panel');
   if (!panel) return;
-  const open = AreaConflicts.open(areaConflictStore);
+  const open = AreaConflicts.open(areaConflictStore).filter(row => !badBarcodeLabels.has(row.label));
   if (!open.length) {
     panel.innerHTML = '';
     panel.style.display = 'none';
@@ -26351,6 +26594,7 @@ function dayExportWithAdoptedAreas(env) {
 // looking landed and was gone on the next reload would be worse than one that
 // refuses out loud.
 function importDayExport(env) {
+  env = DayExport.excludeDestinations(env, badBarcodeLabels);
   const before = actualAreaStore;
   const beforeParked = parkedStore;
   const beforeFiled = filedStore;
@@ -26396,7 +26640,7 @@ function importDayExport(env) {
     refuseDayExport(err);
     return;
   }
-  actualAreaStore = result.areas;
+  actualAreaStore = IbnoAssignmentStats.withImportedOrigins(result.areas, result.changed, result.rows, env.day);
   // EVERY STORE PERSISTS OR THE WHOLE IMPORT REVERTS. The four writes are
   // independent keys, so a full origin can land some and drop others — and an
   // import that half-landed would be worse than one that refuses out loud,
@@ -26929,7 +27173,7 @@ function handleMergeFile(file) {
       if (seq !== mergeSeq) return; // superseded by a newer merge drop, primary load, or reset
       if (!lastRows) return; // primary session was reset/replaced while this was in flight
 
-      const res = IbnoSession.mergeEarlySort(lastRows, rows);
+      const res = IbnoSession.mergeEarlySort(lastRows, rows, badBarcodeLabels);
       if (res.status !== 'merged') {
         showMergeStatus(mergeStatusMessage(res)); // session untouched
         return;
@@ -27092,6 +27336,8 @@ function resetApp() {
   toolStorage.remove(SESSION_KEY); // "Load New File" discards the persisted session
   mergeSeq++; // invalidates any in-flight merge read — its primary is gone (#459 review F2)
   lastRows = null;
+  mainMisloadEvidence.clear();
+  earlyMisloadEvidence.clear();
   scannerPostSortRecords = [];
   refreshScannerActivity();
   lastRecurring = {};
