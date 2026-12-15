@@ -504,6 +504,7 @@
       transition: transform 0.15s;
       vertical-align: middle;
     }
+    .section.collapsed > .section-table-scroll,
     .section.collapsed > table,
     .section.collapsed > .chips { display: none; }
     .section.collapsed .section-header { border-bottom: none; border-radius: 8px; }
@@ -2556,6 +2557,8 @@
       .ibno-workspace .section:not(.collapsed) table {
         display: block; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain;
       }
+      .section-table-scroll { max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
+      .ibno-workspace .section:not(.collapsed) .section-table-scroll > table { display: table; overflow: visible; width: 100%; }
       .ibno-workspace .section > .section-header,
       .ibno-workspace .section > .section-header > :is(div:first-child,.right) {
         min-width: 0; flex-wrap: wrap;
@@ -2835,7 +2838,12 @@
       margin: auto 0 0; border: 1px solid rgb(255 255 255 / .27); color: var(--rail-ink);
     }
     #desk-tools-actions #day-export-btn svg { color: var(--rail-accent); }
+    #desktop-rail-toggle { display: none; }
     @media screen and (min-width: 1200px) {
+      .ibno-workspace #desktop-rail-toggle { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; cursor: pointer; }
+      #desktop-rail-toggle svg { width: 17px; height: 17px; }
+      body.ibno-workspace.rail-hidden { padding-left: var(--shell-gutter); }
+      .ibno-workspace.rail-hidden #desk-tools { display: none; }
       body.ibno-workspace { padding-left: calc(var(--rail-width) + var(--shell-gutter)); }
       .ibno-workspace #desk-tools { inset: 0 auto 0 0; width: var(--rail-width); padding-bottom: 72px; }
       .ibno-workspace .header-title h1 span { display: none; }
@@ -3016,6 +3024,7 @@
   <button type="button" class="header-btn" id="collapse-all-btn" style="display:none"
           onclick="toggleAllSections()" title="Fold every section shut, or open them all">&#10996; Collapse all</button>
   <span id="file-label">No file loaded</span>
+  <button type="button" class="header-btn" id="desktop-rail-toggle" aria-controls="desk-tools" aria-expanded="true"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg><span>Hide desk tools</span></button>
   <button type="button" class="desk-tools-disclosure" id="desk-tools-disclosure" aria-controls="desk-tools-actions" aria-expanded="false"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4zM4 9h16M9 9v11"/></svg>Desk tools<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m7 10 5 5 5-5"/></svg></button>
 </header>
 <nav id="desk-tools" class="desk-tools" aria-label="Coding workspace">
@@ -3482,6 +3491,7 @@
        Copy All / TSV export exactly what these and the service chips leave on
        screen (autoExportPairs), and the button labels say which scope that is. -->
   <div class="chips" id="auto-chips" style="display:none"></div>
+  <div class="section-table-scroll">
   <table>
     <thead>
       <tr>
@@ -3505,6 +3515,7 @@
     <tbody id="auto-tbody" class="auto-body"></tbody>
     <tbody id="express-auto-tbody" class="auto-body"></tbody>
   </table>
+  </div>
 </div>
 
 <!-- SECTION 2: MANUAL REVIEW -->
@@ -3749,6 +3760,7 @@
       <button class="btn btn-purple" onclick="downloadRepeatTable()">&#8595; TSV</button>
     </div>
   </div>
+  <div class="section-table-scroll">
   <table>
     <thead>
       <tr>
@@ -3761,6 +3773,7 @@
     </thead>
     <tbody id="repeat-tbody"></tbody>
   </table>
+  </div>
 </div>
 
 <!-- SECTION 5: OTHER WORK AREAS (the quiet counted line, #696) ───────────────
@@ -26267,7 +26280,7 @@ function onPageNavScroll() {
 }
 
 function initPageNav() {
-  PageNav.bindDeskTools(document);
+  PageNav.bindDeskTools(document, toolStorage, syncHeaderOffset);
   syncHeaderOffset();
   const strip = document.getElementById('jump-strip');
   if (strip) strip.addEventListener('click', e => {

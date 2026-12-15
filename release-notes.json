@@ -1343,6 +1343,24 @@
       "mergedAt": null,
       "commit": null,
       "shippedAt": null
+    },
+    {
+      "id": "pr-1158",
+      "pr": 1158,
+      "issue": 1157,
+      "tool": "ibno-coder",
+      "title": "More room for the desktop report",
+      "summary": "Ready to Enter and Repeat Packages now fill the report width. Use Hide desk tools in the header for more room, and Show desk tools to bring the sidebar back.",
+      "watchFor": [
+        "The desktop remembers your sidebar choice."
+      ],
+      "howToSee": [
+        "Load a report and open Ready to Enter or Repeat Packages.",
+        "On a wide screen, choose Hide desk tools."
+      ],
+      "mergedAt": null,
+      "commit": null,
+      "shippedAt": null
     }
   ],
   "queueIssue": 1025
