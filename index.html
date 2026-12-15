@@ -508,12 +508,23 @@
     .ready-actions { justify-content: space-between; padding: 10px 16px; border-block: 1px solid var(--border); background: var(--surface-2); }
     .ready-select-tools label { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; }
     .ready-scan-views [aria-pressed="true"] { background: var(--brand-ink); color: var(--surface); border-color: var(--brand-ink); }
+    .ready-scan-views label { display: inline-flex; gap: 6px; align-items: center; font-size: 12px; }
+    .ready-scan-status {
+      display: table; margin-bottom: 3px; padding: 2px 6px; border-radius: 4px;
+      font: 650 11px/1.35 system-ui,sans-serif; color: var(--text-muted);
+      background: var(--surface-2); border: 1px solid var(--border-soft);
+    }
+    .ready-scan-status[data-status="van"] { color: var(--brand-ink); border-color: currentColor; }
+    .ready-scan-status[data-status="delivery"] { color: var(--ok-ink); border-color: currentColor; }
+    .ready-scan-status[data-status="unknown"] { color: var(--warn-ink); border-style: dashed; }
     .ready-row-check { margin-right: 6px; vertical-align: middle; }
     #auto-section tr:has(.ready-row-check:checked) > td { background: var(--hover-soft); }
     .section.collapsed > .ready-actions,
     .section.collapsed > .section-table-scroll,
-    .section.collapsed > table,
-    .section.collapsed > .chips { display: none; }
+    .section.collapsed > table { display: none; }
+    /* Chip renderers set inline display when populated. Folding a queue
+       should clear those controls until its rows are visible again. */
+    .section.collapsed > .chips { display: none !important; }
     .section.collapsed .section-header { border-bottom: none; border-radius: 8px; }
     .section.collapsed .chev { transform: rotate(-90deg); }
     .section-header h2 { font-size: 15px; font-weight: 700; }
@@ -590,6 +601,10 @@
     .recip-addr { font-size: 11px; color: var(--text-faint); }
     .addr-copy { cursor: pointer; border-radius: 3px; padding: 1px 2px; transition: background 0.1s, color 0.1s; }
     .addr-copy:hover { background: var(--hover-row); color: var(--text); }
+    .label-copy, .addr-copy { cursor: copy; }
+    html[data-theme="dark"] :is(.label-copy,.addr-copy,.street-chip).copied {
+      background-color: color-mix(in srgb,var(--ok-ink) 16%,var(--surface)); color: var(--ok-ink);
+    }
     /* issue 517: one-click FTrack lookup beside every rendered tracking number.
        Theme tokens only, so light and dark both follow lib/theme.js. */
     .ftrack-link { margin-left: 6px; font-size: 10.5px; font-weight: 700; color: var(--text-faint); text-decoration: none; border: 1px solid var(--border); border-radius: 6px; padding: 0 5px; white-space: nowrap; }
@@ -860,6 +875,7 @@
 
     #manual-section { border-top: 3px solid #FF6200; }
     #manual-section .section-header h2 { color: #c2410c; }
+    #manual-badge.has-pending { background: var(--review-ink,var(--warn-ink)); color: var(--surface); }
 
     .empty-state { padding: 36px; text-align: center; color: var(--text-fainter); font-size: 13px; }
 
@@ -1300,14 +1316,18 @@
     /* ── Expandable row detail ───────────────────────────────────────────────── */
     tr.expandable { cursor: pointer; }
     tr.expandable:hover td { background: var(--hover-row) !important; }
-    .expand-indicator {
-      display: inline-grid; place-items: center; width: 24px; height: 24px; padding: 0;
-      margin-right: 4px; vertical-align: middle; font: inherit; font-size: 10px;
+    .expand-indicator, .desk-history-scroll .hist-caret {
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+      min-height: 28px; padding: 2px 7px; margin-right: 8px; vertical-align: middle;
+      font: 650 11px/1.2 system-ui, sans-serif; white-space: nowrap;
       color: var(--text-muted); background: var(--surface-2); border: 1px solid var(--border);
       border-radius: 5px; cursor: pointer;
     }
-    tr.row-open .expand-indicator { color: var(--brand-ink); border-color: currentColor; }
-    tr.row-open .expand-indicator span { transform: rotate(90deg); }
+    :is(.expand-indicator, .hist-caret)[aria-expanded="true"] { color: var(--brand-ink); border-color: currentColor; }
+    :is(.expand-indicator, .hist-caret) .detail-chevron { font-size: 9px; }
+    :is(.expand-indicator, .hist-caret)[aria-expanded="true"] .detail-chevron { transform: rotate(90deg); }
+    .detail-row, .hist-detail { overflow-anchor: none; }
+    .detail-panel, .hist-detail-grid { contain: inline-size; }
     .detail-row td { padding: 0 !important; border-bottom: 1px solid var(--border); }
     .detail-panel {
       position: sticky; left: 0; box-sizing: border-box; max-width: min(950px, calc(100vw - 48px));
@@ -2976,10 +2996,6 @@
     .hs-chip .hs-pick { border: 0; padding: 3px 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
     .desk-history-scroll { overflow-x: auto; }
     .desk-history-scroll table { min-width: 680px; }
-    .desk-history-scroll .hist-caret {
-      border: 1px solid var(--shell-rule); background: var(--shell-paper); color: var(--brand-ink);
-      width: 26px; height: 26px; border-radius: 3px; cursor: pointer;
-    }
     #code-lookup-results:has(.lookup-hit) { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit,minmax(min(100%,245px),1fr)); }
     #code-lookup-results .lookup-hit { margin: 0; padding: 16px; background: var(--shell-ground); border: 1px solid var(--shell-rule); }
     #settings-panel.desk-reference .panel-body { padding: 0; }
@@ -3035,13 +3051,97 @@
       #other-desk-groups th:nth-child(2) { width: 37%; }
       #other-desk-groups th:nth-child(3) { width: 12%; }
       #other-desk-groups td { overflow-wrap: anywhere; }
-      #set-aside-body .section-table-scroll { container-type: inline-size; }
-      #set-aside-body .detail-panel { max-width: 100cqi; }
+      /* Match the visible table viewport, including when the package columns
+         scroll underneath. Inline containment keeps long detail fields from
+         feeding intrinsic widths back into the parent table. */
+      .section-table-scroll, .desk-history-scroll { container-type: inline-size; }
+      .detail-panel, .hist-detail-grid {
+        position: sticky; left: 0; box-sizing: border-box; width: 100%; max-width: 100cqi;
+      }
+      .detail-panel { padding: 15px clamp(16px,1.6vw,28px); }
+      .package-record-groups { column-gap: clamp(16px,2vw,32px); }
+      .package-record-group dl {
+        grid-template-columns: repeat(auto-fit,minmax(min(100%,9rem),1fr));
+      }
+      body[data-queue-view="cards"] .manual-body > .detail-row { display: block; }
+      .hist-detail > td { padding: 0; }
+      .hist-detail-grid {
+        grid-template-columns: repeat(auto-fit,minmax(min(100%,10rem),1fr));
+        padding: 12px clamp(16px,1.6vw,28px);
+      }
       #set-aside-pane-assigned [data-col="label"] {
         position: sticky; left: 0; z-index: 1; background-color: var(--surface);
         box-shadow: 1px 0 var(--border-soft);
       }
       #set-aside-pane-assigned thead [data-col="label"] { background-color: var(--surface-2); z-index: 2; }
+    }
+    /* Carry the intake poster's inks into the loaded desk. The queue accents
+       connect the jump strip, totals and headers without tinting package data. */
+    :root {
+      --ready-ink: var(--ok-ink);
+      --review-ink: var(--warn-ink);
+      --repeat-ink: var(--brand-ink);
+      --queue-ink: var(--brand-ink);
+      --flag-ink: var(--text);
+    }
+    @media screen {
+      html[data-theme="dark"] {
+        --ready-ink: rgb(135 221 194);
+        --review-ink: rgb(255 184 128);
+        --repeat-ink: rgb(164 198 250);
+      }
+      html[data-theme="dark"] :is(#auto-section,[data-target="auto-section"]) { --queue-ink: var(--ready-ink); }
+      html[data-theme="dark"] :is(#manual-section,[data-target="manual-section"]) { --queue-ink: var(--review-ink); }
+      html[data-theme="dark"] :is(#repeat-section,[data-target="repeat-section"]) { --queue-ink: var(--repeat-ink); }
+      html[data-theme="dark"] .ibno-workspace #summary button.stat-card {
+        --stat-mark: var(--queue-ink);
+        background: linear-gradient(115deg,color-mix(in srgb,var(--queue-ink) 12%,var(--desk-paper)),var(--desk-paper) 85%);
+      }
+      html[data-theme="dark"] .ibno-workspace #summary button.stat-card .value { color: var(--queue-ink); }
+      html[data-theme="dark"] .ibno-workspace #summary button.stat-card:hover { box-shadow: inset 0 -3px var(--queue-ink); }
+      html[data-theme="dark"] .ibno-workspace .section > .section-header {
+        background: linear-gradient(100deg,color-mix(in srgb,var(--queue-ink) 9%,var(--desk-paper)),var(--desk-paper) 58%);
+        box-shadow: inset 3px 0 color-mix(in srgb,var(--queue-ink) 78%,var(--desk-paper));
+      }
+      html[data-theme="dark"] .ibno-workspace .section > .section-header h2 { color: var(--queue-ink); }
+      html[data-theme="dark"] .ibno-workspace #manual-section { border-top-color: var(--review-ink); }
+      html[data-theme="dark"] #manual-section .section-header h2 { color: var(--review-ink); }
+      html[data-theme="dark"] .ibno-workspace .flag-pill {
+        color: var(--flag-ink);
+        background: color-mix(in srgb,var(--flag-ink) 12%,var(--surface));
+      }
+      html[data-theme="dark"] .flag-pill-work { --flag-ink: var(--review-ink); }
+      html[data-theme="dark"] .flag-pill-label { --flag-ink: var(--danger-ink); }
+      html[data-theme="dark"] .flag-pill-849 { --flag-ink: var(--warn-ink); }
+      html[data-theme="dark"] .ibno-workspace .jump-chip .n { color: var(--queue-ink); opacity: 1; }
+      html[data-theme="dark"] .ibno-workspace .jump-chip[aria-current="true"] {
+        background: color-mix(in srgb,var(--queue-ink) 17%,var(--shell-paper)); color: var(--queue-ink);
+        border-color: color-mix(in srgb,var(--queue-ink) 60%,var(--shell-rule));
+      }
+      html[data-theme="dark"] .ibno-workspace .section th:is([aria-sort="ascending"],[aria-sort="descending"]) {
+        color: var(--queue-ink); box-shadow: inset 0 -2px var(--queue-ink);
+      }
+      html[data-theme="dark"] .ibno-workspace .day-banner {
+        color: var(--queue-ink);
+        background: color-mix(in srgb,var(--queue-ink) 8%,var(--surface));
+        border-color: color-mix(in srgb,var(--queue-ink) 32%,var(--surface));
+      }
+      html[data-theme="dark"] .day-banner.weekday { --queue-ink: var(--ready-ink); }
+      html[data-theme="dark"] .day-banner.weekend { --queue-ink: var(--review-ink); }
+    }
+    @media screen and (min-width: 1000px) {
+      /* Keep words intact in the default Reason column. User-set widths
+         continue to control wrapping when a saved layout pins the column. */
+      .ibno-workspace .section td[data-col="reason"]:not([style*="width:"]) { min-width: 112px; }
+      html[data-theme="dark"] #summary .purple {
+        isolation: isolate; overflow: hidden; background: var(--rail-plum);
+      }
+      html[data-theme="dark"] #summary .purple::after {
+        content: ""; position: absolute; inset: 0 0 0 47%; z-index: -1;
+        background: url("icons/ibno-sort-belt.webp") 62% 55% / cover no-repeat;
+        mask-image: linear-gradient(to right,transparent,black 42%);
+        filter: brightness(.79) saturate(.94); pointer-events: none;
+      }
     }
     .ready-last-scan { display: block; margin-top: 3px; font-size: 11px; color: var(--text-muted); }
 </style>
@@ -3572,12 +3672,17 @@
   <div class="chips" id="auto-chips" style="display:none"></div>
   <div class="ready-actions" id="ready-actions">
     <div class="ready-scan-views" role="group" aria-label="Ready entry status">
-      <button class="chip" id="ready-pending" type="button" aria-pressed="true" onclick="setReadyScanView(false)">Needs entry</button>
-      <button class="chip" id="ready-scanned" type="button" aria-pressed="false" onclick="setReadyScanView(true)">Already scanned</button>
+      <button class="chip" id="ready-pending" type="button" aria-pressed="true" onclick="setReadyScanView('pending')">Needs entry</button>
+      <button class="chip" id="ready-all-scans" type="button" aria-pressed="false" onclick="setReadyScanView('all')" title="Show packages needing entry alongside packages with a recorded scan">Include scanned</button>
+      <button class="chip" id="ready-scanned" type="button" aria-pressed="false" onclick="setReadyScanView('scanned')">Already scanned</button>
+      <label>Scan type <select id="ready-scan-type" class="sort-select" onchange="setReadyScanView(this.value)">
+        <option value="scanned">Any scan type</option><option value="van">Van / truck</option>
+        <option value="delivery">Delivered</option><option value="both">Van + delivered</option>
+      </select></label>
     </div>
     <div class="ready-select-tools">
       <label>Last scanner <select class="sort-select" id="ready-scanner" onchange="changeReadyScanner()"><option value="*">All scanners</option></select></label>
-      <label><input type="checkbox" id="ready-select-shown" onchange="selectReadyShown(this.checked)"> Select shown</label>
+      <label><input type="checkbox" id="ready-select-shown" onchange="selectReadyShown(this.checked)"> Select entry rows</label>
       <button class="btn btn-gray" id="ready-copy-selected" type="button" onclick="copyReadySelection(false)" title="Copy checked rows with their codes">Copy selected</button>
       <button class="btn btn-purple" id="ready-copy-ems" type="button" onclick="copyReadySelection(true)" title="One Express tracking number per line">Copy for EMS</button>
     </div>
@@ -6815,7 +6920,7 @@ function buildHistoryRow(r, inToday) {
   tr.className = 'hist-row';
   const cls = r.timesSeen >= 3 ? 'hot' : (r.timesSeen === 2 ? 'warn2' : '');
   tr.innerHTML =
-    '<td class="mono"><button type="button" class="hist-caret" aria-expanded="false" aria-label="Package details for ' + esc(r.tracking) + '">▸</button> <span class="label-copy" title="Click to copy">' + esc(r.tracking) + '</span>' + FTrack.ftrackLink(r.tracking) +
+    '<td class="mono">' + detailToggleHtml(r.tracking, 'hist-caret') + '<span class="label-copy" title="Click to copy">' + esc(r.tracking) + '</span>' + FTrack.ftrackLink(r.tracking) +
       (inToday ? '<span class="today-tag" title="Also in the report loaded now">in today</span>' : '') + '</td>' +
     '<td><span class="times-pill ' + cls + '">&times;' + r.timesSeen + '</span></td>' +
     '<td class="hist-dates">' + esc(ToolHelpers.daysAgoLabel(r.lastSeen)) + '</td>' +
@@ -6845,7 +6950,6 @@ function buildHistoryRow(r, inToday) {
     const open = detailTr.style.display !== 'none';
     detailTr.style.display = open ? 'none' : 'table-row';
     const caret = tr.querySelector('.hist-caret');
-    caret.textContent = open ? '▸' : '▾';
     caret.setAttribute('aria-expanded', String(!open));
   });
   attachLabelCopy(tr, r.tracking);
@@ -7891,9 +7995,11 @@ function saveSyncSettings() {
 
 // ─── RENDER ───────────────────────────────────────────────────────────────────
 let currentRecurringMap = {}; // recurring map for the report currently on screen
+let readyItems = [];
+let scanReviewPartial = false;
 let autoItems = [];           // data model for Ready-to-Enter rows (incl. 34 override)
 let readyScannerFilter = '*';
-let readyScannedView = false;
+let readyScanView = 'pending';
 const readyChecked = new Set();
 let autoFilter = { codes: [], categories: [] }; // ephemeral view filter for the auto table
 let manualItems = [];         // data model for the unresolved Manual Review rows
@@ -8178,13 +8284,13 @@ function appendLaneRow(tbody, tr, item, open) {
 
 function renderAutoSectionRows() {
   const { bodies, open } = openLanes(['auto-tbody', 'express-auto-tbody'],
-    tr => autoItems[tr.dataset.idx]);
+    tr => readyItems[tr.dataset.idx]);
   const [gnd, exp] = bodies;
   const first = sortState.auto.key === 'service' && sortState.auto.dir === 'asc' ? exp : gnd;
   if (first.parentNode.tBodies[0] !== first) first.parentNode.insertBefore(first, first.parentNode.tBodies[0]);
 
   // Sort a COPY per lane; autoItems keeps its own order so dataset.idx is stable.
-  const withIdx = autoItems.map((item, idx) => ({ item: item, idx: idx }));
+  const withIdx = readyItems.map((item, idx) => ({ item: item, idx: idx }));
   const lanes = [
     { rows: withIdx.filter(r => !itemIsExpress(r.item)), tbody: gnd, table: 'auto' },
     { rows: withIdx.filter(r =>  itemIsExpress(r.item)), tbody: exp, table: 'express-auto' },
@@ -12649,13 +12755,7 @@ function updateManualBadge() {
   const manualBadge = document.getElementById('manual-badge');
   manualBadge.textContent = remaining;
   document.getElementById('stat-manual').textContent = remaining;
-  if (remaining > 0) {
-    manualBadge.style.background = '#FF6200';
-    manualBadge.style.color = 'white';
-  } else {
-    manualBadge.style.background = '';
-    manualBadge.style.color = '';
-  }
+  manualBadge.classList.toggle('has-pending', remaining > 0);
 }
 
 // ─── BATCH CODING (#batch-code) ─────────────────────────────────────────────
@@ -13364,7 +13464,7 @@ const MANUAL_LANES = [
 const MERGED_VIEW_CTX = {
   scannerMatches: item => readyScannerFilter === '*' || readyScannerKey(item) === readyScannerFilter,
   filed503: item => is503Area(item),
-  hasScan: item => readyHasScan(item),
+  scanEvidence: item => IbnoScanActivity.evidence(item),
   matchesFacets: IbnoRules.autoItemMatchesFilter,
   isExpress: (item) => itemIsExpress(item),
   bucketOf: (item) => manualBucket(item),
@@ -14012,7 +14112,7 @@ function renderManualSectionRows() {
 // and nothing empty is left on screen.
 function noReportOnScreen() {
   return noReportLoaded()
-    && !manualItems.length && !autoItems.length && !resolvedItems.length;
+    && !manualItems.length && !readyItems.length && !resolvedItems.length;
 }
 
 // updateManualSectionVisibility() -> #manual-section is on screen exactly while
@@ -14059,7 +14159,7 @@ function updateManualSectionVisibility() {
 
 const SESSION_KEY = 'ibno_session';
 
-function renderResults({ auto, manual, dayType, glitch }, recurringMap = {}) {
+function renderResults({ auto, manual, dayType, glitch, scannedAuto = [], partialScans = false }, recurringMap = {}) {
   currentRecurringMap = recurringMap || {};
   // #1043, NO CARRY-OVER: every main-report load (a fresh drop, a merge, a re-run,
   // a session restore) rebuilds the Misloads tab purely from the report in front
@@ -14093,12 +14193,14 @@ function renderResults({ auto, manual, dayType, glitch }, recurringMap = {}) {
   auto = ZipIspBeltLib.withoutGlitchZipRows(auto);
   manual = ZipIspBeltLib.withoutGlitchZipRows(manual);
   readyChecked.clear();
-  readyScannedView = false;
+  readyScanView = 'pending';
   autoItems = auto;           // hold the model; exports + overrides read/write here
+  readyItems = scannedAuto.length ? auto.concat(scannedAuto) : auto;
+  scanReviewPartial = partialScans;
   resetReadyScanner();
   manualItems = manual;       // hold the unresolved manual rows for persistence
   currentDayType = dayType;
-  autoItems.forEach((item, idx) => { item._ord = idx; });
+  readyItems.forEach((item, idx) => { item._ord = idx; });
   manualItems.forEach((item, idx) => { item._ord = idx; });
   resolvedItems.forEach((item, idx) => { if (item._resolvedOrd === undefined) item._resolvedOrd = idx; });
   // The parked set meets the freshly loaded report (#698): a parked package
@@ -14282,6 +14384,8 @@ function persistSession() {
   // Session shape lives in lib/ibno-session.js; this page only does storage I/O.
   const snap = IbnoSession.snapshot({
     auto: autoItems,
+    scannedAuto: readyItems.slice(autoItems.length),
+    partialScans: scanReviewPartial,
     // #1143: the glitch rows the owner has set aside ride in the stored list so
     // an F5 restore (which prunes against the restored report) still carries
     // their labels. renderResults splits them back out; they are never working
@@ -14298,6 +14402,14 @@ function persistSession() {
   // this alone fixes the common "storage full, session same size" case.
   toolStorage.remove(SESSION_KEY);
   if (toolStorage.set(SESSION_KEY, snap)) { showStorageWarning(false); return; }
+
+  // Protect in-progress entries first. The source report can rebuild the
+  // optional scanned-only collection without changing any coding decisions.
+  if (snap.scannedAuto) {
+    delete snap.scannedAuto;
+    snap.partialScans = true;
+    if (toolStorage.set(SESSION_KEY, snap)) { showStorageWarning(false); return; }
+  }
 
   // Still no room — reclaim from the Repeat History, the bulk of this origin's
   // storage. Strip its OPTIONAL device-local `detail` (recipient/address shown
@@ -14337,7 +14449,7 @@ function restoreSession() {
   // back with them and a same-sort-day refresh keeps every typed Goes To area
   // (#695). The raw report is not persisted, which is exactly why the day is
   // read off the items rather than off a file.
-  applySortDayFrom(s.auto.concat(s.manual, s.resolved));
+  applySortDayFrom(s.auto.concat(s.manual, s.resolved, s.scannedAuto || []));
   // Set resolved first so renderResults computes the right total and shows the
   // resolved section. Restore renders from the persisted models — it never
   // re-runs detectRecurring, so the 30-day history is not re-touched.
@@ -14350,7 +14462,7 @@ function restoreSession() {
   document.getElementById('collapse-all-btn').style.display = 'inline-flex';
   // Re-run needs the original CSV (lastRows), which a restore doesn't have, so
   // the Re-run button stays hidden until a fresh upload.
-  renderResults({ auto: s.auto, manual: s.manual, dayType: s.dayType || 'weekday' }, s.recurring || {});
+  renderResults({ auto: s.auto, scannedAuto: s.scannedAuto, partialScans: s.partialScans, manual: s.manual, dayType: s.dayType || 'weekday' }, s.recurring || {});
   return true;
 }
 
@@ -14421,9 +14533,9 @@ function downloadRepeatTable() {
   ToolHelpers.downloadTSV('ibno-repeats-' + today + '.tsv', content);
 }
 
-function detailToggleHtml(label) {
-  return '<button type="button" class="expand-indicator" title="Show or hide package details. You can also double-click the row." aria-expanded="false" aria-label="Package details for ' +
-    ToolHelpers.escapeHtml(label) + '"><span aria-hidden="true">&#9654;</span></button>';
+function detailToggleHtml(label, className = 'expand-indicator') {
+  return '<button type="button" class="' + className + '" title="Open or close package details" aria-expanded="false" aria-label="Package details for ' +
+    ToolHelpers.escapeHtml(label) + '"><span class="detail-chevron" aria-hidden="true">&#9654;</span>Details</button>';
 }
 
 function setDetailExpanded(tr, expanded) {
@@ -14437,6 +14549,7 @@ function attachPackageDetail(tr, item, readContext) {
   tr.classList.add('expandable');
   let button = tr.querySelector('.expand-indicator');
   if (!button) {
+    tr.cells[0].dataset.sortValue = item.label || '';
     tr.cells[0].insertAdjacentHTML('afterbegin', detailToggleHtml(item.label));
     button = tr.cells[0].querySelector('.expand-indicator');
   }
@@ -14612,6 +14725,7 @@ function attachLabelCopy(tr, label, barcode, opts) {
     // chips, so each keeps the behaviour it already had.
     if (e.target !== cell && e.target.closest && e.target.closest(TRACKING_CELL_OPT_OUT)) return;
     e.stopPropagation();
+    if (e.detail > 1) return;
     // RESOLVE FIRST, and do NOTHING when there is nothing to copy (#750 review
     // finding 1). copyValueFor can now return '' — that is the whole point of
     // the no-fallback rule on the Post Sort report — and ToolHelpers.copyText
@@ -14690,13 +14804,11 @@ function buildAutoRow(item, idx) {
   const evidence = IbnoScanActivity.evidence(item);
   const scan = evidence.last;
   const scanText = scan.kind ? [scan.kind, scan.time !== ibScanTime && scan.time, scan.name || 'scanner unreported'].filter(Boolean).join(' · ') : 'No scan reported';
-  const milestones = [];
-  if (evidence.van && scan.kind !== 'Van') milestones.push('Van scan recorded');
-  if (evidence.delivery && scan.kind !== 'Delivery') milestones.push('Delivery recorded');
+  const status = IbnoScanActivity.readyStatus(item, evidence);
   const isClosure = category === 'Closure Portal';
   const tr = document.createElement('tr');
   tr.className = 'expandable';
-  tr.dataset.idx = idx; // index into autoItems — the override + export read the model by this
+  tr.dataset.idx = idx; // index into readyItems — the override + export read the model by this
   const recipHtml = recipientCellHtml(firm, address);
   // Closure rows expose a code override. Always offer the day-appropriate base
   // code (59 weekday / 11 weekend) AND 34, regardless of the row's current code —
@@ -14721,7 +14833,8 @@ function buildAutoRow(item, idx) {
     '<td>' + codeCellHtml + '</td>' +
     '<td class="cat-text">' + ToolHelpers.escapeHtml(category) + '</td>' +
     '<td class="cat-text">' + ToolHelpers.escapeHtml(inboundDate || '—') + '</td>' +
-    '<td class="cat-text">' + ToolHelpers.escapeHtml(ibScanTime || '—') + '<span class="ready-last-scan">' + ToolHelpers.escapeHtml([scanText, ...milestones].join(' · ')) + '</span></td>' +
+    '<td class="cat-text"><span class="ready-scan-status" data-status="' + status.kind + '">' + status.label + '</span>' +
+    ToolHelpers.escapeHtml(ibScanTime || '—') + '<span class="ready-last-scan">' + ToolHelpers.escapeHtml(scanText) + '</span></td>' +
     '<td>' + recipHtml + '</td>' +
     '<td>' + servicePillHtml(item) + '</td>' +
     '<td></td>';
@@ -14780,7 +14893,7 @@ function updateRowCode(sel) {
   const tr = sel.closest('tr');
   if (tr) {
     // Write the override into the data model (the export reads this, not the DOM).
-    const item = autoItems[tr.dataset.idx];
+    const item = readyItems[tr.dataset.idx];
     if (item) item.code = sel.value;
     // Keep the per-row copy button in sync.
     const copyBtn = tr.querySelector('[data-code]');
@@ -14807,7 +14920,7 @@ function resetReadyScanner() {
   const select = document.getElementById('ready-scanner');
   select.replaceChildren(new Option('All scanners', '*'));
   const names = new Map();
-  for (const item of autoItems) {
+  for (const item of readyItems) {
     const name = String(IbnoScanActivity.evidence(item).last.name || '').trim();
     names.set(name.toLowerCase(), name || 'Scanner unreported');
   }
@@ -14828,7 +14941,7 @@ function showReadyForScanner(name) {
   const key = String(name || '').trim().toLowerCase();
   if (!Array.from(select.options).some(option => option.value === key)) return;
   readyChecked.clear();
-  readyScannedView = false;
+  readyScanView = 'pending';
   mergedFilters.ready = IbnoMergedView.defaultFilter();
   autoFilter = { codes: [], categories: [] };
   select.value = key;
@@ -14844,11 +14957,11 @@ function readyMatches(item, lane) {
 
 function readyDisplayOrder() {
   return Array.from(document.querySelectorAll('#auto-section tbody tr[data-idx]'),
-    tr => autoItems[tr.dataset.idx]).filter(Boolean);
+    tr => readyItems[tr.dataset.idx]).filter(Boolean);
 }
 
 function readyEntryItems(lane) {
-  if (readyScannedView) return [];
+  if (readyScanView !== 'pending' && readyScanView !== 'all') return [];
   return readyDisplayOrder().filter(item => readyMatches(item, lane) && !readyHasScan(item));
 }
 
@@ -14856,8 +14969,8 @@ function autoExportPairs(lane) {
   return readyEntryItems(lane).map(item => [item.label, item.code]);
 }
 
-function setReadyScanView(scanned) {
-  readyScannedView = scanned;
+function setReadyScanView(view) {
+  readyScanView = view;
   renderAutoChips();
   renderMergedChips('ready');
   applyAutoFilter();
@@ -14908,12 +15021,12 @@ function copyReadySelection(ems) {
 // ─── READY-TO-ENTER FILTER CHIPS ──────────────────────────────────────────────
 // Slice the auto table by code and/or category. Selections OR within a group and
 // AND across groups (IbnoRules.autoItemMatchesFilter). Rows are hidden in the DOM,
-// never removed from autoItems, so the 34-override dataset.idx mapping stays
+// never removed from readyItems, so the 34-override dataset.idx mapping stays
 // intact. Copy All / TSV are WYSIWYG — they export the shown rows while a filter
 // is active (autoExportPairs), and every row when unfiltered.
 function renderAutoChips() {
   const host = document.getElementById('auto-chips');
-  const facets = IbnoRules.autoFilterFacets(autoItems.filter(item => !is503Area(item)));
+  const facets = IbnoRules.autoFilterFacets(readyItems.filter(item => !is503Area(item)));
   // An override can remove the last row carrying a selected code. Keep its
   // zero-count chip visible so the operator can still turn that filter off.
   for (const kind of ['codes', 'categories']) {
@@ -14921,7 +15034,7 @@ function renderAutoChips() {
       if (!facets[kind].some(facet => facet.value === value)) facets[kind].push({value, count: 0});
     }
   }
-  if (!autoItems.length || (!autoFilter.codes.length && !autoFilter.categories.length && facets.codes.length <= 1 && facets.categories.length <= 1)) {
+  if (!readyItems.length || (!autoFilter.codes.length && !autoFilter.categories.length && facets.codes.length <= 1 && facets.categories.length <= 1)) {
     host.style.display = 'none';
     host.innerHTML = '';
     return;
@@ -14956,7 +15069,7 @@ function renderAutoChips() {
 
 function applyAutoFilter() {
   const viewActive = !!(autoFilter.codes.length || autoFilter.categories.length);
-  const facets = IbnoMergedView.readyFacetCounts(autoItems, mergedFilters.ready, autoFilter, readyScannedView, MERGED_VIEW_CTX);
+  const facets = IbnoMergedView.readyFacetCounts(readyItems, mergedFilters.ready, autoFilter, readyScanView, MERGED_VIEW_CTX);
   document.querySelectorAll('#ready-chips .merged-chip').forEach(chip => {
     chip.querySelector('.n').textContent = chip.dataset.kind === 'all' ? facets.all : facets.lanes.get(chip.dataset.val) || 0;
   });
@@ -15013,7 +15126,7 @@ function mergedManualRows() {
 }
 
 function mergedSectionRows(section) {
-  return section === 'ready' ? autoItems.filter(item => readyHasScan(item) === readyScannedView) : mergedManualRows();
+  return section === 'ready' ? readyItems.filter(item => IbnoMergedView.matchesScanView(IbnoScanActivity.evidence(item), readyScanView)) : mergedManualRows();
 }
 
 // The bucket headings come from MANUAL_GROUPS, the tool's own screen vocabulary
@@ -15038,11 +15151,11 @@ function renderMergedChips(section) {
   const host = document.getElementById(section === 'ready' ? 'ready-chips' : 'manual-chips');
   if (!host) return;
   const rows = mergedSectionRows(section);
-  if (!rows.length && !(section === 'ready' && autoItems.length)) { host.style.display = 'none'; host.innerHTML = ''; return; }
+  if (!rows.length && !(section === 'ready' && readyItems.length)) { host.style.display = 'none'; host.innerHTML = ''; return; }
   const f = mergedFilters[section];
   const counts = IbnoMergedView.chipCounts(rows, MERGED_VIEW_CTX);
   if (section === 'ready') {
-    const ready = IbnoMergedView.readyFacetCounts(autoItems, f, autoFilter, readyScannedView, MERGED_VIEW_CTX);
+    const ready = IbnoMergedView.readyFacetCounts(readyItems, f, autoFilter, readyScanView, MERGED_VIEW_CTX);
     counts.all = ready.all;
     for (const lane of IbnoMergedView.LANE_KEYS) counts.lanes[lane] = ready.lanes.get(lane) || 0;
   }
@@ -15174,12 +15287,13 @@ function applyMergedReadyFilter(facets) {
     let lastVisible = true;
     for (const tr of tbody.rows) {
       if (tr.classList.contains('detail-row')) { tr.style.display = lastVisible ? '' : 'none'; continue; }
-      if (tr.dataset.idx === undefined) { tr.style.display = autoItems.length ? 'none' : ''; continue; }
-      const item = autoItems[tr.dataset.idx];
+      if (tr.dataset.idx === undefined) { tr.style.display = readyItems.length ? 'none' : ''; continue; }
+      const item = readyItems[tr.dataset.idx];
       total++;
-      const hasScan = readyHasScan(item);
+      const scan = IbnoScanActivity.evidence(item);
+      const hasScan = scan.van || scan.delivery;
       if (!is503Area(item)) { if (hasScan) scanned++; else pending++; }
-      const visible = hasScan === readyScannedView && readyMatches(item);
+      const visible = IbnoMergedView.matchesScanView(scan, readyScanView) && readyMatches(item);
       if (visible) shown++;
       tr.style.display = visible ? '' : 'none';
       lastVisible = visible;
@@ -15197,19 +15311,33 @@ function applyMergedReadyFilter(facets) {
     empty.id = 'auto-filter-empty';
     empty.innerHTML = '<td colspan="8" class="empty-state"></td>';
     empty.firstChild.textContent = codeActive || readyScannerFilter !== '*' || IbnoMergedView.filterActive(mergedFilters.ready)
-      ? 'No packages match this filter' : readyScannedView ? 'No packages with a recorded van or delivery scan' : 'No packages need entry';
+      ? 'No packages match this filter' : readyScanView === 'pending' ? 'No packages need entry' : 'No packages match this scan view';
     document.getElementById('auto-tbody').appendChild(empty);
   }
   const pendingBtn = document.getElementById('ready-pending'), scannedBtn = document.getElementById('ready-scanned');
   pendingBtn.textContent = 'Needs entry (' + facets.pending + ')';
+  const allBtn = document.getElementById('ready-all-scans');
+  allBtn.textContent = 'Include scanned (' + (facets.pending + facets.scanned) + ')';
   scannedBtn.textContent = 'Already scanned (' + facets.scanned + ')';
   document.getElementById('stat-auto').textContent = pending;
   document.getElementById('auto-badge').textContent = pending;
   const scanNotes = scanned ? [scanned + ' already scanned'] : [];
-  if (autoItems.some(item => item.deliveryOutcome === undefined)) scanNotes.push('Older session · reload the report for full scan details');
+  if (scanned && readyScanView === 'all') scanNotes.push('Only rows needing entry can be selected or exported');
+  if (scanReviewPartial || readyItems.some(item => !item.scanCoverage)) scanNotes.push('Reload the source report for the complete scan list');
+  else if (readyItems.some(item => item.scanCoverage && (!item.scanCoverage.van || !item.scanCoverage.delivery))) {
+    scanNotes.push('Scan fields missing from source · check unconfirmed rows');
+  }
   document.getElementById('ready-scan-note').textContent = scanNotes.join(' · ');
-  pendingBtn.setAttribute('aria-pressed', String(!readyScannedView));
-  scannedBtn.setAttribute('aria-pressed', String(readyScannedView));
+  pendingBtn.setAttribute('aria-pressed', String(readyScanView === 'pending'));
+  allBtn.setAttribute('aria-pressed', String(readyScanView === 'all'));
+  const scannedOnly = readyScanView !== 'all' && readyScanView !== 'pending';
+  scannedBtn.setAttribute('aria-pressed', String(scannedOnly));
+  const type = document.getElementById('ready-scan-type');
+  type.value = scannedOnly ? readyScanView : 'scanned';
+  for (const option of type.options) {
+    const label = {scanned:'Any scan type', van:'Van / truck', delivery:'Delivered', both:'Van + delivered'}[option.value];
+    option.textContent = label + ' (' + facets[option.value] + ')';
+  }
   const narrowed = codeActive || IbnoMergedView.filterActive(mergedFilters.ready) || shown !== total;
   const text = narrowed ? IbnoMergedView.showingText(shown, total) : '';
   document.getElementById('auto-filter-note').textContent = codeActive ? text : '';
@@ -21113,10 +21241,11 @@ document.addEventListener('click', function (e) {
   const el = e.target.closest ? e.target.closest('.addr-copy') : null;
   if (!el) return;
   e.stopPropagation();
+  if (e.detail > 1) return;
   const addr = el.dataset.addr || '';
   if (!addr) return;
   // #676 finding 1: the "Copied!" state used to be painted unconditionally.
-  const prevTitle = el.classList.contains('copy-failed') ? 'Click to copy the full address' : el.title;
+  const prevTitle = 'Click to copy the full address';
   el.classList.remove('copy-failed');
   const live = () => (el.isConnected ? el : null);
   copyWithFeedback(addr,
@@ -22339,12 +22468,14 @@ function resumeWorkLoop() {
 // keyboard or the mouse puts focus in a row's Goes To box — Tab, a click, or
 // the loop's own advance — so the paste into FRO is always ready without a
 // select-and-copy detour.
+let streetCopyFocusTarget = null;
 document.addEventListener('focusin', e => {
   const el = e.target;
   if (!el || !el.classList || !el.classList.contains('goesto-input')) return;
+  if (e.relatedTarget?.hasAttribute?.('data-clipboard-fallback')) return;
   const tr = el.closest ? el.closest('tr[data-label]') : null;
   if (!tr || !tr.closest('.manual-body')) return;
-  copyRowStreet(tr);
+  if (el !== streetCopyFocusTarget) copyRowStreet(tr);
   // One cursor, whichever input he reached for: focusing a row's own box makes
   // it the row the loop advances FROM. Painted directly rather than through
   // focusWorkRow(), which would hand focus to the shared bar and yank it out
@@ -22426,6 +22557,7 @@ document.addEventListener('click', e => {
   const btn = e.target.closest ? e.target.closest('.street-copy') : null;
   if (!btn) return;
   e.stopPropagation();
+  if (e.detail > 1) return;
   const street = btn.dataset.street || '';
   if (!street) return;
   // #676 finding 1. The cursor/focus work below is deliberately NOT moved into
@@ -22450,10 +22582,21 @@ document.addEventListener('click', e => {
   if (inWorkableLane) {
     const rows = workRows();
     const i = rows.indexOf(tr);
-    if (i >= 0) { workIndex = i; if (workModeOn) focusWorkRow(false); }
+    if (i >= 0) {
+      workIndex = i;
+      if (workModeOn) { paintWorkActive(tr); refreshWorkBar(rows); }
+    }
   }
   const inp = (inWorkableLane && workModeOn) ? document.getElementById('work-area') : tr.querySelector('.goesto-input');
-  if (inp) { inp.focus(); if (inp.select) inp.select(); }
+  if (inp) {
+    // The street button already copied. Keep typing on this package without
+    // re-centering the page or writing the same street again on focusin.
+    streetCopyFocusTarget = inp;
+    try {
+      inp.focus({ preventScroll: true });
+      if (inp.select) inp.select();
+    } finally { streetCopyFocusTarget = null; }
+  }
 });
 
 // ─── STREET-ONLY COPY ───────────────────────────────────────────────────────
@@ -26060,9 +26203,11 @@ function resetApp() {
   resolvedItems = [];
   misloadsLastBulk = null;   // #1081: the Apply 65 to all result line is about the report that just left
   autoItems = [];
+  readyItems = [];
+  scanReviewPartial = false;
   resetReadyScanner();
   readyChecked.clear();
-  readyScannedView = false;
+  readyScanView = 'pending';
   manualItems = [];
   glitchHeldMain = [];   // #1143: held rows belong to the report that just left
   autoFilter = { codes: [], categories: [] };

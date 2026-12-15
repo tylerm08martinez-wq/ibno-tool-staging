@@ -1398,6 +1398,26 @@
       "mergedAt": null,
       "commit": null,
       "shippedAt": null
+    },
+    {
+      "id": "pr-1164",
+      "pr": 1164,
+      "issue": 1163,
+      "tool": "ibno-coder",
+      "title": "Keep your place while copying and reviewing packages",
+      "summary": "Details opens a full-width package record and keeps the row in place. Ready to Enter hides truck scans and deliveries by default, with controls to include or filter them.",
+      "watchFor": [
+        "You can still double-click a data cell to open the package. Tracking and address copy targets are separate from Details.",
+        "Only packages needing entry go into an entry export, even in the combined view. Dark mode uses matching queue colors and the intake parcel artwork."
+      ],
+      "howToSee": [
+        "Open a populated queue in dark mode and click Details.",
+        "In Work mode, click Street on a visible row and continue from the same spot.",
+        "In Ready to Enter, choose Include scanned or select a scan type."
+      ],
+      "mergedAt": null,
+      "commit": null,
+      "shippedAt": null
     }
   ],
   "queueIssue": 1025
