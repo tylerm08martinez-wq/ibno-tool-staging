@@ -1316,6 +1316,9 @@
       transition: background 0.12s, border-color 0.12s, color 0.12s;
     }
     .btn-undo-mini:hover { background: #fee2e2; border-color: #fca5a5; color: #dc2626; }
+    /* The batch note sits on the muted note text, where the grey Undo read 4.26:1 light /
+       3.39:1 dark (#1183 verify). Full text colour keeps it at the 4.5:1 floor in both themes. */
+    .coded-batch .btn-undo-mini { color: var(--text); border-color: var(--border-strong); }
     #resolved-section { border-top: 3px solid #16a34a; }
     #resolved-section .section-header h2 { color: #15803d; }
     #repeat-section { border-top: 3px solid #1d4ed8; }
@@ -3973,6 +3976,7 @@
           <button type="button" id="apply-chosen-mine" class="btn btn-gray" disabled onclick="applyChosenCode('mine')">Apply code (0)</button>
         </span>
         <small id="chosen-code-skipped-mine" class="filter-note showing-note" hidden></small>
+        <small id="coded-batch-mine" class="filter-note showing-note coded-batch" role="status" aria-live="polite" hidden></small>
         <button class="btn btn-gray" id="copy-selected-manual" onclick="copySelectedManual()" disabled title="Copy the checked rows (tracking # or full barcode per the Copy-as toggle) to paste into FTrack — does not code them">Copy selected (0)</button>
         <!-- Print a barcode sheet for the checked rows: full scan barcode + the
              typed Goes To area on each card. Read-only, never codes a row. -->
@@ -4192,6 +4196,7 @@
             <button type="button" id="apply-chosen-other" class="btn btn-gray" disabled onclick="applyChosenCode('other')">Apply code (0)</button>
           </span>
           <small id="chosen-code-skipped-other" class="filter-note showing-note" hidden></small>
+          <small id="coded-batch-other" class="filter-note showing-note coded-batch" role="status" aria-live="polite" hidden></small>
           <button class="btn btn-gray" id="copy-selected-other-areas" onclick="copySelectedManual('other')" disabled title="Copy the checked rows (tracking # or full barcode per the Copy-as toggle) to paste into FTrack — does not code them">Copy selected (0)</button>
           <button class="btn btn-gray" id="select-area-other" onclick="selectRowsWithArea('other')" title="Check every row here that has a Goes To area and has not been barcoded yet — the outstanding batch, so a second click never reprints cards you already have (#733)">&#10003; Select with area, not barcoded (0)</button>
           <button class="btn btn-gray" id="barcode-selected-other-areas" onclick="barcodeSelected('other')" disabled title="Print a barcode sheet for the checked rows (full barcode + Goes To area) — does not code them">&#9612;&#9613;&#9612; Barcode selected (0)</button>
@@ -4632,8 +4637,8 @@
          controls appears when a row is ticked, built like Needs Manual Review's:
          the Code box, Apply code, Copy for Teams, Clear. Apply code goes through
          resolveItem like every other coded row; there is no second coding path.
-         The Van Line Sort Review has no input here: it is dropped on the coder's
-         normal report box and told apart by its header (handleFile). -->
+         The Van Line Sort Review has no input here: it goes in either report input or
+         is dropped anywhere on the page, told apart by its header (takeVanLine). -->
     <div id="set-aside-pane-missorts" role="tabpanel" aria-labelledby="set-aside-tab-missorts" style="display:none">
       <div class="section-header">
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
@@ -4653,6 +4658,7 @@
           <input type="text" id="chosen-code-missorts" class="code-input-mini" list="common-codes" maxlength="5" placeholder="Code…" aria-label="Code for checked missorts" autocomplete="off" oninput="updateMissortsBar()">
           <button type="button" id="apply-chosen-missorts" class="btn btn-gray" disabled onclick="applyMissortCode()">Apply code (0)</button>
         </span>
+        <small id="coded-batch-missorts" class="filter-note showing-note coded-batch" role="status" aria-live="polite" hidden></small>
         <button class="btn btn-purple" id="copy-missorts-teams" type="button" onclick="copyMissortsForTeams()" disabled>Copy for Teams (0)</button>
         <button class="btn btn-gray" id="missorts-clear" type="button" onclick="clearMissortChecks()">Clear</button>
       </div>
@@ -11633,7 +11639,26 @@ function buildMissortRow(row, deskCode) {
   tr.dataset.sortProblem = row.problem || '';
   tr.dataset.sortTag = tagText;
   attachLabelCopy(tr, row.label, row.scanBarcode, {});
+  // The shared package detail (Details button + double-click), like every other tab. Read at
+  // open time, so it shows the package as the page holds it then.
+  attachPackageDetail(tr, missortDetailItem(row), () => ({
+    item: missortDetailItem(row),
+    fields: [['Missort', row.problem], ['Where', row.where], ['Now', tagText]],
+  }));
   return tr;
+}
+
+// missortDetailItem(row) -> the best record the page holds for this package, in the order
+// missort coding picks its base (applyMissortCode): the Needs Manual Review row, then the
+// auto-coded row, then the Post Sort row, then a coded record, else one made from the
+// Missorts row itself (the report row as the tab read it).
+function missortDetailItem(row) {
+  const l = row.label;
+  return manualItems.find(i => i.label === l) || autoItems.find(i => i.label === l) ||
+    postSortItemByLabel(l) || resolvedItems.find(i => i.label === l) || {
+      label: l, ibWork: row.area || '', scanBarcode: row.scanBarcode || '',
+      address: [row.street, row.city, ((row.state || '') + ' ' + (row.zip || '')).trim()].filter(Boolean).join(', '),
+    };
 }
 
 function buildMissortSentRow(label, entry, result, noReport) {
@@ -11721,8 +11746,10 @@ function updateMissortsBar(data) {
   const d = data || missortTabData();
   const ticked = shown.filter(r => !r.coded && missortsChecked.has(r.label));
   const targets = missortCodePlan(ticked, d).targets;
+  renderCodedBatch();
+  const batchShown = !!(lastCodedBatch && lastCodedBatch.bar === 'missorts');
   const bar = document.getElementById('missorts-bar');
-  if (bar) { bar.hidden = !ticked.length; bar.style.display = ticked.length ? '' : 'none'; }
+  if (bar) { const on = ticked.length > 0 || batchShown; bar.hidden = !on; bar.style.display = on ? '' : 'none'; }
   const sel = document.getElementById('missorts-selected');
   if (sel) sel.textContent = ticked.length + ' selected';
   const code = ((document.getElementById('chosen-code-missorts') || {}).value || '').trim();
@@ -11754,7 +11781,7 @@ function missortDay(dayIso) {
 // where the split ZIPs came from on a Post Sort drop, and what needs the full report.
 function missortNoteLine(d) {
   const parts = [];
-  if (!vanLineUpload) parts.push("No Van Line Sort Review uploaded. Drop it with the reports. Owners are guessed from today's packages.");
+  if (!vanLineUpload) parts.push("No Van Line Sort Review uploaded. Drop it anywhere on this page or use Load Post Sort report. Owners are guessed from today's packages.");
   else if (vanLineIsStale()) parts.push('Van Line Sort Review is from ' + vanLineUpload.day + ". Owners are guessed from today's packages.");
   else parts.push('Owners from the Van Line Sort Review of ' + missortDay(vanLineUpload.day) + '.');
   if (d.model.reportKind === 'postSort') {
@@ -11897,9 +11924,9 @@ function missortCodable(label) {
 }
 
 // missortCodePlan(ticked, data) -> { targets, skipped }: who Apply code will code, and why the rest
-// are passed over (the same skipped notes applyChosenCode puts in its confirm). One package never
+// are passed over (the same skipped notes applyChosenCode puts in its batch note). One package never
 // carries two codes: a package that already has a code from the report (an auto row, Ready to Enter)
-// or from this desk is left as it is, and the confirm says how many.
+// or from this desk is left as it is, and the batch note says how many.
 function missortCodePlan(ticked, data) {
   const targets = [];
   const skipped = new Map();
@@ -11920,22 +11947,21 @@ function applyMissortCode() {
   const data = missortTabData();
   const { targets, skipped } = missortCodePlan(missortShownRows(data).filter(r => !r.coded && missortsChecked.has(r.label)), data);
   if (!code || !targets.length) return false;
-  const meaning = ScanCodes.meaning(code, 'status');
-  const notes = [...skipped].map(([reason, count]) => count + ' ' + reason);
-  const prompt = 'Apply code ' + code + (meaning ? ' (' + meaning + ')' : '') + ' to ' + targets.length +
-    ' checked package' + (targets.length === 1 ? '' : 's') + ' in Missorts?' +
-    (ScanCodes.isKnownCode(code) ? '' : '\nThis code is outside the standard IBNO apply list.') +
-    (notes.length ? '\nSkipped: ' + notes.join(' · ') + '.' : '');
-  if (!confirm(prompt)) return false;
+  // No confirm (Tyler, 2026-12-16): "if i press it i want it and i can undo it if needed." The
+  // batch note in this bar carries the skipped notes the confirm used to, and the Undo.
+  const records = [];
   targets.forEach((row, index) => {
     // The row the working list holds for this package, in the order it would be coded from.
     const manual = manualItems.find(i => i.label === row.label) || null;
     const base = manual || autoItems.find(i => i.label === row.label) || postSortItemByLabel(row.label) || null;
     // The record's source is where the row really came from (Post Sort or the full report), so a
     // Post Sort missort is an early row: it routes its Goes To there and is stored with that lane.
-    resolveItem(PostSortLane.missortCodedRecord(base, row, code, currentSortDay, !!manual, row.source), manual ? findManualRow(row.label) : null, index < targets.length - 1);
+    const rec = PostSortLane.missortCodedRecord(base, row, code, currentSortDay, !!manual, row.source);
+    records.push(rec);
+    resolveItem(rec, manual ? findManualRow(row.label) : null, index < targets.length - 1);
     missortsChecked.delete(row.label);
   });
+  setCodedBatch('missorts', records, skipped);
   renderSetAside();
   if (postSortItems.length && targets.some(r => r.source === 'postSort')) persistEarlyLane();
   return true;
@@ -11991,15 +12017,69 @@ function copyMissortsForTeams() {
 }
 
 // ─── VAN LINE SORT REVIEW (Part 4, supervisor devices only) ────────────────────
-// There is no upload control. The file is dropped on the coder's normal report box and
-// told apart by its header (handleFile calls this BEFORE anything else reads the file as a
-// report), so it can never reset or replace the loaded report. One flash says what saved.
+// There is no upload control. The file goes in any report input (the start screen's box, or
+// Load Post Sort report mid-shift) or is dropped anywhere on the page while a report is
+// loaded, and is told apart by its header (takeVanLine, asked BEFORE anything else reads the
+// file as a report), so it can never reset or replace the loaded report. One flash says what saved.
 function flashVanLine(text) {
   const el = document.getElementById('van-line-flash');
   if (!el) return;
   el.textContent = text;
   el.style.display = text ? '' : 'none';
 }
+
+// takeVanLine(rows) -> true when the rows are a Van Line Sort Review, which it then handles:
+// saved on a supervisor device, turned away politely on any other (not a report this tool
+// reads, nothing saved). False for anything else, untouched. The ONE check every way in
+// shares: the start-screen input (handleFile), the in-shift Load Post Sort report input
+// (handlePostSortFile) and a drop anywhere on the page while a report is loaded. Each asks
+// it BEFORE anything clears or replaces the loaded report.
+function takeVanLine(rows) {
+  if (!VanLineOwners.isVanLine(rows)) return false;
+  if (supervisorSurfacesAllowed()) saveVanLineOwners(rows);
+  else flashVanLine('This file is not a report this tool reads. Nothing was loaded.');
+  return true;
+}
+
+// ─── PAGE-WIDE DROP, VAN LINE ONLY (Tyler, 2026-12-16) ───────────────────────
+// With a report loaded the start-screen drop zone is gone, so the Van Line Sort Review can
+// be dropped anywhere on the page. ONLY the Van Line file is read this way: any other file
+// dropped page-wide does nothing at all (no report replace by a stray drop), and the
+// browser is stopped from opening it in place of the page. Stays out of the way of:
+//   - the start screen's own #drop-zone (no report loaded, or a drop inside the zone);
+//   - header column drag (colDragKey set, and its drag carries no files);
+//   - any drop a closer handler already took (defaultPrevented).
+function pageDropReportLoaded() {
+  return (Array.isArray(lastRows) && lastRows.length > 0) || postSortItems.length > 0;
+}
+function pageFileDrag(e) {
+  if (e.defaultPrevented || colDragKey || !pageDropReportLoaded()) return false;
+  if (e.target && e.target.closest && e.target.closest('#drop-zone')) return false;
+  const dt = e.dataTransfer;
+  return !!dt && Array.from(dt.types || []).indexOf('Files') !== -1;
+}
+function onPageDragOver(e) {
+  if (pageFileDrag(e)) e.preventDefault();
+}
+function onPageDrop(e) {
+  if (!pageFileDrag(e)) return;
+  e.preventDefault();
+  const file = e.dataTransfer.files && e.dataTransfer.files[0];
+  // A stray drop still changes nothing, but it SAYS so (#1183 review): a report dropped
+  // here must not look like it loaded.
+  const notTaken = () => flashVanLine('Nothing was loaded. To load a new report, use \u2190 Load New File or Load Post Sort report.');
+  if (!file || !/\.(csv|xlsx|xls)$/i.test(file.name || '')) { notTaken(); return; }
+  const reader = new FileReader();
+  reader.onload = () => {
+    let read;
+    try { read = SpreadsheetLib.readSpreadsheet(reader.result); } catch (err) { notTaken(); return; }
+    // Anything that is not the Van Line file (or will not parse) changes nothing.
+    read.then(rows => { if (!takeVanLine(rows)) notTaken(); }, notTaken);
+  };
+  reader.readAsArrayBuffer(file);
+}
+document.addEventListener('dragover', onPageDragOver);
+document.addEventListener('drop', onPageDrop);
 
 function saveVanLineOwners(rows) {
   const parsed = VanLineOwners.parse(rows);
@@ -12037,6 +12117,63 @@ function misloadSplit(rows) {
 // What the last Apply 65 to all did, for the result line and its Undo (#1081).
 // View state only, never saved, and dropped by every report load (resetApp).
 let misloadsLastBulk = null;
+
+// ─── BATCH UNDO (Tyler, 2026-12-16) ──────────────────────────────────────────
+// "i dont like how the webpage asks me if i want to code something. if i press it i
+// want it and i can undo it if needed." A multi-row apply (Apply code on checked rows,
+// Missorts Apply code, a bucket's Apply 33/65 to N checked) codes at once and leaves
+// one inline note in its bar: "Coded N · 1 skipped (reason) · Undo". Undo reverses
+// exactly that batch through the single-row Undo path (undoResolve), one record at a
+// time in reverse order. The note goes on the next apply (resolveItem clears it), on a
+// re-drop (resetApp), and as soon as the batch is no longer all there (a row undone on
+// its own). The records are held by identity, so a later record for the same label is
+// never mistaken for one of the batch. View state only, never saved.
+let lastCodedBatch = null;   // { bar: 'mine'|'other'|'missorts', records: [...], skipped: [[reason, n]] }
+
+function setCodedBatch(bar, records, skipped) {
+  lastCodedBatch = records && records.length
+    ? { bar, records: records.slice(), skipped: skipped ? [...skipped] : [] } : null;
+  renderCodedBatch();
+  if (bar === 'missorts') updateMissortsBar();
+}
+
+function codedBatchLive(batch) {
+  return !!batch && batch.records.length > 0 && batch.records.every(rec => resolvedItems.includes(rec));
+}
+
+function renderCodedBatch() {
+  if (lastCodedBatch && !codedBatchLive(lastCodedBatch)) lastCodedBatch = null;
+  ['mine', 'other', 'missorts'].forEach(bar => {
+    const el = document.getElementById('coded-batch-' + bar);
+    if (!el) return;
+    const batch = lastCodedBatch && lastCodedBatch.bar === bar ? lastCodedBatch : null;
+    el.textContent = '';
+    el.hidden = !batch;
+    if (!batch) return;
+    const n = batch.records.length;
+    el.appendChild(document.createTextNode('Coded ' + n +
+      batch.skipped.map(([reason, count]) => ' · ' + count + ' skipped (' + reason + ')').join('') + ' · '));
+    const undo = document.createElement('button');
+    undo.type = 'button';
+    undo.className = 'btn-undo-mini';
+    undo.textContent = 'Undo';
+    undo.title = 'Take the ' + (n === 1 ? 'code' : n + ' codes') + ' just applied back off';
+    undo.addEventListener('click', e => { e.stopPropagation(); undoCodedBatch(); });
+    el.appendChild(undo);
+  });
+}
+
+// undoCodedBatch() -> how many records it took back. Only a batch still all there.
+function undoCodedBatch() {
+  const batch = lastCodedBatch;
+  lastCodedBatch = null;
+  if (!codedBatchLive(batch)) { renderCodedBatch(); return 0; }
+  batch.records.slice().reverse().forEach(rec => undoResolve(rec.label));
+  renderCodedBatch();
+  if (batch.bar === 'missorts') updateMissortsBar();
+  else updateChosenCodeButton(batch.bar);
+  return batch.records.length;
+}
 
 // renderMisloadsTab(rows) -> the tab, its badge and its list. The tab hides
 // itself when there is nothing to list (spec story 28); coded rows are still
@@ -12239,8 +12376,8 @@ function applyMisload65(label) {
   const row = misloadRows().find(r => r.label === label);
   if (!row) return false;
   const reviewed = row.misloadAction === 'review';
-  if (reviewed && !confirm(row.label + ' · ' + row.reportStatus.label + (row.onward ? ' · ' + row.onward : '') + '\n' +
-    row.routingIssues.map(issue => issue.detail).join('\n') + '\nApply 65 on this desk?')) return false;
+  // No confirm on a reviewed row either (Tyler, 2026-12-16): the press is the decision, and the
+  // row's own Undo takes the 65 back. The routing detail stays on the row and in its detail panel.
   const did = codeMisload(row, reviewed);
   if (did && reviewed && !row.routingIssues.some(issue => issue.kind === 'zip')) renderEarlyLane();
   else if (did) renderSetAside();
@@ -14993,6 +15130,7 @@ function selectOnlyShown(key) {
 }
 
 function updateBulkButtons() {
+  renderCodedBatch();
   // The Select-with-area counts move with the same events as the bulk counts.
   if (typeof updateSelectAreaButtons === 'function') updateSelectAreaButtons();
 
@@ -15165,17 +15303,13 @@ function applyChosenCode(laneKey) {
   const code = field.value.trim();
   const {targets, skipped} = chosenCodePlan(laneKey);
   if (!code || !targets.length || targets[0].tr.closest('.section.collapsed')) return;
-  const meaning = ScanCodes.meaning(code, 'status');
-  const title = laneKey === 'mine' ? 'Needs Manual Review' : 'Other work areas';
-  const notes = [...skipped].map(([reason, count]) => count + ' ' + reason);
-  const prompt = 'Apply code ' + code + (meaning ? ' (' + meaning + ')' : '') + ' to ' +
-    targets.length + ' checked package' + (targets.length === 1 ? '' : 's') + ' in ' + title + '?' +
-    (ScanCodes.isKnownCode(code) ? '' : '\nThis code is outside the standard IBNO apply list.') +
-    (notes.length ? '\nSkipped: ' + notes.join(' · ') + '.' : '');
-  if (!confirm(prompt)) return;
-  targets.forEach(({item, tr}, index) => {
-    resolveItem(Object.assign({}, item, {code, skipped: false}), tr, index < targets.length - 1);
+  // No confirm (Tyler, 2026-12-16): "if i press it i want it and i can undo it if needed." Any
+  // code is accepted, OPS2 included. The batch note carries the skipped notes and the Undo.
+  const records = targets.map(({item}) => Object.assign({}, item, {code, skipped: false}));
+  targets.forEach(({tr}, index) => {
+    resolveItem(records[index], tr, index < targets.length - 1);
   });
+  setCodedBatch(laneKey, records, skipped);
 }
 
 // Code every checked row in a bucket with the bucket's code, immediately.
@@ -15194,7 +15328,13 @@ function bulkApply(bucket, code, body) {
       if (item) targets.push({ item: item, tr: tr });
     }
   });
-  targets.forEach(t => resolveItem(Object.assign({}, t.item, { code: code, skipped: false }), t.tr));
+  const records = targets.map(t => Object.assign({}, t.item, { code: code, skipped: false }));
+  targets.forEach((t, i) => resolveItem(records[i], t.tr));
+  // Several at once get the batch note and its Undo in the lane's Checked rows bar.
+  if (records.length > 1) {
+    const lane = MANUAL_LANES.find(l => l.tbody === scope.id);
+    setCodedBatch(lane ? lane.key : 'mine', records, null);
+  }
   // A select-all can check rows the data-bulk gate above deliberately skips
   // (QA-Intercept / Invalid HazMat, data-bulk=""). Leaving those checked with
   // no feedback reads as "still queued for a code" when they were intentionally
@@ -16444,7 +16584,7 @@ function buildDetailRow(item, colspan, context = {}) {
     evidence: IbnoScanActivity.evidence(item),
     zip: zipOf(item), provider: ispOf(item), area: context.area ?? actualAreaOf(item),
     service: item.express == null ? '' : (itemIsExpress(item) ? 'Express' : 'Ground'),
-    fields: context.fields
+    fields: context.fields, showScanners: supervisorSurfacesAllowed()
   });
   const tr = document.createElement('tr');
   tr.className = 'detail-row';
@@ -21531,18 +21671,10 @@ function handlePostSortFile(file) {
   // including the early return on no file — leaves this cleared.
   document.getElementById('post-sort-file-input').value = '';
   if (!file) return;
-  // A new pull is a new list, so it starts folded and unselected — the same
-  // reset clearPostSortLane does, for the same reason. Job 1 recurs many
-  // times a shift (#610), so this is the common path, not the edge case.
-  postSortShowAll = false;
-  postSortChecked = new Set();
-  postSortDeliberate = new Set();   // #871: cleared wherever the check it describes is
   const seq = ++postSortSeq; // guards a stale read from landing after a newer drop or a clear
-  // A fresh Post Sort report load changes postSortItems entirely, so any
-  // barcode-lookup read still in flight from before this load must not be
-  // allowed to land on the NEW rows and report counts computed against the
-  // OLD ones (issue #635 code review finding 5).
-  postSortBarcodeSeq++;
+  // The fold/selection reset and the barcode-lookup bump below wait until the file is
+  // known to be a Post Sort report: the Van Line Sort Review comes in through this same
+  // button mid-shift (Tyler, 2026-12-16), and it must leave the loaded lane exactly as it is.
   postSortStatus('Reading ' + file.name + '\u2026', false);
   const reader = new FileReader();
   reader.onerror = function () {
@@ -21561,6 +21693,21 @@ function handlePostSortFile(file) {
     try {
       SpreadsheetLib.readSpreadsheet(reader.result).then(function (rows) {
         if (seq !== postSortSeq) return;
+        // THE VAN LINE SORT REVIEW, FIRST (supervisor devices only, the same check and
+        // the same save as the start-screen input). Nothing above this line has touched
+        // the loaded report or the lane, so it stays exactly as it was.
+        if (takeVanLine(rows)) { postSortStatus('', false); return; }
+        // A new pull is a new list, so it starts folded and unselected — the same
+        // reset clearPostSortLane does, for the same reason. Job 1 recurs many
+        // times a shift (#610), so this is the common path, not the edge case.
+        postSortShowAll = false;
+        postSortChecked = new Set();
+        postSortDeliberate = new Set();   // #871: cleared wherever the check it describes is
+        // A fresh Post Sort report load changes postSortItems entirely, so any
+        // barcode-lookup read still in flight from before this load must not be
+        // allowed to land on the NEW rows and report counts computed against the
+        // OLD ones (issue #635 code review finding 5).
+        postSortBarcodeSeq++;
         // One report at a time (2026-08-14): the strip button and the main
         // file input run the SAME path — a full reset, then the ingest.
         loadPostSortAsMain(rows, file.name);
@@ -21659,6 +21806,7 @@ function loadPostSortAsMain(rows, fileName) {
 // the lib tests pin — the day the two-reports-at-once workflow returns, only
 // loadPostSortAsMain's reset changes, not this.
 function ingestPostSortRecords(records, fileName, codedMissorts) {
+  lastCodedBatch = null;   // a Post Sort re-drop: the batch Undo note was about the last drop (#1183 review)
   // What this device SAW, for the Day Export (#795). The Post Sort report is
   // the daily driver (ADR 0021) and it never reaches applySnapshot, so without
   // this line the export would carry no rows at all on the path a normal day
@@ -26456,12 +26604,9 @@ function buildActionCell(item, tr) {
     e.stopPropagation();
     const code = input.value.trim();
     if (!code) { input.focus(); return; }
-    // Sanity-check against the known code set — non-blocking, so a deliberate
-    // override still goes through, but a typo gets a chance to be caught (#158).
-    if (!ScanCodes.isKnownCode(code) && !confirm('"' + code + '" isn’t a standard IBNO code. Apply it anyway?')) {
-      input.focus();
-      return;
-    }
+    // Any code is applied as typed, OPS2 included (Tyler, 2026-12-16, replacing the #158
+    // confirm): "if i press it i want it and i can undo it if needed." The coded row's
+    // own Undo is the way back.
     resolveItem(Object.assign({}, item, { code, skipped: false }), tr);
   });
 
@@ -26667,6 +26812,8 @@ function toggleCodedHidden() {
 }
 
 function resolveItem(item, tr, deferRefresh = false) {
+  // Any apply is "the next apply": the last batch's Undo note goes (a batch sets it after its loop).
+  lastCodedBatch = null;
   // Remove ONLY the applied row (and its detail row, if expanded). Do NOT rebuild
   // the whole manual table — that would wipe every OTHER row's <input> and the
   // codes typed-but-not-yet-applied into them, which is exactly the rapid-entry
@@ -26774,6 +26921,12 @@ function resolveItem(item, tr, deferRefresh = false) {
 }
 
 function undoResolve(label) {
+  undoResolveRecord(label);
+  // A batch with one of its rows taken back is no longer the batch its note describes.
+  renderCodedBatch();
+}
+
+function undoResolveRecord(label) {
   const item = resolvedItems.find(i => i.label === label);
   if (!item) return;
   // A CODED MISLOAD (#1079) has no Needs Manual Review row to go back to: the
@@ -26838,6 +26991,10 @@ function undoResolve(label) {
 
   if (resolvedItems.length === 0) {
     document.getElementById('resolved-section').style.display = 'none';
+    // Hidden is not empty (the misload path above learned it first): clear the table and
+    // its badge too, so an undone batch leaves no stale coded row waiting in Manually Resolved.
+    document.getElementById('resolved-tbody').innerHTML = '';
+    document.getElementById('resolved-badge').textContent = '0';
   } else {
     renderResolvedSection();
   }
@@ -26982,6 +27139,7 @@ function exportCleanCSV() {
 // (F6): the primary load already ingested everything else.
 function applySnapshot(rows, opts) {
   opts = opts || {};
+  lastCodedBatch = null;   // a new report: the batch Undo note was about the last one (#1183 review)
   const snap = IbnoSession.applyRows(rows, { history: loadHistory(), excludedLabels:badBarcodeLabels });
   // The sort-day clock (#695) reads the report BEFORE anything renders, so the
   // rows paint against the right day's Goes To areas rather than flashing
@@ -27897,12 +28055,8 @@ function handleFile(file) {
       // that clears or replaces the loaded report (clearPostSortLane, applySnapshot,
       // loadPostSortAsMain), so dropping it never costs Tyler his work. On any other device
       // it is refused (no Van Line owners are ever read there) without touching the report.
-      if (VanLineOwners.isVanLine(rows)) {
+      if (takeVanLine(rows)) {
         document.getElementById('file-label').textContent = priorLabel;
-        if (supervisorSurfacesAllowed()) saveVanLineOwners(rows);
-        // Any other device: not a report this tool reads, so it is turned away politely
-        // and the loaded report (if any) stays exactly as it is.
-        else flashVanLine('This file is not a report this tool reads. Nothing was loaded.');
         return;
       }
       flashVanLine('');
@@ -28218,6 +28372,8 @@ function resetApp() {
   document.getElementById('file-input').value = '';
   resolvedItems = [];
   misloadsLastBulk = null;   // #1081: the Apply 65 to all result line is about the report that just left
+  lastCodedBatch = null;     // the batch Undo note is about the report that just left too
+  renderCodedBatch();
   autoItems = [];
   readyItems = [];
   scanReviewPartial = false;

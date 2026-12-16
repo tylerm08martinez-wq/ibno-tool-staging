@@ -1596,6 +1596,29 @@
       "mergedAt": null,
       "commit": null,
       "shippedAt": null
+    },
+    {
+      "id": "pr-1183",
+      "pr": 1183,
+      "issue": null,
+      "tool": "ibno-coder",
+      "title": "Coding happens on the press with an Undo, and the Van Line file drops in mid-shift",
+      "summary": "Apply code no longer asks whether you are sure: a press codes at once, and an Apply on several rows leaves a Coded line with an Undo for that whole batch. The Van Line Sort Review can now go in through Load Post Sort report or be dropped anywhere on the page, and Missorts rows open the package details.",
+      "watchFor": [
+        "Clear resolved, Clear search data and removing assignment reports still ask first. Nothing that codes a package asks any more.",
+        "The Coded line and its Undo go away on the next Apply, on a new report drop, or once one of those rows is undone on its own.",
+        "Only the Van Line Sort Review is read from a drop on the page. Any other file dropped there is ignored and the loaded report stays.",
+        "On a device not named as a supervisor the Van Line file is still turned away and nothing is saved. Package details also hide the inbound scanner name there."
+      ],
+      "howToSee": [
+        "Load the full report, tick three rows in Needs Manual Review, type 33 and press Apply code",
+        "Press Undo on the Coded line and check the rows and Manually Resolved are back as before",
+        "On the supervisor device drop the Van Line Sort Review on the page and check the Missorts note",
+        "Double click a Missorts row to open its details"
+      ],
+      "mergedAt": null,
+      "commit": null,
+      "shippedAt": null
     }
   ],
   "queueIssue": 1025
