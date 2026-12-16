@@ -2316,6 +2316,9 @@
        .showing-note for the same reason. */
     #misloads-tbody td { vertical-align: top; }
     #misloads-tbody .misload-zip { font-weight: 700; }
+    /* Where is the column an admin reads first to find the package (2026-12-16), so it
+       uses the normal text color, not the faint --text-faint of .cat-text. */
+    #misloads-tbody .misload-area { color: var(--text); font-weight: 600; white-space: nowrap; }
     #misloads-tbody .misload-place { color: var(--text); }
     /* Why the row is here, under the ZIP. The Express wording is softer (the
        sheet may not cover Express) and is the same size and colour on purpose: the
@@ -3227,7 +3230,7 @@
        long page. Hidden until a report is loaded, exactly as it was. -->
   <button type="button" class="header-btn" id="collapse-all-btn" style="display:none"
           onclick="toggleAllSections()" title="Fold every section shut, or open them all">&#10996; Collapse all</button>
-  <button type="button" class="header-btn" id="scanner-header-toggle" aria-controls="scanner-panel" aria-expanded="false" onclick="toggleScannerActivity('assignments')">Statistics</button>
+  <button type="button" class="header-btn" id="scanner-header-toggle" style="display:none" aria-controls="scanner-panel" aria-expanded="false" onclick="toggleScannerActivity('assignments')">Statistics</button>
   <span id="file-label">No file loaded</span>
   <button type="button" class="header-btn" id="desktop-rail-toggle" aria-controls="desk-tools" aria-expanded="true"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg><span>Hide desk tools</span></button>
   <button type="button" class="desk-tools-disclosure" id="desk-tools-disclosure" aria-controls="desk-tools-actions" aria-expanded="false"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4zM4 9h16M9 9v11"/></svg>Desk tools<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m7 10 5 5 5-5"/></svg></button>
@@ -3239,7 +3242,7 @@
   <button class="btn btn-gray" id="work-toggle" aria-pressed="false" onclick="setWorkMode(!workModeOn)" title="Work the manual review list top to bottom: Street column, quiet chips, keyboard entry (shortcut: W)"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 10 7-10 7z"/></svg><span>Work mode</span></button>
   <button class="btn btn-gray" id="raw-viewer-toggle" aria-controls="raw-viewer-panel" aria-expanded="false" onclick="toggleRawViewer()"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>Browse Report</span></button>
   <button class="btn btn-gray" id="search-toggle" aria-controls="search-panel" aria-expanded="false" onclick="toggleSearch()"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="6"/><path d="m15 15 5.5 5.5"/></svg><span>Search Data</span></button>
-  <button class="btn btn-gray" id="scanner-toggle" aria-controls="scanner-panel" aria-expanded="false" onclick="toggleScannerActivity('activity')"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 20h18M6 16v-5m6 5V4m6 12V8"/></svg><span>Scanner activity</span></button>
+  <button class="btn btn-gray" id="scanner-toggle" style="display:none" aria-controls="scanner-panel" aria-expanded="false" onclick="toggleScannerActivity('activity')"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 20h18M6 16v-5m6 5V4m6 12V8"/></svg><span>Scanner activity</span></button>
   <button class="btn btn-gray" id="history-toggle" aria-controls="history-panel" aria-expanded="false" onclick="toggleHistory()"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.2 7M3 5v6h6M12 7v5l3 2"/></svg><span>Repeat History</span></button>
   <button class="btn btn-gray" id="code-lookup-toggle" aria-controls="code-lookup-panel" aria-expanded="false" onclick="toggleCodeLookup()"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16M7 4v16M11 4v16M14 4v16M19 4v16"/></svg><span>Code Lookup</span></button>
   <button class="btn btn-gray" id="settings-toggle" aria-controls="settings-panel" aria-expanded="false" onclick="toggleSettings()"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h5m5 0h6M4 17h9m5 0h2"/><circle cx="11.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg><span>Settings</span></button>
@@ -3797,7 +3800,7 @@
       <label for="ready-find">Find packages</label>
       <textarea rows="1" wrap="off" spellcheck="false" id="ready-find" placeholder="Tracking, barcode, recipient or address" title="Search one value or paste a list of tracking numbers" aria-describedby="ready-find-status" oninput="changeReadyFind()" onkeydown="if(event.key==='Escape' && this.value){event.preventDefault();event.stopPropagation();clearReadyFind()}"></textarea>
       <button class="btn btn-gray" id="ready-find-clear" type="button" disabled onclick="clearReadyFind()">Clear search</button>
-      <button type="button" class="btn btn-gray" id="ready-stats-button" onclick="openReadyInboundStats()">Stats by inbound scanner</button>
+      <button type="button" class="btn btn-gray" id="ready-stats-button" style="display:none" onclick="openReadyInboundStats()">Stats by inbound scanner</button>
       <span id="ready-find-status" role="status">Paste a tracking list to find a batch.</span>
     </div>
     <div class="ready-scan-views" role="group" aria-label="Ready entry status">
@@ -3814,7 +3817,7 @@
       <label><input type="checkbox" id="ready-select-shown" onchange="selectReadyShown(this.checked)"> Select entry rows</label>
       <span class="filter-note">Shift-click a checkbox to select a range</span>
       <button class="btn btn-gray" id="ready-copy-selected" type="button" onclick="copyReadySelection(false)" title="Copy checked rows with their codes">Copy selected</button>
-      <button class="btn btn-purple" id="ready-copy-ems" type="button" onclick="copyReadySelection(true)" title="One Express code 59 tracking number per line">Copy Express 59s for EMS</button>
+      <button class="btn btn-purple" id="ready-copy-ems" type="button" style="display:none" onclick="copyReadySelection(true)" title="One Express code 59 tracking number per line">Copy Express 59s for EMS</button>
     </div>
   </div>
   <div class="section-table-scroll">
@@ -4575,7 +4578,7 @@
               <th>Tracking #</th>
               <th>Address</th>
               <th>ZIP, city, state</th>
-              <th>Work area</th>
+              <th>Where</th>
               <th>Service</th>
               <th class="misload-action-col">Status &amp; action</th>
             </tr>
@@ -6020,6 +6023,9 @@ function saveDeviceName() {
     // addressChip() asks the gate at render time, so a rebuilt row follows
     // the new name; this is what rebuilds the auto-coded ones.
     fillFtrackAddressSettings();
+    // AND THE STATISTICS / EMS CONTROLS, same gate, same reason. The rows
+    // rebuilt below pick up the inbound scanner name line from the new name.
+    applySupervisorGate();
     renderAutoSectionRows();
     restoreWorkCursor(cursorLabel);
     // THE DEVICE NAME IS THE 999 DESK CHANNEL'S OFF SWITCH, IN BOTH DIRECTIONS
@@ -6795,6 +6801,7 @@ let inboundStatsLimit = 100;
 let inboundStatsSort = {key:'total', ascending:false};
 
 function openReadyInboundStats() {
+  if (!supervisorSurfacesAllowed()) return;
   const panel = document.getElementById('scanner-panel');
   if (panel.hidden) toggleScannerActivity('ready');
   else {
@@ -6891,6 +6898,7 @@ function paintInboundStats() {
 }
 
 function setStatisticsView(view) {
+  if (!supervisorSurfacesAllowed()) return;
   const activity = view === 'activity';
   document.getElementById('assignment-stats').hidden = view !== 'assignments';
   document.getElementById('ready-inbound-stats').hidden = view !== 'ready';
@@ -6903,6 +6911,7 @@ function setStatisticsView(view) {
 
 function toggleScannerActivity(view) {
   const panel = document.getElementById('scanner-panel');
+  if (!supervisorSurfacesAllowed()) { applySupervisorGate(); return; }
   if (view && !panel.hidden && document.getElementById('scanner-tab-' + view).getAttribute('aria-pressed') !== 'true') {
     setStatisticsView(view);
     panel.scrollIntoView?.({block:'start'});
@@ -7771,6 +7780,7 @@ function buildHistoryRow(r, inToday) {
   const inner = d
     ? [['Recipient', d.firm], ['Address', d.address], ['Work Area', d.ibWork],
        ['Category', d.category || r.category], ['Scan Time', d.scanTime], ['Inbound scanner', d.ibScanName], ['Last Inbound', d.lastDate]]
+        .filter(function (p) { return p[0] !== 'Inbound scanner' || supervisorSurfacesAllowed(); })
         .map(function (p) {
           return '<div class="srec-field"><span class="k">' + esc(p[0]) + '</span>' +
                  '<span class="v">' + esc(p[1] || '—') + '</span></div>';
@@ -9051,7 +9061,7 @@ function initSortControls() {
     };
     document.querySelectorAll('th[data-table="' + table + '"]').forEach(th => appendChoice(th.dataset.sort, th.textContent.trim()));
     if (table === 'auto') {
-      appendChoice('scanner', 'Last scanner');
+      syncScannerSortChoice();
       appendChoice('scan-evidence', 'Last scan type');
     }
     sel.addEventListener('change', () => onSortSelect(table, sel.value));
@@ -9429,6 +9439,65 @@ let misloadsShown = 0;
 // A UI PERMISSION, NOT A BOUNDARY — see the header of lib/desk-roles.js.
 function otherDeskAllowed() {
   return DeskRoles.isSupervisorDevice(deviceName);
+}
+
+// supervisorSurfacesAllowed() -> may this device see the per-person oversight
+// surfaces? The Statistics / Scanner activity buttons and #scanner-panel, the
+// Copy Express 59s for EMS button, and the inbound scanner name in the queues.
+// Same gate, same render-time read as otherDeskAllowed(); a UI permission, not
+// a boundary (lib/desk-roles.js header). An unnamed device is never allowed.
+function supervisorSurfacesAllowed() {
+  return DeskRoles.isSupervisorDevice(deviceName);
+}
+
+// syncScannerSortChoice() -> offer 'Last scanner' in the Ready to Enter sort
+// only while the gate is open; if it was selected when the gate closes, fall
+// back to the default sort. Safe before initSortControls has built the list.
+function syncScannerSortChoice() {
+  const sel = document.getElementById('auto-sort');
+  if (!sel) return;
+  const has = Array.from(sel.options).find(o => o.value === 'scanner');
+  if (supervisorSurfacesAllowed()) {
+    if (!has) {
+      const before = Array.from(sel.options).find(o => o.value === 'scan-evidence');
+      sel.add(new Option('Last scanner', 'scanner'), before || null);
+    }
+    return;
+  }
+  if (has) has.remove();
+  if (sortState.auto.key === 'scanner' || sortState['express-auto'].key === 'scanner') {
+    setSort('auto', defaultSorts.auto.key, defaultSorts.auto.dir);
+    sortState['express-auto'] = { ...defaultSorts['express-auto'] };
+    renderAutoSectionRows();
+  }
+}
+
+// applySupervisorGate() -> show or hide the static controls to match the
+// device name. Called at boot and from saveDeviceName(). A device that loses
+// the gate also gets its open panel shut, so nothing stays on screen.
+function applySupervisorGate() {
+  const allowed = supervisorSurfacesAllowed();
+  for (const id of ['scanner-header-toggle', 'scanner-toggle', 'ready-stats-button', 'ready-copy-ems']) {
+    const b = document.getElementById(id);
+    if (b) b.style.display = allowed ? '' : 'none';
+  }
+  // THE LAST SCANNER FILTER AND SORT CHOICE (Tyler, 2026-12-16): inbound
+  // scanner names are for him only. A control that goes away must not leave
+  // its effect behind, so closing the gate resets the filter to All scanners
+  // and a 'scanner' sort to the default.
+  const scannerLabel = document.getElementById('ready-scanner')?.closest('label');
+  if (scannerLabel) scannerLabel.style.display = allowed ? '' : 'none';
+  if (!allowed && readyScannerFilter !== '*') {
+    document.getElementById('ready-scanner').value = '*';
+    changeReadyScanner();
+  }
+  syncScannerSortChoice();
+  const panel = document.getElementById('scanner-panel');
+  if (!allowed && panel) {
+    panel.hidden = true;
+    scannerRequest++;
+    for (const id of ['scanner-toggle', 'scanner-header-toggle']) document.getElementById(id).setAttribute('aria-expanded', 'false');
+  }
 }
 
 // `scope` is the caption beside the strip (#1000). It used to be one static
@@ -11152,6 +11221,11 @@ function refreshMisloadRoutingOwners() {
 
 function isMisloadItem(item) {
   if (!item) return false;
+  // A flagged work area is never a misload (Tyler, 2026-12-16): it is worked in
+  // Needs Manual Review like any flagged-area package. The ONE statement of the
+  // rule: the early/manual lane exclusions and the Misloads tab all read this
+  // function. Reads the device's saved list, not only the defaults.
+  if (IbnoRules.isWorkAreaFlagged(item.workArea || item.ibWork || '')) return false;
   const evidence = mainMisloadEvidence.get(item.label) || earlyMisloadEvidence.get(item.label);
   // City and contractor flags supplement the existing assignment queue. A
   // local 65 closes that work until Undo, like an off-sheet misload.
@@ -11182,7 +11256,10 @@ function misloadRows() {
     .filter(it => !isSetAside503(it))
     .filter(it => !IbnoFiled.isFiled(filedStore, it && it.label))
     .filter(it => !isRemoteFiledAway(it))
-    .filter(it => !isStationRow(it));
+    .filter(it => !isStationRow(it))
+    // Flagged areas are worked through the flagged-area flow, not as misloads
+    // (Tyler, 2026-12-16). Reads the device's saved list, not only the defaults.
+    .filter(it => !IbnoRules.isWorkAreaFlagged(it.workArea || it.ibWork || ''));
 }
 
 // The coded/uncoded split of what the tab draws (#1079). The ONE place the
@@ -11281,6 +11358,14 @@ function renderMisloadsResult() {
   el.style.display = 'flex';
 }
 
+// The scan chip on a Misloads row, through the one chip builder the Set aside
+// tabs share. Only when the row's package is in a list the barcode dialog reads
+// (a review-only routing row is in none, so its chip would be a dead click).
+function misloadBarcodeChip(item) {
+  const found = item && item.provenance === 'early' ? postSortItemByLabel(item.label) : itemByLabel(item.label);
+  return found ? setAsideBarcodeChip(item) : '';
+}
+
 // buildMisloadRow(item, coded) -> one row (#1078, #1079). Fields in the spec's
 // order: tracking number (click-to-copy, FTrack link, E-OPS chip), address
 // line, ZIP with city and state and the reason it is here, work area, service,
@@ -11300,11 +11385,21 @@ function buildMisloadRow(item, coded) {
   track.className = 'misload-track mono';
   track.innerHTML = '<span class="label-copy" title="Click to copy">' +
     ToolHelpers.escapeHtml(v.label) + '</span>' +
-    '<span class="row-chips">' + FTrack.ftrackLink(v.label) + eopsChip(it) + '</span>';
+    '<span class="row-chips">' + FTrack.ftrackLink(v.label) + misloadBarcodeChip(it) + eopsChip(it) + '</span>';
   tr.appendChild(track);
   const addr = document.createElement('td');
   addr.className = 'misload-address';
-  addr.textContent = v.street || '—';
+  // Click to copy the street line shown here, through the page's one address
+  // copier (the delegated .addr-copy handler); nothing new copies on its own.
+  if (v.street) {
+    const copy = document.createElement('span');
+    copy.className = 'addr-copy';
+    copy.dataset.addr = v.street;
+    copy.dataset.copyTitle = 'Click to copy';
+    copy.title = 'Click to copy';
+    copy.textContent = v.street;
+    addr.appendChild(copy);
+  } else addr.textContent = '—';
   tr.appendChild(addr);
   // ZIP WITH CITY AND STATE, never the ZIP alone (#1078): 85258 and 85254 look
   // alike and only one is ours, and "PHOENIX, AZ" beside an unfamiliar ZIP is
@@ -11317,8 +11412,9 @@ function buildMisloadRow(item, coded) {
     reasons.map(reason => '<span class="misload-claim">' + ToolHelpers.escapeHtml(reason) + '</span>').join('');
   tr.appendChild(zip);
   const area = document.createElement('td');
-  area.className = 'cat-text misload-area';
-  area.textContent = v.workArea || '—';
+  area.className = 'misload-area mono';
+  // WHERE it was visioned: the report's FULL_SID, else work area and SID.
+  area.textContent = v.where || '—';
   tr.appendChild(area);
   const svc = document.createElement('td');
   svc.className = 'misload-service';
@@ -15804,7 +15900,7 @@ let resolvedItems = [];
 function inboundScanHtml(item) {
   const time = item.ibScanTime;
   const scanner = item.ibScanName;
-  const nameLine = time || scanner
+  const nameLine = supervisorSurfacesAllowed() && (time || scanner)
     ? '<span class="inbound-scanner">Inbound · ' + ToolHelpers.escapeHtml(scanner || 'scanner unreported') + '</span>'
     : '';
   return ToolHelpers.escapeHtml(time || '—') + nameLine;
@@ -15815,7 +15911,7 @@ function buildAutoRow(item, idx) {
   const evidence = IbnoScanActivity.evidence(item);
   const scan = evidence.last;
   const sameInbound = scan.kind === 'Inbound' && scan.time === (ibScanTime || '') && scan.name === (item.ibScanName || '');
-  const lastText = scan.kind ? [scan.kind, scan.time, scan.name || 'scanner unreported'].filter(Boolean).join(' · ') : 'No scan reported';
+  const lastText = scan.kind ? [scan.kind, scan.time, (scan.kind === 'Inbound' && !supervisorSurfacesAllowed()) ? '' : (scan.name || 'scanner unreported')].filter(Boolean).join(' · ') : 'No scan reported';
   const lastLine = sameInbound ? '' : '<span class="ready-last-scan">' + ToolHelpers.escapeHtml(lastText) + '</span>';
   const status = IbnoScanActivity.readyStatus(item, evidence);
   const isClosure = category === 'Closure Portal';
@@ -16052,6 +16148,7 @@ function updateReadySelection() {
 }
 
 function copyReadySelection(ems) {
+  if (ems && !supervisorSurfacesAllowed()) return;
   const {checked, express} = readyCopyScope(readyEntryItems());
   const lines = ems ? express : checked.map(item => copyValueFor(item.label, item.scanBarcode) + '\t' + item.code);
   if (!lines.length) return;
@@ -22342,7 +22439,7 @@ document.addEventListener('click', function (e) {
   const addr = el.dataset.addr || '';
   if (!addr) return;
   // #676 finding 1: the "Copied!" state used to be painted unconditionally.
-  const prevTitle = 'Click to copy the full address';
+  const prevTitle = el.dataset.copyTitle || 'Click to copy the full address';
   el.classList.remove('copy-failed');
   const live = () => (el.isConnected ? el : null);
   copyWithFeedback(addr,
@@ -27980,6 +28077,7 @@ function onDrop(e) {
 
 // Wire collapsible result sections (#166).
 initCollapsibleSections();
+applySupervisorGate();
 // The Top button, the jump strip and the Home / End keys (#1041). After
 // initCollapsibleSections(), which is what inserts the chevron into each
 // section's h2 — the strip's labels are read off those h2s.

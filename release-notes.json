@@ -1534,6 +1534,45 @@
       "mergedAt": null,
       "commit": null,
       "shippedAt": null
+    },
+    {
+      "id": "pr-1177",
+      "pr": 1177,
+      "issue": null,
+      "tool": "ibno-coder",
+      "title": "Hide fake Kentucky rows, keep flagged areas out of Misloads, add Where to Misloads",
+      "summary": "Packages the report fills with a blank street and city in Kentucky no longer show anywhere in the coder. Misloads no longer lists flagged work areas, and each row shows where the package was visioned.",
+      "watchFor": [
+        "A package with a real Kentucky street or city still shows, such as Lost Creek.",
+        "A flagged work area package with an off sheet ZIP is no longer in Misloads, so look for it in your flagged work flow.",
+        "Where reads the report scan location, such as 559-6006, and falls back to the work area."
+      ],
+      "howToSee": [
+        "Load the full detail export and open Misloads under Set aside.",
+        "Click an address to copy it and click the barcode chip to scan the package."
+      ],
+      "mergedAt": null,
+      "commit": null,
+      "shippedAt": null
+    },
+    {
+      "id": "pr-1178",
+      "pr": 1178,
+      "issue": null,
+      "tool": "ibno-coder",
+      "title": "Hide Statistics, EMS copy and inbound scanner names on admin devices",
+      "summary": "Statistics, Scanner activity, Copy Express 59s for EMS and the inbound scanner name under the scan time now show only on the supervisor's device. Admin devices no longer see them.",
+      "watchFor": [
+        "On a device named Tyler everything looks as before.",
+        "Renaming a device in Settings shows or hides these controls at once."
+      ],
+      "howToSee": [
+        "Open Settings and name the device Cage PC: the Statistics button and the scanner name under each scan time are gone.",
+        "Rename it to Tyler and they return."
+      ],
+      "mergedAt": null,
+      "commit": null,
+      "shippedAt": null
     }
   ],
   "queueIssue": 1025
