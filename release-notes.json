@@ -1573,6 +1573,29 @@
       "mergedAt": null,
       "commit": null,
       "shippedAt": null
+    },
+    {
+      "id": "pr-1179",
+      "pr": 1179,
+      "issue": null,
+      "tool": "ibno-coder",
+      "title": "Missorts tab for the supervisor, with a Van Line upload and a Sent tracker",
+      "summary": "A new Missorts tab on the supervisor's device lists packages whose ZIP belongs to one contractor while the work area belongs to another. Tick the ones to hand out, copy them for Teams, and later report drops show which were fixed.",
+      "watchFor": [
+        "Only a device named Tyler sees the tab. The Van Line Sort Review goes on the normal report box and never replaces the report you have loaded.",
+        "The Van Line file feeds only the Missorts tab. It never changes what the Misloads tab lists.",
+        "The Show box picks Missorts, Loading errors, Split ZIPs or Already coded. Only Missorts counts in the tab badge.",
+        "Tick rows to get Apply code and Copy for Teams. Click a state chip in the Sent line to mark a package done or reopen it."
+      ],
+      "howToSee": [
+        "Name the device Tyler in Settings and drop today's Van Line Sort Review on the report box",
+        "Load the full report and open the Missorts tab",
+        "Tick two rows, type 33 in Code and press Apply code, then Undo one",
+        "Tick two rows and press Copy for Teams, then open the Sent line"
+      ],
+      "mergedAt": null,
+      "commit": null,
+      "shippedAt": null
     }
   ],
   "queueIssue": 1025

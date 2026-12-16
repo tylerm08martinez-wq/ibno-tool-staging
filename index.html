@@ -2327,9 +2327,35 @@
     .misload-status { display:block; font-size:11px; font-weight:650; margin:0 0 4px; color:var(--text-muted); white-space:normal; overflow-wrap:anywhere; }
     .misload-status[data-kind="65"] { color:var(--ok-ink); }
     .misload-status[data-kind="other"], .misload-status[data-kind="unknown"] { color:var(--warn-ink); }
+    /* ── THE MISSORTS PANE (Part 4, supervisor only). Theme tokens only, like the
+       Misloads pane above. ───────────────────────────────────────────────── */
+    #missorts-tbody td, #missorts-sent-tbody td { vertical-align: top; }
+    #missorts-tbody .missort-where, #missorts-sent-tbody .missort-where { color: var(--text); font-weight: 600; white-space: nowrap; }
+    #missorts-tbody .missort-zip { font-weight: 700; }
+    #missorts-tbody .missort-problem { color: var(--text); }
+    .missort-tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 4px; white-space: nowrap;
+      background: var(--surface-2); color: var(--text-muted); border: 1px solid var(--border-soft); }
+    .missort-tag[data-state="done"] { color: var(--ok-ink); }
+    .missort-tag[data-state="moved"], .missort-tag[data-state="left"], .missort-tag[data-state="absent"] { color: var(--warn-ink); }
+    .missort-note { padding: 6px 14px; font-size: 12px; color: var(--text-muted); }
+    .missort-tag[data-state="reopened"] { color: var(--warn-ink); }
+    #missorts-sent-line { display: block; width: 100%; text-align: left; padding: 10px 14px 4px; font: inherit; font-weight: 700; color: var(--text); background: none; border: 0; cursor: pointer; }
+    #missorts-sent-line::before { content: "\25B8  "; }
+    #missorts-sent-line[aria-expanded="true"]::before { content: "\25BE  "; }
+    button.missort-tag { font-family: inherit; cursor: pointer; }
+    .missort-tag[data-where="building"] { color: var(--ok-ink); }
+    .missort-tag[data-where="van"] { color: var(--warn-ink); }
+    #missorts-tbody tr.missort-loading > td { background: var(--surface-2); }
+    #missorts-tbody td.missort-check, #missorts-tbody th.missort-check { width: 28px; text-align: center; }
+    #missorts-tbody td.misload-action { white-space: nowrap; }
     #misloads-tbody td.misload-action { white-space: nowrap; }
     #misloads-tbody tr.row-coded > td:not(.misload-action) { opacity: .55; }
+    #missorts-tbody tr.row-coded > td:not(.misload-action) { opacity: .55; }
     #misloads-tbody tr.row-coded .coded-tag {
+      font: 800 10.5px/1 inherit; padding: 3px 7px; border-radius: 4px; margin-right: 6px;
+      background: var(--surface-2); color: var(--text-muted); border: 1px solid var(--border-soft);
+    }
+    #missorts-tbody .coded-tag {
       font: 800 10.5px/1 inherit; padding: 3px 7px; border-radius: 4px; margin-right: 6px;
       background: var(--surface-2); color: var(--text-muted); border: 1px solid var(--border-soft);
     }
@@ -3572,6 +3598,7 @@
 <div id="merge-status" style="display:none;margin-bottom:16px;font-size:13px;color:var(--text-faint);"></div>
 <button class="btn btn-purple" id="clean-export-btn" style="display:none;margin-bottom:16px;" onclick="exportCleanCSV()" title="Download the loaded Inbound and Van Scans report as a clean, Excel-ready CSV: SSRS preamble removed and tracking numbers/barcodes kept as text.">&#8595; Clean export</button>
 <div id="sort-date-note" style="display:none;margin-bottom:16px;font-size:13px;color:var(--text-faint);"></div>
+<div id="van-line-flash" role="status" aria-live="polite" style="display:none;margin-bottom:16px;font-size:13px;color:var(--text-muted);"></div>
 
 
 <!-- WORK AREA DISAGREEMENTS (#796). Empty and display:none until an import
@@ -4322,6 +4349,17 @@
               aria-selected="false" aria-controls="set-aside-pane-misloads"
               onclick="event.stopPropagation();clickSetAsideTab('misloads')"
               onkeydown="event.stopPropagation()">&#128230; Misloads <span class="badge" id="misloads-badge">0</span></button>
+      <!-- MISSORTS (Part 4, supervisor devices only). A package whose ZIP belongs to
+           one contractor while its inbound work area belongs to another. Hidden
+           when there is nothing to list and nothing sent, AND hidden outright on
+           any device that is not a supervisor device: renderMissortsTab sets BOTH
+           the `hidden` attribute and the inline display, for the reason
+           renderOtherDeskTab spells out. THE BADGE COUNTS THE MISSORTS LIST ONLY,
+           never loading errors and never the Sent section. -->
+      <button type="button" class="set-aside-tab" id="set-aside-tab-missorts" role="tab" hidden style="display:none"
+              aria-selected="false" aria-controls="set-aside-pane-missorts"
+              onclick="event.stopPropagation();clickSetAsideTab('missorts')"
+              onkeydown="event.stopPropagation()">&#128256; Missorts <span class="badge" id="missorts-badge">0</span></button>
       <!-- OTHER DESK (#949, PRD #887). THEIR park, THEIR 503s and THEIR work
            area assigned, read-only, grouped by the person who did them, so
            Tyler can see what has already been worked instead of reworking it.
@@ -4588,6 +4626,67 @@
       </div>
     </div>
 
+    <!-- ── THE MISSORTS PANE (Part 4, supervisor only) ───────────────────────
+         ONE "Show" dropdown picks the list (Missorts, Loading errors, Split ZIPs,
+         Already coded) and only Missorts counts in the badge. A bar of checked-row
+         controls appears when a row is ticked, built like Needs Manual Review's:
+         the Code box, Apply code, Copy for Teams, Clear. Apply code goes through
+         resolveItem like every other coded row; there is no second coding path.
+         The Van Line Sort Review has no input here: it is dropped on the coder's
+         normal report box and told apart by its header (handleFile). -->
+    <div id="set-aside-pane-missorts" role="tabpanel" aria-labelledby="set-aside-tab-missorts" style="display:none">
+      <div class="section-header">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <span class="filter-note showing-note" id="missorts-counts">0 missorts</span>
+        </div>
+        <div class="right">
+          <label>Show <select class="sort-select" id="missorts-show" onchange="setMissortView(this.value)">
+            <option value="missorts">Missorts (0)</option><option value="loading">Loading errors (0)</option><option value="split">Split ZIPs (0)</option><option value="coded">Already coded (0)</option>
+          </select></label>
+        </div>
+      </div>
+      <div class="missort-note" id="missorts-note" style="display:none"></div>
+      <div class="missort-note" id="missorts-result" role="status" aria-live="polite" style="display:none"></div>
+      <div class="ready-select-tools" id="missorts-bar" role="group" aria-label="Checked missorts" hidden style="display:none">
+        <span class="scope-cap" id="missorts-selected">0 selected</span>
+        <span class="checked-code-controls">
+          <input type="text" id="chosen-code-missorts" class="code-input-mini" list="common-codes" maxlength="5" placeholder="Code…" aria-label="Code for checked missorts" autocomplete="off" oninput="updateMissortsBar()">
+          <button type="button" id="apply-chosen-missorts" class="btn btn-gray" disabled onclick="applyMissortCode()">Apply code (0)</button>
+        </span>
+        <button class="btn btn-purple" id="copy-missorts-teams" type="button" onclick="copyMissortsForTeams()" disabled>Copy for Teams (0)</button>
+        <button class="btn btn-gray" id="missorts-clear" type="button" onclick="clearMissortChecks()">Clear</button>
+      </div>
+      <div class="section-table-scroll">
+        <table id="missorts-table">
+          <thead>
+            <tr>
+              <th class="missort-check"><input type="checkbox" id="missorts-select-all" aria-label="Tick every missort shown" onchange="toggleAllMissorts(this.checked)"></th>
+              <th data-sort="where">Where</th>
+              <th data-sort="label">Tracking #</th>
+              <th data-sort="address">Address</th>
+              <th data-sort="zip">ZIP, city</th>
+              <th data-sort="problem">Problem</th>
+              <th data-sort="tag">Now</th>
+            </tr>
+          </thead>
+          <tbody id="missorts-tbody"></tbody>
+        </table>
+      </div>
+      <div id="missorts-sent" style="display:none">
+        <button type="button" id="missorts-sent-line" aria-expanded="false" aria-controls="missorts-sent-body" onclick="toggleMissortSent()">Sent 0 &middot; Done 0</button>
+        <div id="missorts-sent-body" hidden>
+          <div class="section-table-scroll">
+            <table>
+              <thead>
+                <tr><th>Where</th><th>Tracking #</th><th>Address</th><th>Problem</th><th>Sent</th><th>State</th></tr>
+              </thead>
+              <tbody id="missorts-sent-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- ── THE OTHER DESK PANE (#949) ────────────────────────────────────────
          READ-ONLY, AND THAT IS THE FEATURE. No code pill, no Goes To box, no
          Unpark, no Back to list, no checkbox: every one of those writes to
@@ -4817,6 +4916,11 @@
 <script src="lib/ibno-archive.js"></script>
 <script src="lib/ibno-scan-activity.js"></script>
 <script src="lib/ibno-misload-review.js"></script>
+<script src="lib/van-line-owners.js"></script>
+<script src="lib/table-sort.js"></script>
+<script src="lib/ibno-missorts.js"></script>
+<script src="lib/missort-teams-grid.js"></script>
+<script src="lib/missort-tracker.js"></script>
 <script src="lib/ibno-assignment-stats.js"></script>
 <script src="lib/ibno-session.js"></script>
 <script src="lib/scan-codes.js"></script>
@@ -5683,6 +5787,43 @@ function whatsNewSendFeedback(pr) {
 const ROUTING_OWNERS_KEY = 'ibno_confirmed_area_contractors';
 let confirmedAreaOwners = toolStorage.get(ROUTING_OWNERS_KEY, {});
 if (!confirmedAreaOwners || typeof confirmedAreaOwners !== 'object' || Array.isArray(confirmedAreaOwners)) confirmedAreaOwners = {};
+
+// ─── VAN LINE SORT REVIEW + MISSORTS STATE (Part 4, supervisor only) ───────────
+//
+// THE UPLOAD FEEDS ONLY THE MISSORTS TAB (spec call 1, revised 2026-12-16). For an
+// area the upload lists, the upload wins; the saved list fills only the areas the
+// upload does not name. The upload counts only on a supervisor device and only
+// while it is not older than the sort day. The Misloads tab never sees it: merging
+// it there took the real 2026-12-16 report from 39 Misloads rows to 85.
+const VAN_LINE_KEY = 'ibno_van_line_owners';
+function readVanLineUpload() {
+  const v = toolStorage.get(VAN_LINE_KEY, null);
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(v.day || ''))) return null;
+  if (!v.owners || typeof v.owners !== 'object' || Array.isArray(v.owners)) return null;
+  return v;
+}
+let vanLineUpload = readVanLineUpload();
+let missortsShown = 0;            // rows + loading errors + Sent: is the tab on screen
+let missortsView = 'missorts';    // view state only, never saved: missorts | loading | split | coded
+let missortsSentOpen = false;     // view state only, per session: is the Sent list unfolded
+let missortSorter = null;         // the shared header sort on the list (lib/table-sort.js)
+let missortsChecked = new Set();  // view state only, never saved
+let missortStore = null;          // the Sent tracker, restored per sort day
+let missortMemo = null;           // the last collect() result and the inputs it was built from
+
+function vanLineIsStale() {
+  const sortDay = (typeof loadedReportDay === 'string' && loadedReportDay) || (typeof currentSortDay === 'string' && currentSortDay) || '';
+  return !!(vanLineUpload && sortDay && vanLineUpload.day < sortDay);
+}
+function vanLineOwnersInEffect() {
+  if (!vanLineUpload || vanLineIsStale() || !supervisorSurfacesAllowed()) return {};
+  return vanLineUpload.owners;
+}
+// MISSORTS ONLY. Do not pass this to IbnoMisloadReview (39 -> 85 rows, 2026-12-16).
+function missortAreaOwners() {
+  return Object.assign({}, confirmedAreaOwners, vanLineOwnersInEffect());
+}
 
 function openRoutingOwners() {
   if (document.getElementById('settings-toggle').getAttribute('aria-expanded') !== 'true') toggleSettings();
@@ -9526,6 +9667,11 @@ const SET_ASIDE_TABS = [
   // already begun, and a misload nobody has touched should not steal focus.
   { key: 'misloads', tab: 'set-aside-tab-misloads', pane: 'set-aside-pane-misloads',
     scope: 'ZIP, city and contractor checks against the CSP breakdown' },
+  // 🔀 Missorts (Part 4): supervisor devices only, hidden when empty. Right after
+  // Misloads and before Other desk, so Tyler's own work still wins the "land on
+  // the first tab with rows" race.
+  { key: 'missorts', tab: 'set-aside-tab-missorts', pane: 'set-aside-pane-missorts',
+    scope: 'ZIP belongs to one contractor, work area to another · pick rows, copy for Teams, watch the next drops' },
   // 🖥 Other desk (#949): THEIR park, 503s and work area assigned, read-only.
   // LAST IN THE STRIP ON PURPOSE. renderSetAside lands on the first tab that
   // has rows, and Tyler's own work must win that race — the pane is an audit
@@ -9547,6 +9693,9 @@ function selectSetAsideTab(key) {
   // cannot be the selected one for the same reason the Other desk guard above
   // gives: an active pane with no visible way back.
   if (key === 'misloads' && !misloadsShown) key = 'parked';
+  // Same rule for Missorts: hidden with nothing to show, and never selectable on
+  // a device that is not a supervisor device (the pane is inert there).
+  if (key === 'missorts' && !(missortsShown && supervisorSurfacesAllowed())) key = 'parked';
   const known = SET_ASIDE_TABS.some(t => t.key === key);
   if (known) setAsideTab = key;
   SET_ASIDE_TABS.forEach(t => {
@@ -10072,6 +10221,10 @@ function renderSetAside() {
   // misloadRows), so a row another tab owns is never counted twice.
   const rowsMisloads = misloadRows();
   const nMisloads = rowsMisloads.length;
+  // THE MISSORTS TAB (Part 4): supervisor devices only, derived from the loaded
+  // reports (memoized) and the Sent store. Its VISIBILITY counts the loading
+  // errors and the Sent rows too; the LANDING count below is the list only.
+  const missorts = missortTabData();
   // THE OTHER DESK PANE (#949). Read from the in-memory desk map and the areas
   // already applied on this device — never from parkedStore or filedStore, and
   // never the other way round. It contributes to the group's VISIBILITY and to
@@ -10093,7 +10246,7 @@ function renderSetAside() {
   // the whole group the moment the last package is walked to the office would
   // take "6 delivered today" off the screen at the exact moment Tyler wants to
   // read it.
-  const anything = n || n503 || nNotFixed || nAssigned || rowsStation.length || nMisloads || otherDesk.groups.length;
+  const anything = n || n503 || nNotFixed || nAssigned || rowsStation.length || nMisloads || missorts.visible || otherDesk.groups.length;
   const section = document.getElementById('set-aside-section');
   // The group is on screen while ANY of the five has something to say (four
   // counts plus the other desk; #998 made it five). It used to key on the
@@ -10130,6 +10283,7 @@ function renderSetAside() {
   renderAssignedTab(rowsAssigned);
   renderStationTab(rowsStation, stationCounts);
   renderMisloadsTab(rowsMisloads);
+  renderMissortsTab(missorts);
   renderOtherDeskTab(otherDesk);
   // CLEARED BEFORE the zero early-return below, never after it. The clear used
   // to live under that return, so at a count of zero the tab kept the PREVIOUS
@@ -10169,7 +10323,7 @@ function renderSetAside() {
   // are earlier in SET_ASIDE_TABS, so they still win whenever any of them has
   // rows.
   const counts = { parked: n, '503': n503 || nNotFixed, assigned: nAssigned, station: nStation,
-    misloads: nMisloads, other: otherDesk.groups.length };
+    misloads: nMisloads, missorts: missorts.rows.length, other: otherDesk.groups.length };
   if (counts[setAsideTab]) { selectSetAsideTab(setAsideTab); return; }
   const withRows = SET_ASIDE_TABS.filter(t => counts[t.key])[0];
   selectSetAsideTab(withRows ? withRows.key : setAsideTab);
@@ -11246,7 +11400,7 @@ function earlyIsMisloadRow(item) {
 function misloadRows() {
   const loaded = IbnoParked.loadedItems([manualItems, shapedEarlyItems()]);
   const eligible = new Set(loaded.filter(earlyIsMisloadRow).map(row => row.label));
-  const assigned = new Map(readyItems.concat(resolvedItems.filter(row => !row.misload)).map(row => [row.label, row]));
+  const assigned = new Map(readyItems.concat(resolvedItems.filter(row => !row.misload && !row.missort)).map(row => [row.label, row]));
   const work = loaded.filter(row => eligible.has(row.label) || mainMisloadEvidence.has(row.label) || earlyMisloadEvidence.has(row.label));
   return IbnoParked.loadedItems([work, Array.from(mainMisloadEvidence.values()), Array.from(earlyMisloadEvidence.values())])
     .map(row => IbnoMisloadReview.rowView(row, mainMisloadEvidence.get(row.label) || earlyMisloadEvidence.get(row.label),
@@ -11260,6 +11414,613 @@ function misloadRows() {
     // Flagged areas are worked through the flagged-area flow, not as misloads
     // (Tyler, 2026-12-16). Reads the device's saved list, not only the defaults.
     .filter(it => !IbnoRules.isWorkAreaFlagged(it.workArea || it.ibWork || ''));
+}
+
+// ─── MISSORTS TAB (Part 4, supervisor devices only) ───────────────────────────
+//
+// WHAT IT LISTS: a package whose ZIP belongs to one contractor while its inbound
+// work area belongs to another (lib/ibno-missorts.js owns the rule and its
+// precision filters). Loading errors (inbound fine, van-scanned to another
+// contractor's area) sit behind a toggle and never count in the badge.
+//
+// WHERE THE DATA COMES FROM: every package in the loaded reports, Post Sort and
+// the full report merged (spec call 10), NOT the coder's work lists. Computed
+// once per report load and held in memory (missortMemo); only SENT packages are
+// persisted (lib/missort-tracker.js).
+//
+// INERT OFF-GATE: on any device that is not a supervisor device the model is
+// empty, so the tab, the badge and the landing logic see nothing.
+function missortModel() {
+  const none = { missorts: [], loadingErrors: [], splitZips: [], splitRows: [], splitMemory: null, handled: { coded: 0, delivered: 0 }, loadingErrorsAvailable: false, records: [], reportKind: 'none' };
+  if (!supervisorSurfacesAllowed()) return none;
+  if (!lastRows && !(scannerPostSortRecords && scannerPostSortRecords.length)) return none;
+  const owners = missortAreaOwners();
+  // The split-ZIP note the last full report left behind (IbnoMissorts.SPLIT_KEY). Only a
+  // Post Sort drop reads it: the full report finds its own split ZIPs.
+  let splitRaw = null;
+  try { splitRaw = localStorage.getItem(IbnoMissorts.SPLIT_KEY); } catch (e) { splitRaw = null; }
+  const saved = IbnoMissorts.restoreSplitMemory(splitRaw);
+  const key = JSON.stringify(owners) + '|' + badBarcodeLabels.size + '|' + FLAGGED_WORK_AREAS.join(',') + '|' + (lastRows ? '' : splitRaw);
+  if (missortMemo && missortMemo.rows === lastRows && missortMemo.post === scannerPostSortRecords && missortMemo.key === key) return missortMemo.model;
+  const full = lastRows ? IbnoArchive.recordsFromRows(lastRows) : [];
+  const post = scannerPostSortRecords || [];
+  const result = IbnoMissorts.collect({ full, postSort: post }, {
+    areaOwners: owners, isFlaggedArea: IbnoRules.isWorkAreaFlagged, excludedLabels: badBarcodeLabels,
+    knownSplitZips: lastRows ? undefined : saved.zips,
+  });
+  if (lastRows) {
+    // A full report leaves its split ZIPs behind for the next Post Sort drop. Only the last
+    // full report is kept, it only rolls forward, and an unreadable value is never written over.
+    const day = String(currentSortDay || '');
+    if (IbnoMissorts.shouldSaveSplitMemory(saved, day)) {
+      const note = IbnoMissorts.splitMemory(result, day);
+      if (JSON.stringify(note) !== splitRaw) toolStorage.set(IbnoMissorts.SPLIT_KEY, note);
+    }
+  }
+  const model = Object.assign(result, { records: full.concat(post), reportKind: lastRows ? 'full' : 'postSort',
+    splitMemory: lastRows ? null : saved });
+  missortMemo = { rows: lastRows, post: scannerPostSortRecords, key, model };
+  return model;
+}
+
+function missortStoreNow() {
+  const day = String(currentSortDay || '');
+  if (missortStore && missortStore.day === day) return missortStore;
+  let raw = null;
+  try { raw = localStorage.getItem(MissortTracker.KEY); } catch (e) { raw = null; }
+  missortStore = day ? MissortTracker.restore(raw, day) : MissortTracker.emptyStore('');
+  return missortStore;
+}
+
+function missortLocalStamp(d) {
+  const t = d || new Date();
+  const p = n => String(n).padStart(2, '0');
+  return t.getFullYear() + '-' + p(t.getMonth() + 1) + '-' + p(t.getDate()) + 'T' + p(t.getHours()) + ':' + p(t.getMinutes()) + ':' + p(t.getSeconds());
+}
+
+// Which labels were coded on THIS desk today (the tracker's "coded on this desk").
+function missortCodedHere() {
+  return new Set(resolvedItems.filter(it => it && it.label && (!it._codedDay || it._codedDay === currentSortDay)).map(it => it.label));
+}
+
+// missortTabData() -> everything the tab draws, in one read: the list still to
+// hand out, the loading errors, and the Sent rows with their states.
+function missortTabData() {
+  const model = missortModel();
+  const store = missortStoreNow();
+  const sentLabels = new Set(Object.keys(store.sent));
+  const rows = model.missorts.filter(r => !sentLabels.has(r.label));
+  const loadingErrors = model.loadingErrors.filter(r => !sentLabels.has(r.label));
+  const splitRows = model.splitRows.filter(r => !sentLabels.has(r.label));
+  const codedRows = (model.codedRows || []).filter(r => !sentLabels.has(r.label));
+  const deskCoded = missortDeskCoded();
+  const noReport = model.reportKind === 'none';
+  const owners = missortAreaOwners();
+  const results = noReport ? [] : MissortTracker.evaluate(store, model.records, {
+    ownerOf: area => owners[area] || null, codedLabels: missortCodedHere(), reportKind: model.reportKind,
+  });
+  const sent = Object.keys(store.sent).length;
+  return {
+    model, store, rows, loadingErrors, splitRows, codedRows, deskCoded, results, noReport,
+    counts: noReport ? { sent, done: 0 } : MissortTracker.counts(results),
+    visible: supervisorSurfacesAllowed() && (rows.length + loadingErrors.length + splitRows.length + codedRows.length + sent) > 0,
+  };
+}
+
+// label -> code for the missorts coded on THIS desk today (the records Apply code writes).
+// Misload 65 records carry no `missort` mark, so they never show up here.
+function missortDeskCoded() {
+  const out = new Map();
+  resolvedItems.forEach(it => {
+    if (it && it.missort && it.label && (!it._codedDay || it._codedDay === currentSortDay)) out.set(it.label, String(it.code || ''));
+  });
+  return out;
+}
+
+const MISSORT_STATE_LABELS = { waiting: 'Waiting', moved: 'Moved', left: 'Left Post Sort', done: 'Done', reopened: 'Reopened', absent: 'Not in this report' };
+
+function missortTrackCell(row) {
+  const td = document.createElement('td');
+  td.className = 'misload-track mono';
+  const barcode = (() => {
+    const found = row.source === 'postSort' ? postSortItemByLabel(row.label) : itemByLabel(row.label);
+    return found ? setAsideBarcodeChip(found) : '';
+  })();
+  td.innerHTML = '<span class="label-copy" title="Click to copy">' + ToolHelpers.escapeHtml(row.label) + '</span>' +
+    '<span class="row-chips">' + FTrack.ftrackLink(row.label) + barcode + '</span>';
+  return td;
+}
+
+function missortAddressCell(street) {
+  const td = document.createElement('td');
+  td.className = 'misload-address';
+  if (street) {
+    const copy = document.createElement('span');
+    copy.className = 'addr-copy';
+    copy.dataset.addr = street;
+    copy.dataset.copyTitle = 'Click to copy';
+    copy.title = 'Click to copy';
+    copy.textContent = street;
+    td.appendChild(copy);
+  } else td.textContent = '—';
+  return td;
+}
+
+function missortChip(text, attrs, cls) {
+  const chip = document.createElement('span');
+  chip.className = cls || 'missort-tag';
+  Object.keys(attrs || {}).forEach(k => { chip.dataset[k] = attrs[k]; });
+  chip.textContent = text;
+  return chip;
+}
+
+function buildMissortRow(row, deskCode) {
+  const tr = document.createElement('tr');
+  tr.dataset.label = row.label;
+  tr.dataset.kind = row.coded ? 'coded' : row.kind;
+  if (row.kind === 'loadingError' && !row.coded) tr.classList.add('missort-loading');
+  const check = document.createElement('td');
+  check.className = 'missort-check';
+  if (!row.coded) {
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.className = 'missort-check-box';
+    box.checked = missortsChecked.has(row.label);
+    box.setAttribute('aria-label', 'Tick ' + row.label);
+    box.addEventListener('change', () => {
+      if (box.checked) missortsChecked.add(row.label); else missortsChecked.delete(row.label);
+      updateMissortsBar();
+    });
+    check.appendChild(box);
+  }
+  tr.appendChild(check);
+  const where = document.createElement('td');
+  where.className = 'missort-where mono';
+  where.textContent = row.where || '—';
+  tr.appendChild(where);
+  tr.appendChild(missortTrackCell(row));
+  tr.appendChild(missortAddressCell(row.street));
+  const zip = document.createElement('td');
+  zip.className = 'misload-zipcell';
+  zip.innerHTML = '<span class="missort-zip mono">' + ToolHelpers.escapeHtml(row.zip || '—') + '</span>' +
+    (row.city ? ' <span class="misload-place">' + ToolHelpers.escapeHtml(row.city) + '</span>' : '');
+  tr.appendChild(zip);
+  const problem = document.createElement('td');
+  problem.className = 'missort-problem';
+  problem.textContent = row.problem;
+  tr.appendChild(problem);
+  // THE ONE CHIP CELL: where the package is now. Colour only where it shows state at a glance.
+  const now = document.createElement('td');
+  now.className = 'misload-action';
+  let tagText;
+  if (row.coded) {
+    tagText = 'Coded ' + row.codes.join(' · ');
+    now.appendChild(missortChip(tagText, {}, 'coded-tag'));
+  } else {
+    tagText = row.kind === 'loadingError' ? 'Loaded' : (row.inBuilding ? 'In building' : 'On van' + (row.vanArea ? ' ' + row.vanArea : ''));
+    now.appendChild(missortChip(tagText, { where: row.kind === 'loadingError' || !row.inBuilding ? 'van' : 'building' }));
+  }
+  if (row.split) {
+    tr.classList.add('missort-split');
+    const split = missortChip('Split ZIP', { split: '1' }, 'missort-tag missort-split-tag');
+    split.style.marginLeft = '4px';
+    now.appendChild(split);
+    const also = document.createElement('div');
+    also.className = 'missort-split-also';
+    also.style.cssText = 'font-size:11.5px;color:var(--text-muted);margin-top:2px';
+    also.textContent = row.splitAlsoIn.length ? row.zip + ' also in ' + row.splitAlsoIn.join(', ') : row.zip + ' has 2 or more here';
+    now.appendChild(also);
+  }
+  if (deskCode) {
+    // Coded on this desk: dimmed, the coder's Coded tag and its Undo, until the next drop.
+    tr.classList.add('row-coded');
+    tr.dataset.coded = deskCode;
+    now.appendChild(missortChip('Coded ' + deskCode, {}, 'coded-tag'));
+    const undo = document.createElement('button');
+    undo.type = 'button';
+    undo.className = 'btn-undo-mini misload-undo';
+    undo.textContent = 'Undo';
+    undo.title = 'Take code ' + deskCode + ' back off this package';
+    undo.addEventListener('click', e => { e.stopPropagation(); undoResolve(row.label); });
+    now.appendChild(undo);
+  }
+  tr.appendChild(now);
+  // The header sort reads these, not the cells (lib/table-sort.js getValue).
+  tr.dataset.sortWhere = (row.coded || !row.inBuilding ? '1 ' : '0 ') + (row.where || '');
+  tr.dataset.sortLabel = row.label;
+  tr.dataset.sortAddress = row.street || '';
+  tr.dataset.sortZip = row.zip || '';
+  tr.dataset.sortProblem = row.problem || '';
+  tr.dataset.sortTag = tagText;
+  attachLabelCopy(tr, row.label, row.scanBarcode, {});
+  return tr;
+}
+
+function buildMissortSentRow(label, entry, result, noReport) {
+  const tr = document.createElement('tr');
+  tr.dataset.label = label;
+  tr.dataset.state = noReport ? 'none' : result.state;
+  const where = document.createElement('td');
+  where.className = 'missort-where mono';
+  where.textContent = entry.where || '—';
+  tr.appendChild(where);
+  tr.appendChild(missortTrackCell({ label, source: 'full' }));
+  tr.appendChild(missortAddressCell(entry.street));
+  const problem = document.createElement('td');
+  problem.className = 'missort-problem';
+  problem.textContent = entry.problem;
+  tr.appendChild(problem);
+  const sent = document.createElement('td');
+  sent.textContent = (entry.sentAt || '').slice(11, 16);
+  tr.appendChild(sent);
+  const state = document.createElement('td');
+  const coded = !noReport && result.state === 'done' && !result.manual && result.codes && result.codes.length;
+  const text = noReport ? 'No report loaded' : MISSORT_STATE_LABELS[result.state] + (coded ? ' · coded ' + result.codes.join(' · ') : '');
+  // THE CHIP IS THE CONTROL. Tyler's say-so over the report: a Done chip reopens, any
+  // other chip marks done. The opposite click is the undo. Nothing to click with no report.
+  let tag;
+  if (noReport) {
+    tag = document.createElement('span');
+  } else {
+    const toDone = result.state !== 'done';
+    tag = document.createElement('button');
+    tag.type = 'button';
+    tag.dataset.override = toDone ? 'done' : 'open';
+    tag.title = toDone ? 'Mark done' : 'Reopen';
+    tag.addEventListener('click', e => { e.stopPropagation(); setMissortOverride(label, toDone ? 'done' : 'open'); });
+  }
+  tag.className = 'missort-tag';
+  tag.dataset.state = noReport ? 'none' : result.state;
+  tag.textContent = text;
+  state.appendChild(tag);
+  if (!noReport && result.evidence && !coded) {
+    const ev = document.createElement('div');
+    ev.className = 'missort-evidence';
+    ev.style.cssText = 'font-size:11.5px;color:var(--text-muted);margin-top:2px';
+    ev.textContent = result.evidence;
+    state.appendChild(ev);
+  }
+  tr.appendChild(state);
+  attachLabelCopy(tr, label, '', {});
+  return tr;
+}
+
+function setMissortOverride(label, state) {
+  const data = missortTabData();
+  const before = data.store;
+  const shown = data.results.find(r => r.label === label);
+  const next = MissortTracker.setOverride(before, label, state, missortLocalStamp(), shown || {});
+  const res = document.getElementById('missorts-result');
+  if (next === before) {
+    if (res) { res.textContent = before.newer ? 'This report is older than the sent list saved on this device, so nothing was changed.' : 'The sent list on this device could not be changed.'; res.style.display = ''; }
+    return false;
+  }
+  if (!toolStorage.set(MissortTracker.KEY, next)) {
+    if (res) { res.textContent = 'Could not save the change on this device.'; res.style.display = ''; }
+    return false;
+  }
+  missortStore = next;
+  if (res) res.style.display = 'none';
+  renderSetAside();
+  return true;
+}
+
+// The rows the "Show" dropdown has open right now.
+function missortShownRows(data) {
+  const d = data || missortTabData();
+  if (missortsView === 'loading') return d.loadingErrors;
+  if (missortsView === 'split') return d.splitRows;
+  if (missortsView === 'coded') return d.codedRows;
+  return d.rows;
+}
+
+// The bar of checked-row controls: hidden until a row is ticked, then n selected, the Code
+// box (any code), Apply code (n), Copy for Teams (n) and Clear.
+function updateMissortsBar(data) {
+  const shown = missortShownRows(data);
+  const d = data || missortTabData();
+  const ticked = shown.filter(r => !r.coded && missortsChecked.has(r.label));
+  const targets = missortCodePlan(ticked, d).targets;
+  const bar = document.getElementById('missorts-bar');
+  if (bar) { bar.hidden = !ticked.length; bar.style.display = ticked.length ? '' : 'none'; }
+  const sel = document.getElementById('missorts-selected');
+  if (sel) sel.textContent = ticked.length + ' selected';
+  const code = ((document.getElementById('chosen-code-missorts') || {}).value || '').trim();
+  const apply = document.getElementById('apply-chosen-missorts');
+  if (apply) {
+    apply.textContent = 'Apply ' + (code || 'code') + ' (' + targets.length + ')';
+    apply.disabled = !code || !targets.length;
+    apply.title = ticked.length > targets.length ? (ticked.length - targets.length) + ' already coded, skipped' : 'Review the code and package count before applying';
+  }
+  const btn = document.getElementById('copy-missorts-teams');
+  if (btn) {
+    btn.textContent = 'Copy for Teams (' + ticked.length + ')';
+    btn.disabled = !ticked.length;
+  }
+  const all = document.getElementById('missorts-select-all');
+  if (all) {
+    const tickable = shown.filter(r => !r.coded);
+    all.disabled = !tickable.length;
+    all.checked = tickable.length > 0 && ticked.length === tickable.length;
+  }
+}
+
+function missortDay(dayIso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dayIso || ''));
+  return m ? Number(m[2]) + '/' + Number(m[3]) : '';
+}
+
+// The one short note under the header: which Van Line Sort Review the owners come from,
+// where the split ZIPs came from on a Post Sort drop, and what needs the full report.
+function missortNoteLine(d) {
+  const parts = [];
+  if (!vanLineUpload) parts.push("No Van Line Sort Review uploaded. Drop it with the reports. Owners are guessed from today's packages.");
+  else if (vanLineIsStale()) parts.push('Van Line Sort Review is from ' + vanLineUpload.day + ". Owners are guessed from today's packages.");
+  else parts.push('Owners from the Van Line Sort Review of ' + missortDay(vanLineUpload.day) + '.');
+  if (d.model.reportKind === 'postSort') {
+    const mem = d.model.splitMemory;
+    const m = mem && mem.state === 'ok' && missortDay(mem.day);
+    parts.push(m ? 'Split ZIPs from the ' + m + ' full report.' : 'Load a full report once to recognise split ZIPs.');
+  }
+  if (d.model.reportKind !== 'none' && !d.model.loadingErrorsAvailable) parts.push('Load the full report to see loading errors.');
+  return parts.join(' ');
+}
+
+function renderMissortsTab(data) {
+  const d = data || missortTabData();
+  missortsShown = d.visible ? 1 : 0;
+  const tabEl = document.getElementById('set-aside-tab-missorts');
+  // BOTH THE ATTRIBUTE AND THE INLINE DISPLAY: see renderOtherDeskTab.
+  if (tabEl) {
+    tabEl.hidden = !d.visible;
+    tabEl.style.display = d.visible ? '' : 'none';
+  }
+  // THE BADGE COUNTS THE MISSORTS LEFT TO WORK (like Misloads): coded here do not count,
+  // and nothing from the other three lists does.
+  const badge = document.getElementById('missorts-badge');
+  if (badge) badge.textContent = d.rows.filter(r => !d.deskCoded.has(r.label)).length;
+  // Tick state follows the list: a label that left it is no longer ticked.
+  const live = new Set(d.rows.concat(d.loadingErrors, d.splitRows).map(r => r.label));
+  missortsChecked = new Set([...missortsChecked].filter(l => live.has(l)));
+  const lists = { missorts: d.rows, loading: d.loadingErrors, split: d.splitRows, coded: d.codedRows };
+  const names = { missorts: 'Missorts', loading: 'Loading errors', split: 'Split ZIPs', coded: 'Already coded' };
+  const select = document.getElementById('missorts-show');
+  if (select) {
+    Array.from(select.options).forEach(o => {
+      o.textContent = names[o.value] + ' (' + lists[o.value].length + ')';
+      if (o.value === 'loading') o.disabled = !d.model.loadingErrorsAvailable && d.model.reportKind !== 'none';
+    });
+    select.value = missortsView;
+  }
+  const counts = document.getElementById('missorts-counts');
+  if (counts) {
+    const n = lists[missortsView].length;
+    counts.textContent = missortsView === 'missorts' ? n + (n === 1 ? ' missort' : ' missorts')
+      : names[missortsView] + ': ' + n;
+  }
+  const note = document.getElementById('missorts-note');
+  if (note) {
+    const line = missortNoteLine(d);
+    note.textContent = line;
+    note.style.display = line ? '' : 'none';
+  }
+  const tbody = document.getElementById('missorts-tbody');
+  if (tbody) {
+    tbody.innerHTML = '';
+    missortShownRows(d).forEach(row => tbody.appendChild(buildMissortRow(row, d.deskCoded.get(row.label))));
+    if (!tbody.children.length) {
+      const empty = { missorts: 'No missorts in this report', loading: 'No loading errors in this report', split: 'No split ZIPs in this report', coded: 'Nothing already coded' };
+      tbody.innerHTML = '<tr><td colspan="7" class="empty-state">' + (d.noReport ? 'Load a report to see missorts' : empty[missortsView]) + '</td></tr>';
+    }
+    // Header sort over the rows just drawn (shared lib/table-sort.js): Where ascending first.
+    if (!missortSorter && typeof TableSort !== 'undefined') {
+      const table = document.getElementById('missorts-table');
+      missortSorter = TableSort.attachTableSort(table, {
+        tbody, cycle: false, initial: { key: 'where', dir: 1 },
+        isDataRow: r => !!r.dataset.label,
+        getValue: (r, key) => r.getAttribute('data-sort-' + key) || '',
+      });
+    }
+    if (missortSorter) missortSorter.refresh();
+  }
+  const sentBox = document.getElementById('missorts-sent');
+  const sentBody = document.getElementById('missorts-sent-tbody');
+  const store = d.store;
+  const labels = Object.keys(store.sent);
+  if (sentBox) sentBox.style.display = labels.length ? '' : 'none';
+  const line = document.getElementById('missorts-sent-line');
+  if (line) {
+    line.textContent = 'Sent ' + d.counts.sent + ' · Done ' + d.counts.done;
+    line.setAttribute('aria-expanded', missortsSentOpen ? 'true' : 'false');
+  }
+  const sentWrap = document.getElementById('missorts-sent-body');
+  if (sentWrap) sentWrap.hidden = !missortsSentOpen;
+  if (sentBody) {
+    sentBody.innerHTML = '';
+    const byLabel = new Map(d.results.map(r => [r.label, r]));
+    // Send order: the order evaluate() returns, or the store's own when no report is loaded.
+    const order = d.noReport ? labels : d.results.map(r => r.label);
+    order.forEach(label => sentBody.appendChild(buildMissortSentRow(label, store.sent[label], byLabel.get(label), d.noReport)));
+  }
+  if (store.newer) {
+    const res = document.getElementById('missorts-result');
+    if (res) { res.textContent = 'This report is older than the sent list saved on this device. That list is kept and not shown here.'; res.style.display = ''; }
+  }
+  if (store.unreadable) {
+    const res = document.getElementById('missorts-result');
+    if (res) { res.textContent = 'The sent list saved on this device could not be read, so nothing new is marked sent.'; res.style.display = ''; }
+  }
+  updateMissortsBar(d);
+}
+
+function setMissortView(view) {
+  if (!['missorts', 'loading', 'split', 'coded'].includes(view)) return;
+  missortsView = view;
+  renderSetAside();
+}
+
+function toggleMissortSent() {
+  missortsSentOpen = !missortsSentOpen;
+  const line = document.getElementById('missorts-sent-line');
+  if (line) line.setAttribute('aria-expanded', missortsSentOpen ? 'true' : 'false');
+  const wrap = document.getElementById('missorts-sent-body');
+  if (wrap) wrap.hidden = !missortsSentOpen;
+}
+
+function toggleAllMissorts(on) {
+  const shown = missortShownRows().filter(r => !r.coded);
+  shown.forEach(r => { if (on) missortsChecked.add(r.label); else missortsChecked.delete(r.label); });
+  document.querySelectorAll('#missorts-tbody .missort-check-box').forEach(b => { b.checked = !!on; });
+  updateMissortsBar();
+}
+
+function clearMissortChecks() {
+  missortsChecked = new Set();
+  document.querySelectorAll('#missorts-tbody .missort-check-box').forEach(b => { b.checked = false; });
+  updateMissortsBar();
+}
+
+// Apply code to the ticked rows: EXACTLY a normal Apply code (#1179 review): the same writer
+// every coded row uses (resolveItem), a record shaped like applyChosenCode's, no misload marker,
+// so a re-drop, a restore, the lanes and the counts treat it as any other coded row. The rows
+// stay in the list, dimmed, with Coded and Undo until the next drop; a desk code counts Done in
+// the Sent tracker (missortCodedHere reads the same records). A package that already has a coded
+// record, or sits twice in Needs Manual Review, is skipped like the normal path skips it.
+// A code written from the Missorts tab on a package the report never put in Needs Manual Review
+// (`_fromReport`, set by PostSortLane.missortCodedRecord). It is a coded row for Manually Resolved,
+// Copy Coded and the session, but it was never part of the Needs Review population, so the lanes,
+// the coded rows on screen and the Total leave it out and Undo only removes the record.
+function isReportOnlyCode(it) { return !!it && it._fromReport === true; }
+
+function missortCodable(label) {
+  return !resolvedItems.some(it => it && it.label === label) && manualItems.filter(it => it && it.label === label).length <= 1;
+}
+
+// missortCodePlan(ticked, data) -> { targets, skipped }: who Apply code will code, and why the rest
+// are passed over (the same skipped notes applyChosenCode puts in its confirm). One package never
+// carries two codes: a package that already has a code from the report (an auto row, Ready to Enter)
+// or from this desk is left as it is, and the confirm says how many.
+function missortCodePlan(ticked, data) {
+  const targets = [];
+  const skipped = new Map();
+  ticked.forEach(r => {
+    let reason = '';
+    if (data.deskCoded.has(r.label) || resolvedItems.some(it => it && it.label === r.label)) reason = 'already coded';
+    else if (manualItems.filter(it => it && it.label === r.label).length > 1) reason = 'duplicate tracking number';
+    else if (autoItems.some(it => it && it.label === r.label) || readyItems.some(it => it && it.label === r.label)) reason = 'already auto-coded';
+    if (reason) skipped.set(reason, (skipped.get(reason) || 0) + 1);
+    else targets.push(r);
+  });
+  return { targets, skipped };
+}
+
+function applyMissortCode() {
+  const field = document.getElementById('chosen-code-missorts');
+  const code = field ? field.value.trim() : '';
+  const data = missortTabData();
+  const { targets, skipped } = missortCodePlan(missortShownRows(data).filter(r => !r.coded && missortsChecked.has(r.label)), data);
+  if (!code || !targets.length) return false;
+  const meaning = ScanCodes.meaning(code, 'status');
+  const notes = [...skipped].map(([reason, count]) => count + ' ' + reason);
+  const prompt = 'Apply code ' + code + (meaning ? ' (' + meaning + ')' : '') + ' to ' + targets.length +
+    ' checked package' + (targets.length === 1 ? '' : 's') + ' in Missorts?' +
+    (ScanCodes.isKnownCode(code) ? '' : '\nThis code is outside the standard IBNO apply list.') +
+    (notes.length ? '\nSkipped: ' + notes.join(' · ') + '.' : '');
+  if (!confirm(prompt)) return false;
+  targets.forEach((row, index) => {
+    // The row the working list holds for this package, in the order it would be coded from.
+    const manual = manualItems.find(i => i.label === row.label) || null;
+    const base = manual || autoItems.find(i => i.label === row.label) || postSortItemByLabel(row.label) || null;
+    // The record's source is where the row really came from (Post Sort or the full report), so a
+    // Post Sort missort is an early row: it routes its Goes To there and is stored with that lane.
+    resolveItem(PostSortLane.missortCodedRecord(base, row, code, currentSortDay, !!manual, row.source), manual ? findManualRow(row.label) : null, index < targets.length - 1);
+    missortsChecked.delete(row.label);
+  });
+  renderSetAside();
+  if (postSortItems.length && targets.some(r => r.source === 'postSort')) persistEarlyLane();
+  return true;
+}
+
+function missortDateText() {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(currentSortDay || ''));
+  return m ? Number(m[2]) + '/' + Number(m[3]) : '';
+}
+
+// writeTeamsGrid(grid) -> Promise<boolean>. The rich table and its plain-text
+// fallback go through MissortTeamsGrid.copyToClipboard; the page itself keeps no
+// direct clipboard access. The plain-text path is the page's guarded copier.
+function writeTeamsGrid(grid) {
+  return MissortTeamsGrid.copyToClipboard(grid, {
+    navigator, ClipboardItem: typeof ClipboardItem !== 'undefined' ? ClipboardItem : null, Blob, fallback: copyWithFeedback,
+  });
+}
+
+function copyMissortsForTeams() {
+  const data = missortTabData();
+  const rows = missortShownRows(data).filter(r => missortsChecked.has(r.label));
+  if (!rows.length) return Promise.resolve(false);
+  const grid = MissortTeamsGrid.build(rows, missortDateText());
+  const res = document.getElementById('missorts-result');
+  return writeTeamsGrid(grid).then(ok => {
+    if (!ok) {
+      if (res) { res.textContent = 'Could not copy. Nothing was marked sent.'; res.style.display = ''; }
+      return false;
+    }
+    const before = missortStoreNow();
+    const next = MissortTracker.markSent(before, rows, missortLocalStamp());
+    if (next === before) {
+      if (res) {
+        res.textContent = before.newer
+          ? 'Copied. This report is older than the sent list saved on this device, so these are not marked sent.'
+          : 'Copied. The sent list on this device could not be read, so these are not marked sent.';
+        res.style.display = '';
+      }
+      return true;
+    }
+    if (!toolStorage.set(MissortTracker.KEY, next)) {
+      if (res) { res.textContent = 'Copied. Could not save the sent list on this device.'; res.style.display = ''; }
+      return true;
+    }
+    missortStore = next;
+    rows.forEach(r => missortsChecked.delete(r.label));
+    renderSetAside();
+    const after = document.getElementById('missorts-result');
+    if (after) { after.textContent = 'Copied ' + rows.length + (rows.length === 1 ? ' package' : ' packages') + ' for Teams and marked ' + (rows.length === 1 ? 'it' : 'them') + ' sent.'; after.style.display = ''; }
+    return true;
+  });
+}
+
+// ─── VAN LINE SORT REVIEW (Part 4, supervisor devices only) ────────────────────
+// There is no upload control. The file is dropped on the coder's normal report box and
+// told apart by its header (handleFile calls this BEFORE anything else reads the file as a
+// report), so it can never reset or replace the loaded report. One flash says what saved.
+function flashVanLine(text) {
+  const el = document.getElementById('van-line-flash');
+  if (!el) return;
+  el.textContent = text;
+  el.style.display = text ? '' : 'none';
+}
+
+function saveVanLineOwners(rows) {
+  const parsed = VanLineOwners.parse(rows);
+  const count = Object.keys(parsed.owners).length;
+  if (parsed.missingColumns.length || !count) {
+    flashVanLine('No work area in this Van Line Sort Review has a contractor. Nothing was saved.');
+    return false;
+  }
+  const t = new Date();
+  const p = n => String(n).padStart(2, '0');
+  const day = t.getFullYear() + '-' + p(t.getMonth() + 1) + '-' + p(t.getDate());
+  const next = { day, owners: parsed.owners, areaCount: parsed.areaCount, summary: VanLineOwners.summary(parsed) };
+  if (!toolStorage.set(VAN_LINE_KEY, next)) {
+    flashVanLine('Could not save the Van Line Sort Review on this device.');
+    return false;
+  }
+  vanLineUpload = next;
+  flashVanLine('Van Line Sort Review saved: ' + count + (count === 1 ? ' area.' : ' areas.'));
+  // Redraw the tab only; the loaded report, its work lists and Misloads are not touched.
+  renderSetAside();
+  return true;
 }
 
 // The coded/uncoded split of what the tab draws (#1079). The ONE place the
@@ -12005,7 +12766,7 @@ function commitGoesToOwning(label, raw) {
   const l = String(label == null ? '' : label).trim();
   if (!l) return;
   const inMain = manualItems.some(it => it && it.label === l)
-    || resolvedItems.some(it => it && it.label === l);
+    || resolvedItems.some(it => it && it.label === l && it.provenance !== 'early');
   if (inMain) commitGoesTo(l, raw);
   else commitPostSortGoesTo(l, raw);
 }
@@ -18618,7 +19379,7 @@ function manualAddressPairs() {
 // in it), so the two halves of this pool agree.
 function codedRowsOnScreen() {
   if (!loadedReportDay || !currentSortDay) return [];
-  return resolvedItems.filter(it => it && !it.misload && it._codedDay === currentSortDay);
+  return resolvedItems.filter(it => it && !it.misload && !isReportOnlyCode(it) && it._codedDay === currentSortDay);
 }
 
 // The same pairs for the Post Sort early lane. EVERY early row, not just the
@@ -20361,6 +21122,11 @@ function persistEarlyLane() {
   // refresh keeps them (restoreEarlyGlitch splits them back out).
   const snap = PostSortLane.snapshotEarly(postSortItems.concat(glitchHeldEarly.filter(it => isSetAsideLabel(it.label))));
   if (earlyMisloadEvidence.size) snap.misloadEvidence = IbnoMisloadReview.snapshot(earlyMisloadEvidence, postSortItems);
+  // A missort coded from the Missorts tab while this report holds the main slot (PR 1179 review):
+  // the lane's own payload carries it, because the session path is skipped on a restore and emptied
+  // on every re-drop (restoreEarlyLane / loadPostSortAsMain read it back).
+  const missortCoded = PostSortLane.snapshotMissortCoded(resolvedItems);
+  if (missortCoded.length) snap.missortCoded = missortCoded;
   // Free the previous payload's bytes before writing the new one, same reason
   // persistSession() does: replacing a key in a near-full store needs room for
   // both copies at once, so an in-place overwrite can fail even when the new
@@ -20478,6 +21244,10 @@ function restoreEarlyLane(knownSortDay) {
   // re-drop after that refresh would lose every one of them — the exact
   // failure this ticket exists to end, just one step later.
   recordResolvedBarcodes();
+  // The coded missorts come back with the lane (PR 1179 review): restoreSession is skipped on this
+  // path, so nothing else would put them in Manually Resolved and Copy Coded.
+  resolvedItems = PostSortLane.restoreMissortCoded(stored, { day: currentSortDay, excludedLabels: badBarcodeLabels });
+  if (resolvedItems.length) { renderResolvedSection(); updateStatTotal(); }
   // The Post Sort report holds the main slot, so the page comes up on the work
   // rather than the drop zone, exactly as loadPostSortAsMain leaves it.
   document.getElementById('drop-zone').style.display = 'none';
@@ -20730,7 +21500,7 @@ function updateStatTotal(auto, manual) {
   m.filter(it => !notOurs(it)).forEach(it => countedLabels.add(it.label));
   // A coded misload (#1079) is not part of this count: a misload is excluded
   // from the Total before it is coded, and coding it must not add it back.
-  resolvedItems.filter(it => !notOurs(it) && !it.misload).forEach(it => countedLabels.add(it.label));
+  resolvedItems.filter(it => !notOurs(it) && !it.misload && !isReportOnlyCode(it)).forEach(it => countedLabels.add(it.label));
   const base = countedLabels.size;
   const uniqueEarly = earlyWorkingItems().filter(it => !countedLabels.has(it.label)).length;
   const el = document.getElementById('stat-total');
@@ -20865,6 +21635,10 @@ function loadPostSortAsMain(rows, fileName) {
   // persistence, no carry-over). resetApp() empties resolvedItems, and the
   // Misloads tab is rebuilt from the report in front of Tyler.
   const records = IbnoRules.withoutBadBarcodeRecords(parsed.records, badBarcodeLabels);
+  // The missorts coded from this report's rows survive a re-drop of it (PR 1179 review). resetApp()
+  // empties resolvedItems, so they are taken first and handed to the ingest, which keeps the ones
+  // the new report still carries on the same sort day.
+  const codedMissorts = PostSortLane.snapshotMissortCoded(resolvedItems);
   resetApp();
   if (parsed.records.length && !records.length) {
     document.getElementById('file-label').textContent = fileName + ' · No packages after excluding bad barcode addresses';
@@ -20873,7 +21647,7 @@ function loadPostSortAsMain(rows, fileName) {
   document.getElementById('file-label').textContent = fileName;
   document.getElementById('drop-zone').style.display = 'none';
   document.getElementById('reset-btn').style.display = 'inline-flex';
-  ingestPostSortRecords(records, fileName);
+  ingestPostSortRecords(records, fileName, codedMissorts);
 }
 
 // ingestPostSortRecords(records, fileName) -> build, render, and auto-copy
@@ -20884,7 +21658,7 @@ function loadPostSortAsMain(rows, fileName) {
 // They stay so this chain is identical to the pre-one-at-a-time load path
 // the lib tests pin — the day the two-reports-at-once workflow returns, only
 // loadPostSortAsMain's reset changes, not this.
-function ingestPostSortRecords(records, fileName) {
+function ingestPostSortRecords(records, fileName, codedMissorts) {
   // What this device SAW, for the Day Export (#795). The Post Sort report is
   // the daily driver (ADR 0021) and it never reaches applySnapshot, so without
   // this line the export would carry no rows at all on the path a normal day
@@ -20908,6 +21682,10 @@ function ingestPostSortRecords(records, fileName) {
   // forward, but the parked set is carried across the roll, not wiped by it
   // (#698 review finding 1).
   applySortDayFrom(postSortItems, { early: true });
+  // The carried missort codes (loadPostSortAsMain): same sort day, package still in this report.
+  resolvedItems = PostSortLane.carryMissortCoded(codedMissorts, {
+    day: currentSortDay, labels: records.map(r => r.PKG_LABEL_XREF), excludedLabels: badBarcodeLabels });
+  if (resolvedItems.length) { renderResolvedSection(); updateStatTotal(); }
   // Prune the tick list to THIS report's labels. Without it the list would
   // accumulate every tracking number ever ticked, and yesterday's ticks would
   // show against today's lane the moment a label repeated across reports.
@@ -25837,7 +26615,7 @@ function codedItemsForLane(laneKey) {
   // #1079: a coded MISLOAD record (it.misload) draws in the Misloads tab's done
   // state, never in a Needs Review lane, so it is dropped here whatever lane the
   // lane rule would give it.
-  return resolvedItems.filter(it => !it.misload && codedLaneOf(it) === laneKey && it._codedDay === currentSortDay)
+  return resolvedItems.filter(it => !it.misload && !isReportOnlyCode(it) && codedLaneOf(it) === laneKey && it._codedDay === currentSortDay)
     // Set aside beats coded-and-kept (#699). Both working-lane filters already
     // drop a filed 503, but these coded rows render alongside them from a
     // different source, so without this the row appeared dimmed in the working
@@ -26025,6 +26803,28 @@ function undoResolve(label) {
   // a stale stamp would survive a later re-code and pin the row to the wrong
   // sort day's coded set (#697).
   delete item._codedDay;
+  // A missort the report never put in Needs Manual Review (coded from the Missorts tab) has no
+  // row to go back to: Undo only removes its record (#1179 review).
+  if (item.missort && item._fromReport) {
+    resolvedItems = resolvedItems.filter(i => i !== item);
+    if (resolvedItems.length === 0) {
+      document.getElementById('resolved-section').style.display = 'none';
+      document.getElementById('resolved-tbody').innerHTML = '';
+      document.getElementById('resolved-badge').textContent = '0';
+    } else {
+      renderResolvedSection();
+    }
+    updateStatTotal();
+    renderManualSectionRows();
+    applyManualSearch();
+    renderSetAside();
+    persistSession();
+    if (item.provenance === 'early' && postSortItems.length) persistEarlyLane();
+    refreshRawViewerPillsIfOpen();
+    return;
+  }
+  const wasMissort = !!item.missort;
+  delete item.missort;
   // Move it back into the unresolved model (transition in lib/ibno-session.js).
   const next = IbnoSession.undo(manualItems, resolvedItems, label);
   manualItems = next.manual;
@@ -26042,6 +26842,7 @@ function undoResolve(label) {
     renderResolvedSection();
   }
   persistSession();
+  if (wasMissort) renderSetAside();
   if (mainMisloadEvidence.has(label) || earlyMisloadEvidence.has(label)) renderMisloadsTab(misloadRows());
   refreshRawViewerPillsIfOpen(); // undo also flips the viewer pill back to live (#392, cheap repaint)
 }
@@ -27059,6 +27860,7 @@ function handleFile(file) {
   // re-pull (the Post Sort report and the lookup CSV both recur through a
   // shift, often under an identical filename) still fires 'change'.
   document.getElementById('file-input').value = '';
+  const priorLabel = document.getElementById('file-label').textContent;
   document.getElementById('file-label').textContent = file.name;
   const reader = new FileReader();
   reader.onload = e => {
@@ -27090,6 +27892,20 @@ function handleFile(file) {
     // One reader for every format: read raw bytes, let SpreadsheetLib sniff CSV
     // vs .xlsx/.xls and hand back rows in parseCSV shape (#321, same as DSW).
     SpreadsheetLib.readSpreadsheet(e.target.result).then(rows => {
+      // THE VAN LINE SORT REVIEW IS NOT A REPORT (Part 4, supervisor devices only). Told
+      // apart by its header and handled FIRST, before detectReportKind and before anything
+      // that clears or replaces the loaded report (clearPostSortLane, applySnapshot,
+      // loadPostSortAsMain), so dropping it never costs Tyler his work. On any other device
+      // it is refused (no Van Line owners are ever read there) without touching the report.
+      if (VanLineOwners.isVanLine(rows)) {
+        document.getElementById('file-label').textContent = priorLabel;
+        if (supervisorSurfacesAllowed()) saveVanLineOwners(rows);
+        // Any other device: not a report this tool reads, so it is turned away politely
+        // and the loaded report (if any) stays exactly as it is.
+        else flashVanLine('This file is not a report this tool reads. Nothing was loaded.');
+        return;
+      }
+      flashVanLine('');
       // ONE input, three dialects (lib/report-detect.js): the main Inbound
       // and Van Scans report, the Post Sort report, and the Track IDs to
       // Full Barcode lookup result. And ONE report at a time (Tyler,
