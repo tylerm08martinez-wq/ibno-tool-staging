@@ -1619,6 +1619,27 @@
       "mergedAt": null,
       "commit": null,
       "shippedAt": null
+    },
+    {
+      "id": "pr-1182",
+      "pr": 1182,
+      "issue": 1181,
+      "tool": "ibno-coder",
+      "title": "Switch queues while keeping your place in Manual Review",
+      "summary": "Set aside has its own card, and the Reports menu in the desk header holds Post Sort upload, barcode lookup and Clear early. Manual Review keeps its full rows, provider groups and sort choices.",
+      "watchFor": [
+        "A bucket’s Apply button appears when a checked package is eligible for that code.",
+        "Each work queue has its own illustration on desktop.",
+        "After a Post Sort refresh, copy the flagged-area tracking numbers from the desk header."
+      ],
+      "howToSee": [
+        "Load an inbound report and sort Needs Manual Review by Service provider.",
+        "In Work mode, enter a Goes To area and press Enter to copy the next street.",
+        "Open Set aside, then return to Manual Review to resume at the same package."
+      ],
+      "mergedAt": null,
+      "commit": null,
+      "shippedAt": null
     }
   ],
   "queueIssue": 1025

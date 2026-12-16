@@ -3213,17 +3213,88 @@
       /* Keep words intact in the default Reason column. User-set widths
          continue to control wrapping when a saved layout pins the column. */
       .ibno-workspace .section td[data-col="reason"]:not([style*="width:"]) { min-width: 112px; }
-      html[data-theme="dark"] #summary .purple {
-        isolation: isolate; overflow: hidden; background: var(--rail-plum);
+      /* Summary card art, both themes. A layer behind the text on the right of
+         each card. It stops 4px short of the bottom so the hover and current
+         underlines (inset shadows) stay visible, and adds no height. */
+      .ibno-workspace #summary .stat-card:is(.purple,[data-target]) { isolation: isolate; overflow: hidden; }
+      .ibno-workspace #summary .stat-card:is(.purple,[data-target])::after {
+        content: ""; position: absolute; inset: 0 0 4px 47%; z-index: -1;
+        background-position: 100% 50%; background-size: cover; background-repeat: no-repeat;
+        mask-image: linear-gradient(to right,transparent,black 56%);
+        pointer-events: none;
       }
-      html[data-theme="dark"] #summary .purple::after {
-        content: ""; position: absolute; inset: 0 0 0 47%; z-index: -1;
-        background: url("icons/ibno-sort-belt.webp") 62% 55% / cover no-repeat;
-        mask-image: linear-gradient(to right,transparent,black 42%);
-        filter: brightness(.79) saturate(.94); pointer-events: none;
-      }
+      .ibno-workspace #summary .stat-card.purple::after { bottom: 0; filter: brightness(.79) saturate(.94); }
+      html[data-theme="dark"] .ibno-workspace #summary button.stat-card::after { filter: brightness(.72) saturate(.94); }
+      .ibno-workspace #summary .stat-card :is(.label,.value) { text-shadow: 0 0 3px var(--desk-paper), 0 0 6px var(--desk-paper); }
+      .ibno-workspace #summary .stat-card.purple :is(.label,.value) { text-shadow: 0 0 3px rgb(55 27 71), 0 0 6px rgb(55 27 71); }
+      .ibno-workspace #summary .stat-card[data-target="auto-section"]::after { background-image: url("icons/ibno-queue-ready.webp"); }
+      .ibno-workspace #summary .stat-card[data-target="manual-section"]::after { background-image: url("icons/ibno-queue-review.webp"); }
+      .ibno-workspace #summary .stat-card[data-target="repeat-section"]::after { background-image: url("icons/ibno-queue-repeats.webp"); }
+      .ibno-workspace #summary .stat-card[data-target="set-aside-section"]::after { background-image: url("icons/ibno-queue-aside.webp"); }
+      .ibno-workspace #summary .stat-card.purple::after { background-image: url("icons/ibno-sort-belt.webp"); background-position: 62% 55%; }
+      html[data-theme="dark"] #summary .purple { background: var(--rail-plum); }
     }
     .inbound-scanner, .ready-last-scan { display: block; overflow-wrap: anywhere; margin-top: 3px; font-size: 11px; color: var(--text-muted); }
+    /* ── FOCUSED QUEUES (prototype A, 2026-12-16) ───────────────────────── */
+    /* .queue-off is focus only; style.display stays the renderers' own. */
+    .section.queue-off { display: none !important; }
+    body.queue-no-work .work-bar { display: none !important; }
+    body.ibno-workspace #summary { grid-template-columns: repeat(5,minmax(0,1fr)); }
+    .ibno-workspace #summary button.stat-card[aria-current="true"] { box-shadow: inset 0 -4px var(--brand-ink); background: var(--hover-row); }
+    .ibno-workspace #summary button.stat-card:disabled { cursor: default; opacity: .55; }
+    .stat-card.gray { border-color: #6b7280; }
+    #reports-bar > div { font-size: 13px; margin-bottom: 8px !important; }
+    #reports-menu { position: relative; }
+    #copy-flagged-post-sort[data-copy="copied"] { box-shadow: inset 0 -3px var(--success, #15803d); }
+    #copy-flagged-post-sort[data-copy="failed"] { color: var(--danger-ink); border-color: currentColor; }
+    #reports-menu > summary { list-style: none; cursor: pointer; }
+    #reports-menu > summary::after { content: " \25BE"; }
+    #reports-menu > summary[data-held]::after { content: " \00B7  " attr(data-held) " early hidden \25BE"; }
+    .reports-menu-body {
+      position: absolute; right: 0; top: calc(100% + 4px); z-index: 60; display: grid; gap: 6px;
+      width: min(420px, calc(100vw - 32px)); max-height: 70vh; overflow-y: auto; padding: 10px;
+      background: var(--surface); color: var(--text); font-size: 13px;
+      border: 1px solid var(--border-strong); border-radius: 7px; box-shadow: 0 8px 28px rgba(0,0,0,.18);
+    }
+    .early-strip { display: grid; gap: 6px; border-top: 1px solid var(--border); padding-top: 8px; }
+    #copy-selected-post-sort::before { content: "Early rows: "; }
+    #summary [data-target] { scroll-margin-top: calc(var(--header-h, 56px) + var(--work-bar-h, 0px) + 8px); }
+    #manual-section .review-stats { position: relative; border: 0; padding: 0; background: none; }
+    #manual-section .review-stats-body {
+      position: absolute; right: 0; top: calc(100% + 4px); z-index: 40; width: min(520px, 90vw);
+      max-height: 55vh; overflow-y: auto; padding: 4px 12px 10px; background: var(--surface);
+      border: 1px solid var(--border-strong); border-radius: 7px; box-shadow: 0 8px 28px rgba(0,0,0,.18);
+    }
+    @media (max-width: 899px) {
+      .reports-menu-body { position: fixed; left: 16px; right: 16px; top: var(--header-h, 86px); width: auto; }
+      #manual-section .review-stats-body { left: 0; right: auto; width: min(320px, 80vw); }
+    }
+    /* Desk widths: the rows start as high as they can. Two header lines, two toolbar lines. */
+    @media screen and (min-width: 900px) {
+      body.ibno-workspace > header { min-height: 0; padding-block: 6px; margin-bottom: 8px; row-gap: 4px; column-gap: 12px; }
+      .ibno-workspace .header-title h1 { font-size: 23px; }
+      .ibno-workspace header #file-label { flex: 1 1 40px; min-width: 0; }
+      .ibno-workspace .jump-strip { padding-top: 4px; }
+      body.ibno-workspace #manual-section > .section-header.grouped-toolbar {
+        flex-flow: row wrap; align-items: center; gap: 6px 10px; padding-block: 7px;
+      }
+      #manual-section .section-header h2 { font-size: 18px; }
+      #manual-section .tb-view { display: contents; }
+      #manual-section .tb-view > div:first-child { order: 1; }
+      body.ibno-workspace #manual-section .grouped-toolbar .tb-actions { order: 2; margin-left: auto; border: 0; padding: 0; }
+      #manual-section .tb-view-controls { order: 3; flex: 1 1 100%; margin-left: 0; }
+      #manual-section .tb-view-controls .manual-search { flex: 1 1 140px; }
+    }
+    .view-options { display: inline-flex; align-items: center; gap: 6px; }
+    .tb-actions .batch-only:disabled, .checked-code-controls.idle { display: none; }
+    @media (max-width: 640px) {
+      body.ibno-workspace #summary { grid-template-columns: repeat(5,minmax(0,1fr)); }
+      body.ibno-workspace #summary .stat-card { padding: 7px 3px; text-align: center; align-items: center; }
+      body.ibno-workspace #summary .stat-card .label { font-size: 10px; letter-spacing: 0; overflow-wrap: anywhere; }
+      body.ibno-workspace #summary .stat-card .label::before { display: none; }
+      body.ibno-workspace #summary .stat-card .value { font-size: 19px; }
+    }
+
 </style>
   <link rel="stylesheet" href="theme.css">
   <script>(function(){try{if(localStorage.getItem('dashboard_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
@@ -3253,13 +3324,55 @@
        both have to be reachable from the bottom of it, which is what the
        sticky header buys. Chips are built by syncJumpStrip(); hidden until a
        report is loaded, exactly like the button below. -->
-  <div class="jump-strip" id="jump-strip" role="group" aria-label="Jump to a section" hidden></div>
+  <div class="jump-strip" id="jump-strip" role="group" aria-label="Queues" hidden></div>
   <!-- Collapse all / Expand all (#1040). In the sticky header, not in the
        button row below the drop zone, so it is reachable from anywhere on a
        long page. Hidden until a report is loaded, exactly as it was. -->
   <button type="button" class="header-btn" id="collapse-all-btn" style="display:none"
           onclick="toggleAllSections()" title="Fold every section shut, or open them all">&#10996; Collapse all</button>
   <button type="button" class="header-btn" id="scanner-header-toggle" style="display:none" aria-controls="scanner-panel" aria-expanded="false" onclick="toggleScannerActivity('assignments')">Statistics</button>
+  <!-- Flagged Area lookup shortcut. The recurring step of the Post Sort loop
+       (copy the flagged-area tracking #s, paste into Track IDs to Full
+       Barcode), so it lives in the sticky header beside Reports rather than
+       inside it, and only while there is a batch to copy. Its own text is the
+       copy feedback, so an auto-copy or a blocked write reads here even with
+       the Reports menu shut. Id unchanged. -->
+  <button type="button" class="header-btn" id="copy-flagged-post-sort" hidden aria-live="polite"
+          onclick="copyFlaggedLookupBatch()" title="Copies the tracking numbers in your flagged work areas that still need a barcode.">Copy flagged #s (0)</button>
+  <details id="reports-menu" hidden>
+    <summary class="header-btn">Reports</summary>
+    <div class="reports-menu-body">
+    <button class="btn btn-gray" id="post-sort-barcode-load-btn" onclick="document.getElementById('post-sort-barcode-file-input').click()" style="display:none" title="Load the Track IDs to Full Barcode lookup's result CSV — joins onto these rows by tracking number">&#8593; Load barcode lookup CSV</button>
+    <button class="btn btn-gray" id="post-sort-load-btn" onclick="document.getElementById('post-sort-file-input').click()">&#8593; Load Post Sort report</button>
+    <button class="btn btn-gray" id="post-sort-clear-btn" onclick="clearPostSortLane()" style="display:none">&larr; Clear early</button>
+    <!-- Track IDs to Full Barcode lookup result — CSV ONLY (notes/report-registry.md:
+         never open this file in Excel, it destroys the 34-char barcode's precision;
+         reading it as text here never round-trips through Excel so that risk does
+         not apply to this input, but only a .csv is accepted to keep it that way). -->
+    <input type="file" id="post-sort-barcode-file-input" accept=".csv,text/csv"
+      onchange="handlePostSortBarcodeFile(this.files[0])">
+  <!-- The early (Post Sort) strip (#662), in the Reports menu since the desk
+         pass of 2026-12-16. Ids are unchanged; only the row-checked copy
+         button stays with the rows, in the review toolbar. -->
+    <div class="early-strip">
+    <span style="font-weight:600">&#9201; Post Sort (early)</span>
+    <span class="badge" id="post-sort-badge">0</span>
+    <span class="filter-note">pre-fills Goes To only &mdash; never offers a code</span>
+    <!-- THE IN-SHIFT RE-DROP (#1042 keeps this button exactly where #662 put
+         it, and it is NOT a duplicate control). #drop-zone's #dz-post-sort-btn
+         is the COLD-PAGE load; this one is Tyler's documented daily loop —
+         load Post Sort, review, park, code, RE-DROP, repeat (see the
+         ingestPostSortRecords comment on that loop) — which happens while a
+         report is on screen and the drop zone therefore is not. The two are
+         never visible at the same moment, and both click the same
+         #post-sort-file-input, which now lives out by #file-input. -->
+    <!-- The disposition fold's only control. Always states the count it is
+         holding back, so folded rows are never a silent absence (constraint 1,
+         map #608). -->
+    <div id="post-sort-fold" style="display:none;margin:0;font-size:13px;color:var(--text-muted);width:100%;"></div>
+  </div>
+    </div>
+  </details>
   <span id="file-label">No file loaded</span>
   <button type="button" class="header-btn" id="desktop-rail-toggle" aria-controls="desk-tools" aria-expanded="true"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg><span>Hide desk tools</span></button>
   <button type="button" class="desk-tools-disclosure" id="desk-tools-disclosure" aria-controls="desk-tools-actions" aria-expanded="false"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4zM4 9h16M9 9v11"/></svg>Desk tools<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m7 10 5 5 5-5"/></svg></button>
@@ -3705,6 +3818,14 @@
   accept=".csv,text/csv,.xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
   onchange="handlePostSortFile(this.files[0])">
 
+<!-- Report intake, reachable from every queue (prototype A, 2026-12-16). The
+     status lines sit outside the disclosure so a refused load is never hidden
+     behind a closed menu, including on the cold page. -->
+<div id="reports-bar">
+    <div id="post-sort-status" style="display:none;margin:0;font-size:13px;color:var(--text-faint);width:100%;"></div>
+    <div id="post-sort-barcode-status" style="display:none;margin:0;font-size:13px;color:var(--text-faint);width:100%;"></div>
+</div>
+
 <div id="summary">
   <button type="button" class="stat-card green" data-target="auto-section">
     <span class="label">Ready to Enter</span>
@@ -3726,6 +3847,10 @@
   <button type="button" class="stat-card blue" data-target="repeat-section">
     <span class="label">Repeats</span>
     <span class="value" id="stat-repeat">0</span>
+  </button>
+  <button type="button" class="stat-card gray" data-target="set-aside-section">
+    <span class="label">Set aside</span>
+    <span class="value" id="stat-aside">0</span>
   </button>
 </div>
 
@@ -3927,7 +4052,7 @@
           title="Rows you confirmed you assigned, whether or not a card was printed for them (#993). They wait in the Set aside group at the page bottom, still fully codeable, and reset on a new sort day. Click to open them."></button>
       </div>
       <div class="tb-view-controls">
-          <div class="queue-view-switch" role="group" aria-label="Queue presentation">
+          <div class="view-options"><div class="queue-view-switch" role="group" aria-label="Queue presentation">
             <button type="button" id="manual-view-table" data-queue-view="table" aria-pressed="true">Table</button>
             <button type="button" id="manual-view-cards" data-queue-view="cards" aria-pressed="false">Cards</button>
           </div>
@@ -3935,7 +4060,7 @@
              shared with Other work areas below it (same rows, same columns). The
              button prints its own hidden count so a hidden column always leaves a
              counted trace (the findability rule, #611). -->
-        <button class="btn btn-gray col-btn" id="columns-btn-manual" data-col-table="manual" aria-haspopup="true" aria-expanded="false" title="Reorder, resize or hide the columns on this table. Your arrangement is saved and survives new reports and new sort days.">&#8801; Columns</button>
+        <button class="btn btn-gray col-btn" id="columns-btn-manual" data-col-table="manual" aria-haspopup="true" aria-expanded="false" title="Reorder, resize or hide the columns on this table. Your arrangement is saved and survives new reports and new sort days.">&#8801; Columns</button></div>
         <button type="button" class="btn btn-purple" id="manual-search-batch" aria-controls="manual-search">Scan / paste list</button>
         <select class="sort-select queue-search-scope" id="manual-search-scope" aria-label="Search field for manual review">
           <option value="">Row text</option>
@@ -3971,77 +4096,33 @@
              tracking #s / full barcodes (honoring the Copy-as toggle), one per line, WITHOUT
              coding them — for pasting into FTrack to research before deciding a code. -->
         <button class="btn btn-gray" id="mine-select-shown" type="button" onclick="selectOnlyShown('mine')" title="Replace this queue’s selection with the visible package rows" disabled>Select only shown (0)</button>
-        <span class="checked-code-controls">
+        <span class="checked-code-controls idle">
           <input type="text" id="chosen-code-mine" class="code-input-mini" list="common-codes" maxlength="5" placeholder="Code…" aria-label="Code for checked packages in Needs Manual Review" autocomplete="off" oninput="updateChosenCodeButton('mine')">
           <button type="button" id="apply-chosen-mine" class="btn btn-gray" disabled onclick="applyChosenCode('mine')">Apply code (0)</button>
         </span>
         <small id="chosen-code-skipped-mine" class="filter-note showing-note" hidden></small>
         <small id="coded-batch-mine" class="filter-note showing-note coded-batch" role="status" aria-live="polite" hidden></small>
-        <button class="btn btn-gray" id="copy-selected-manual" onclick="copySelectedManual()" disabled title="Copy the checked rows (tracking # or full barcode per the Copy-as toggle) to paste into FTrack — does not code them">Copy selected (0)</button>
+        <button class="btn btn-gray batch-only" id="copy-selected-manual" onclick="copySelectedManual()" disabled title="Copy the checked rows (tracking # or full barcode per the Copy-as toggle) to paste into FTrack — does not code them">Copy selected (0)</button>
         <!-- Print a barcode sheet for the checked rows: full scan barcode + the
              typed Goes To area on each card. Read-only, never codes a row. -->
         <button class="btn btn-gray" id="select-area-mine" onclick="selectRowsWithArea('mine')" title="Check every row in this section that has a Goes To area and has not been barcoded yet — the outstanding batch, so a second click never reprints cards you already have (#733)">&#10003; Select with area, not barcoded (0)</button>
-        <button class="btn btn-gray" id="barcode-selected-manual" onclick="barcodeSelected('mine')" disabled title="Print a barcode sheet for the checked rows (full barcode + Goes To area) — does not code them">&#9612;&#9613;&#9612; Barcode selected (0)</button>
-        <button class="btn btn-gray" id="mark-done-manual" onclick="markSelectedDone('mine')" disabled title="Mark the checked rows as done without printing anything (#993). For packages already assigned to you, where you never generated cards. Opens the same confirm panel, writes no code.">&#9989; Mark selected as done (0)</button>
+        <button class="btn btn-gray batch-only" id="barcode-selected-manual" onclick="barcodeSelected('mine')" disabled title="Print a barcode sheet for the checked rows (full barcode + Goes To area) — does not code them">&#9612;&#9613;&#9612; Barcode selected (0)</button>
+        <button class="btn btn-gray batch-only" id="mark-done-manual" onclick="markSelectedDone('mine')" disabled title="Mark the checked rows as done without printing anything (#993). For packages already assigned to you, where you never generated cards. Opens the same confirm panel, writes no code.">&#9989; Mark selected as done (0)</button>
+        <button class="btn btn-gray batch-only" id="copy-selected-post-sort" onclick="copySelectedPostSort()" disabled title="Copy the checked rows (tracking # or full barcode per the Copy-as toggle). Tracking # to paste into the Track IDs to Full Barcode lookup; barcode once that lookup's result is loaded from Reports.">Copy selected (0)</button>
       </div>
+      <details class="review-stats" id="review-stats" ontoggle="if (this.open) applyManualSearch()">
+    <summary>Work area breakdown</summary>
+    <div class="review-stats-body"><p>Open review rows matching your filters, grouped by inbound work area.</p>
+    <ul id="review-area-counts"></ul></div>
+  </details>
     </div>
   </div>
-  <!-- Issue #662: the "early strip" — everything the deleted #post-sort-section
-       box used to carry (badge, fold toggle, Clear early, load buttons, both
-       file inputs, both status lines, the tracking-number Copy selected for
-       the barcode lookup loop) lives here now, on the ground Needs Manual
-       Review section's own header, above the table. Element ids are UNCHANGED
-       from the #634/#635/#649/#657/#658 lane (#post-sort-badge, #post-sort-fold,
-       .postsort-check, clearPostSortLane()) so every prior test that locked
-       down the fold behaviour (issue #657, PR #658's four code-review fixes)
-       still finds the same controls by the same selectors.
-
-       #703 retires two of them: #post-sort-tbody and #post-sort-select-all.
-       Both described the early lane's own ROWS, and the rows moved into the
-       lane proper — the strip here is about the REPORT (load it, clear it, fold
-       it, copy its lookup batch), which is the part that genuinely belongs to
-       one report rather than to one lane. -->
   <!-- The merged section's chip row: All (shortcut A), Express / Ground, the
        need-based buckets, then Out of area / Multi-stop / Hide no-address.
        Every chip carries a live count over the working list with parked and
        503 rows excluded. Buckets are keyed on what a row NEEDS and never on
        its service. -->
   <div class="chips merged-chips" id="manual-chips" style="display:none"></div>
-  <details class="review-stats" id="review-stats" ontoggle="if (this.open) applyManualSearch()">
-    <summary>Work area breakdown</summary>
-    <p>Open review rows matching your filters, grouped by inbound work area.</p>
-    <ul id="review-area-counts"></ul>
-  </details>
-  <div class="early-strip" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 20px;border-bottom:1px solid var(--border);font-size:13px;">
-    <span style="font-weight:600">&#9201; Post Sort (early)</span>
-    <span class="badge" id="post-sort-badge">0</span>
-    <span class="filter-note">pre-fills Goes To only &mdash; never offers a code</span>
-    <button class="btn btn-gray" id="copy-selected-post-sort" onclick="copySelectedPostSort()" disabled title="Copy the checked rows (tracking # or full barcode per the Copy-as toggle). Tracking # to paste into the Track IDs to Full Barcode lookup; barcode once that lookup's result is loaded back in below.">Copy selected (0)</button>
-    <button class="btn btn-gray" id="copy-flagged-post-sort" onclick="copyFlaggedLookupBatch()" disabled title="One click: copies the tracking numbers for rows in YOUR flagged work areas (the same list as the Flagged Work Areas setting above) that still need the barcode lookup — skips rows the loaded reports already resolved and barcode conflicts. Paste straight into the Track IDs to Full Barcode lookup.">Copy flagged-area tracking #s (0)</button>
-    <button class="btn btn-gray" id="post-sort-barcode-load-btn" onclick="document.getElementById('post-sort-barcode-file-input').click()" style="display:none" title="Load the Track IDs to Full Barcode lookup's result CSV — joins onto these rows by tracking number">&#8593; Load barcode lookup CSV</button>
-    <!-- THE IN-SHIFT RE-DROP (#1042 keeps this button exactly where #662 put
-         it, and it is NOT a duplicate control). #drop-zone's #dz-post-sort-btn
-         is the COLD-PAGE load; this one is Tyler's documented daily loop —
-         load Post Sort, review, park, code, RE-DROP, repeat (see the
-         ingestPostSortRecords comment on that loop) — which happens while a
-         report is on screen and the drop zone therefore is not. The two are
-         never visible at the same moment, and both click the same
-         #post-sort-file-input, which now lives out by #file-input. -->
-    <button class="btn btn-gray" id="post-sort-load-btn" onclick="document.getElementById('post-sort-file-input').click()">&#8593; Load Post Sort report</button>
-    <button class="btn btn-gray" id="post-sort-clear-btn" onclick="clearPostSortLane()" style="display:none">&larr; Clear early</button>
-    <!-- Track IDs to Full Barcode lookup result — CSV ONLY (notes/report-registry.md:
-         never open this file in Excel, it destroys the 34-char barcode's precision;
-         reading it as text here never round-trips through Excel so that risk does
-         not apply to this input, but only a .csv is accepted to keep it that way). -->
-    <input type="file" id="post-sort-barcode-file-input" accept=".csv,text/csv"
-      onchange="handlePostSortBarcodeFile(this.files[0])">
-    <div id="post-sort-status" style="display:none;margin:0;font-size:13px;color:var(--text-faint);width:100%;"></div>
-    <!-- The disposition fold's only control. Always states the count it is
-         holding back, so folded rows are never a silent absence (constraint 1,
-         map #608). -->
-    <div id="post-sort-fold" style="display:none;margin:0;font-size:13px;color:var(--text-muted);width:100%;"></div>
-    <div id="post-sort-barcode-status" style="display:none;margin:0;font-size:13px;color:var(--text-faint);width:100%;"></div>
-  </div>
   <div class="section-table-scroll">
     <table>
       <thead>
@@ -4191,16 +4272,16 @@
         <div class="action-group" role="group" aria-label="Checked rows">
           <span class="scope-cap">Checked rows</span>
           <button class="btn btn-gray" id="other-select-shown" type="button" onclick="selectOnlyShown('other')" title="Replace this queue’s selection with the visible package rows" disabled>Select only shown (0)</button>
-          <span class="checked-code-controls">
+          <span class="checked-code-controls idle">
             <input type="text" id="chosen-code-other" class="code-input-mini" list="common-codes" maxlength="5" placeholder="Code…" aria-label="Code for checked packages in Other work areas" autocomplete="off" oninput="updateChosenCodeButton('other')">
             <button type="button" id="apply-chosen-other" class="btn btn-gray" disabled onclick="applyChosenCode('other')">Apply code (0)</button>
           </span>
           <small id="chosen-code-skipped-other" class="filter-note showing-note" hidden></small>
           <small id="coded-batch-other" class="filter-note showing-note coded-batch" role="status" aria-live="polite" hidden></small>
-          <button class="btn btn-gray" id="copy-selected-other-areas" onclick="copySelectedManual('other')" disabled title="Copy the checked rows (tracking # or full barcode per the Copy-as toggle) to paste into FTrack — does not code them">Copy selected (0)</button>
+          <button class="btn btn-gray batch-only" id="copy-selected-other-areas" onclick="copySelectedManual('other')" disabled title="Copy the checked rows (tracking # or full barcode per the Copy-as toggle) to paste into FTrack — does not code them">Copy selected (0)</button>
           <button class="btn btn-gray" id="select-area-other" onclick="selectRowsWithArea('other')" title="Check every row here that has a Goes To area and has not been barcoded yet — the outstanding batch, so a second click never reprints cards you already have (#733)">&#10003; Select with area, not barcoded (0)</button>
-          <button class="btn btn-gray" id="barcode-selected-other-areas" onclick="barcodeSelected('other')" disabled title="Print a barcode sheet for the checked rows (full barcode + Goes To area) — does not code them">&#9612;&#9613;&#9612; Barcode selected (0)</button>
-          <button class="btn btn-gray" id="mark-done-other-areas" onclick="markSelectedDone('other')" disabled title="Mark the checked rows as done without printing anything (#993). For packages already assigned to you, where you never generated cards. Opens the same confirm panel, writes no code.">&#9989; Mark selected as done (0)</button>
+          <button class="btn btn-gray batch-only" id="barcode-selected-other-areas" onclick="barcodeSelected('other')" disabled title="Print a barcode sheet for the checked rows (full barcode + Goes To area) — does not code them">&#9612;&#9613;&#9612; Barcode selected (0)</button>
+          <button class="btn btn-gray batch-only" id="mark-done-other-areas" onclick="markSelectedDone('other')" disabled title="Mark the checked rows as done without printing anything (#993). For packages already assigned to you, where you never generated cards. Opens the same confirm panel, writes no code.">&#9989; Mark selected as done (0)</button>
         </div>
         <!-- ALL, not the search slice (#704, #789). See otherAreasAllRows(). -->
         <div class="action-group" role="group" aria-label="Whole section, not the search">
@@ -9444,6 +9525,7 @@ function updateOtherAreasLine() {
   const section = document.getElementById('other-areas-section');
   if (section) section.style.display = n ? 'block' : 'none';
   if (!n) collapseOtherAreas();
+  syncJumpStrip();
 }
 
 // Copy all / Barcode all for Other work areas (#704, spec #690 story 27).
@@ -9558,6 +9640,10 @@ function toggleSetAside() {
 // (transient, like every other view state on this page) and is NOT persisted:
 // which tab was open last sort is not information about this one.
 let setAsideTab = 'parked';
+// The queue on screen (see FOCUSED QUEUES). Declared up here because renderers
+// that run during boot reach syncQueueFocus().
+let activeQueue = 'manual-section';
+let queueMemory = {};
 // Whether Tyler picked this tab himself. renderSetAside lands him on a tab
 // that has rows, which is right on a fresh render and wrong the moment he has
 // deliberately opened the empty one — a control that undoes his click on the
@@ -9749,8 +9835,7 @@ function revealSetAside(tab) {
   setSetAsideOpen(true);
   setAsideTabPinned = true;   // the chip named a tab; the next render honours it
   selectSetAsideTab(tab);
-  const section = document.getElementById('set-aside-section');
-  if (section && section.scrollIntoView) section.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  openQueue('set-aside-section');
 }
 
 // togglePark(label) -> park or unpark one row, and the ONLY writer of parked
@@ -10259,6 +10344,10 @@ function renderSetAside() {
   // parked count alone, which would have hidden a full 503s tab (#699), and
   // keying it on three would hide a full assigned tab the same way (#734).
   if (section) section.style.display = anything ? 'block' : 'none';
+  // The Set aside card: the sum of this desk's own tab badges.
+  document.getElementById('stat-aside').textContent = PageNav.setAsideCount(
+    { parked: n, filed503: n503, assigned: nAssigned, station: nStation, misloads: misloadSplit(rowsMisloads).open.length, missorts: missorts.openCount });
+  syncJumpStrip();
   const badge = document.getElementById('parked-badge');
   if (badge) badge.textContent = n;
   const chip = document.getElementById('manual-parked-chip');
@@ -11508,6 +11597,7 @@ function missortTabData() {
   const sent = Object.keys(store.sent).length;
   return {
     model, store, rows, loadingErrors, splitRows, codedRows, deskCoded, results, noReport,
+    openCount: supervisorSurfacesAllowed() ? rows.filter(row => !deskCoded.has(row.label)).length : 0,
     counts: noReport ? { sent, done: 0 } : MissortTracker.counts(results),
     visible: supervisorSurfacesAllowed() && (rows.length + loadingErrors.length + splitRows.length + codedRows.length + sent) > 0,
   };
@@ -11805,7 +11895,7 @@ function renderMissortsTab(data) {
   // THE BADGE COUNTS THE MISSORTS LEFT TO WORK (like Misloads): coded here do not count,
   // and nothing from the other three lists does.
   const badge = document.getElementById('missorts-badge');
-  if (badge) badge.textContent = d.rows.filter(r => !d.deskCoded.has(r.label)).length;
+  if (badge) badge.textContent = d.openCount;
   // Tick state follows the list: a label that left it is no longer ticked.
   const live = new Set(d.rows.concat(d.loadingErrors, d.splitRows).map(r => r.label));
   missortsChecked = new Set([...missortsChecked].filter(l => live.has(l)));
@@ -12067,7 +12157,7 @@ function onPageDrop(e) {
   const file = e.dataTransfer.files && e.dataTransfer.files[0];
   // A stray drop still changes nothing, but it SAYS so (#1183 review): a report dropped
   // here must not look like it loaded.
-  const notTaken = () => flashVanLine('Nothing was loaded. To load a new report, use \u2190 Load New File or Load Post Sort report.');
+  const notTaken = () => flashVanLine('Nothing was loaded. To load a new report, use \u2190 Load New File or open Reports and choose Load Post Sort report.');
   if (!file || !/\.(csv|xlsx|xls)$/i.test(file.name || '')) { notTaken(); return; }
   const reader = new FileReader();
   reader.onload = () => {
@@ -15141,6 +15231,7 @@ function updateBulkButtons() {
       '"][data-bulk="' + btn.dataset.code + '"] .manual-check:checked').length;
     btn.textContent = 'Apply ' + btn.dataset.code + ' to ' + n + ' checked';
     btn.disabled = n === 0;
+    btn.hidden = n === 0;
   });
   // Each lane's "Copy selected" counts only its own checked rows (research copy,
   // no coding), so an express research copy never carries a ground package.
@@ -15290,6 +15381,8 @@ function updateChosenCodeButton(laneKey) {
   const code = field.value.trim();
   const {targets, skipped} = chosenCodePlan(laneKey);
   button.disabled = !code || !targets.length;
+  // Batch controls are contextual: nothing checked, nothing to apply a code to.
+  button.parentElement.classList.toggle('idle', !targets.length && !skipped.size);
   button.textContent = 'Apply ' + (code || 'code') + ' (' + targets.length + ')';
   const note = document.getElementById('chosen-code-skipped-' + laneKey);
   note.hidden = !skipped.size;
@@ -16294,6 +16387,7 @@ function renderResults({ auto, manual, dayType, glitch, scannedAuto = [], partia
     renderResolvedSection();
   } else {
     document.getElementById('resolved-section').style.display = 'none';
+    syncJumpStrip();
     document.getElementById('resolved-badge').textContent = '0';
     // Hidden is not empty: the table still holds the rows a dropped misload
     // record drew (#1043), so clear it rather than leave a stale 65 in the DOM.
@@ -21480,7 +21574,7 @@ let postSortCopyFeedbackSeq = 0;
 // setPostSortStatusEl(id, msg, isError) -> shared body for postSortStatus and
 // postSortBarcodeStatus (issue #635 added the second status line, for the
 // barcode-lookup ingest, without duplicating this styling logic).
-function setPostSortStatusEl(id, msg, isError) {
+function setPostSortStatusEl(id, msg, isError, opts) {
   const el = document.getElementById(id);
   if (!el) return;
   el.textContent = msg || '';
@@ -21493,12 +21587,15 @@ function setPostSortStatusEl(id, msg, isError) {
   // --brand-ink, the same per-tool token pattern already used in this file),
   // so the color is theme-correct without theme.css needing to know about it.
   el.style.color = isError ? 'var(--danger-ink)' : 'var(--text-faint)';
+  // noScroll: the failure is already on a sticky-header control, and yanking
+  // the page would lose his Work mode place for nothing.
+  if (isError && !(opts && opts.noScroll) && el.scrollIntoView) el.scrollIntoView({ block: 'center' });
 }
 function postSortStatus(msg, isError) {
   setPostSortStatusEl('post-sort-status', msg, isError);
 }
-function postSortBarcodeStatus(msg, isError) {
-  setPostSortStatusEl('post-sort-barcode-status', msg, isError);
+function postSortBarcodeStatus(msg, isError, opts) {
+  setPostSortStatusEl('post-sort-barcode-status', msg, isError, opts);
 }
 
 // ─── WHO BROKE: THE REPORT, OR THE TOOL? (#731) ───────────────────────────────
@@ -21985,9 +22082,18 @@ function ingestPostSortRecords(records, fileName, codedMissorts) {
 // Post Sort report loads, the flagged-area tracking numbers are ALREADY on
 // the clipboard, ready to paste into the Track IDs to Full Barcode lookup.
 // The browser can refuse an async clipboard write (transient activation may
-// not survive the file parse), so a refusal points at the "Copy flagged-area
-// tracking #s" button rather than failing silently — the button is always
+// not survive the file parse), so a refusal points at the header's "Copy
+// flagged #s" button rather than failing silently — the button is always
 // there as the one-click fallback.
+//
+// Header button feedback, keyed to the batch it describes (flaggedBatchSig),
+// so a refresh that changes the batch drops it rather than showing an old
+// result against new rows.
+var flaggedCopySeq = 0;
+var flaggedCopyFeedback = null;
+var displayedFlaggedBatch = '';
+function flaggedBatchSig(sel) { return sel.batch.join('\n'); }
+
 // flaggedBatchSelection() -> the NEXT paste batch for the Track IDs to Full
 // Barcode lookup, capped at PostSortLane.BARCODE_BATCH_SIZE (300) rows.
 //
@@ -22010,14 +22116,40 @@ function flaggedBatchSelection() {
 function autoCopyFlaggedLookupBatch() {
   const sel = flaggedBatchSelection();
   if (!sel.batch.length) {
+    flaggedCopyFeedback = null;
     postSortBarcodeStatus('No rows in your flagged work areas need the barcode lookup.', false);
     return;
   }
-  ToolHelpers.copyText(sel.batch.join('\n')).then(function () {
+  writeFlaggedBatch(sel, true);
+}
+
+// writeFlaggedBatch(sel, auto) -> the one clipboard write behind both the
+// auto-copy on a Post Sort load and the header button. The outcome lands on
+// the header button (visible with Reports shut) and on the status line. A
+// result that arrives after a newer copy, a re-drop or a clear is dropped, so
+// a slow promise can never paint an old batch's success over a new one.
+function writeFlaggedBatch(sel, auto) {
+  const seq = ++flaggedCopySeq;
+  const n = sel.batch.length;
+  return ToolHelpers.copyText(sel.batch.join('\n')).then(function () {
+    if (seq !== flaggedCopySeq) return;
+    flaggedCopyFeedback = { state: 'copied', text: '\u2713 ' + (auto ? 'Auto-copied (' : 'Copied (') + n + ')' };
+    updateFlaggedCopyButton();
     postSortBarcodeStatus(PostSortLane.describeBarcodeBatch(sel) +
-      ' Paste into the Track IDs to Full Barcode lookup, then drop its CSV into the same Load box.', false);
+      ' Paste into the Track IDs to Full Barcode lookup, then load its result CSV from Reports.', false);
+    setTimeout(function () {
+      if (seq !== flaggedCopySeq || !flaggedCopyFeedback || flaggedCopyFeedback.state !== 'copied') return;
+      flaggedCopyFeedback = null;
+      updateFlaggedCopyButton();
+    }, 1800);
   }).catch(function () {
-    postSortBarcodeStatus('Auto-copy was blocked by the browser — click "Copy flagged-area tracking #s" above, then paste into the Track IDs to Full Barcode lookup.', true);
+    if (seq !== flaggedCopySeq) return;
+    // No auto-revert on failure (see copyWithFeedback's note): it stands until
+    // he clicks again or the batch changes.
+    flaggedCopyFeedback = { state: 'failed', text: '\u26a0 Copy blocked \u00b7 retry (' + n + ')' };
+    updateFlaggedCopyButton();
+    postSortBarcodeStatus((auto ? 'Auto-copy was blocked by the browser' : 'Could not copy to the clipboard') +
+      ' — nothing was copied. Click "Copy flagged #s" in the header to try again.', true, { noScroll: true });
   });
 }
 
@@ -22472,14 +22604,11 @@ function copyFlaggedLookupBatch() {
   const sel = flaggedBatchSelection();
   if (!sel.batch.length) return;
   // Same clipboard-failure discipline as copySelectedPostSort (#635 finding
-  // 7): wait for the real outcome, never mark success before it.
-  ToolHelpers.copyText(sel.batch.join('\n')).then(() => {
-    postSortStatus(PostSortLane.describeBarcodeBatch(sel) +
-      ' Paste into the Track IDs to Full Barcode lookup, then load its result CSV back in above.', false);
-  }).catch(() => {
-    postSortBarcodeStatus('Could not copy to the clipboard — try again.', true);
-  });
+  // 7): wait for the real outcome, never mark success before it. Always
+  // re-copies, even a batch it copied a moment ago.
+  writeFlaggedBatch(sel, false);
 }
+
 
 // updateFlaggedCopyButton() -> keep the button's count and disabled state in
 // step with postSortItems. Called from renderEarlyLane (next to
@@ -22496,12 +22625,23 @@ function updateFlaggedCopyButton() {
   // again in the status line after the copy.
   const sel = flaggedBatchSelection();
   const n = sel.batch.length;
-  btn.textContent = 'Copy flagged-area tracking #s (' + n + ')';
+  const sig = flaggedBatchSig(sel);
+  if (displayedFlaggedBatch !== sig) {
+    displayedFlaggedBatch = sig;
+    flaggedCopyFeedback = null;
+    flaggedCopySeq++;   // a copy still in flight belongs to the old batch
+  }
+  // Shown only when there is a batch to copy: no disabled stub in the header.
+  btn.hidden = n === 0;
   btn.disabled = n === 0;
-  btn.title = sel.batchCount > 1
+  const fb = flaggedCopyFeedback;
+  btn.textContent = fb ? fb.text : 'Copy flagged #s (' + n + ')';
+  if (fb) btn.dataset.copy = fb.state; else delete btn.dataset.copy;
+  btn.title = (sel.batchCount > 1
     ? 'Batch ' + sel.batchIndex + ' of ' + sel.batchCount + ' — ' + sel.pendingCount +
       ' rows still need the lookup. Copy this batch, run it, load the CSV back in, then click again for the next.'
-    : 'Copies the tracking numbers in your flagged work areas that still need a barcode.';
+    : 'Copies the ' + n + ' tracking numbers in your flagged work areas that still need a barcode, for the Track IDs to Full Barcode lookup.') +
+    ' Click again any time to re-copy.';
 }
 
 // postSortBarcodeTagHtml(item) -> the "awaiting barcode" / "barcode conflict"
@@ -22980,6 +23120,11 @@ function renderPostSortFoldToggle(foldedCount, visibleCount, misloadCount, mislo
   // "nothing is folded" case — otherwise ticking cards off a lane where every
   // row is in a flagged area would show no progress anywhere.
   const doneNow = barcodeDoneSummary();
+  const held = document.querySelector('#reports-menu > summary');
+  if (held) {
+    if (postSortItems.length && foldedCount && !postSortShowAll) held.dataset.held = foldedCount;
+    else delete held.dataset.held;
+  }
   if (!postSortItems.length || (!foldedCount && !doneNow.done)) {
     host.style.display = 'none';
     return;
@@ -24182,6 +24327,8 @@ function setWorkMode(on, opts) {
   const was = workModeOn;
   workModeOn = !!on;
   document.body.classList.toggle('work-mode', workModeOn);
+  // A gesture (copy !== false) that turns the loop on takes him to its rows.
+  if (workModeOn && !was && o.copy !== false && !queueHasWork()) openQueue('manual-section');
   if (workModeOn && !was) {
     workCollapsedBefore = Object.assign({}, manualCollapsed);
     expandAllManualGroups();
@@ -24574,6 +24721,7 @@ function aModalIsOpen() {
 // are display:none, the standing landmine), so it says so rather than silently
 // doing nothing.
 function resumeWorkLoop() {
+  if (!queueHasWork()) openQueue('manual-section');
   const labels = workLabels();
   if (!labels.length) {
     if (workProgressLabels().length) flashGoesToNote('Open a bucket first — no rows are on screen');
@@ -24644,6 +24792,8 @@ document.addEventListener('keydown', e => {
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
   if (e.key === 'w' || e.key === 'W') { e.preventDefault(); setWorkMode(!workModeOn); return; }
   if (!workModeOn) return;
+  // Off a work queue the arrows are the browser's again.
+  if (e.key.startsWith('Arrow') && !queueHasWork()) return;
   if (e.key === 'Escape') { e.preventDefault(); setWorkMode(false); }
   else if (e.key === 'ArrowDown') { e.preventDefault(); stepWork(1); }
   else if (e.key === 'ArrowUp') { e.preventDefault(); stepWork(-1); }
@@ -26938,6 +27088,7 @@ function undoResolveRecord(label) {
     resolvedItems = resolvedItems.filter(i => i !== item);
     if (resolvedItems.length === 0) {
       document.getElementById('resolved-section').style.display = 'none';
+      syncJumpStrip();
       // Hidden is not empty: clear the table too, so no stale row waits there
       // for the next write to repaint it.
       document.getElementById('resolved-tbody').innerHTML = '';
@@ -26995,6 +27146,7 @@ function undoResolveRecord(label) {
     // its badge too, so an undone batch leaves no stale coded row waiting in Manually Resolved.
     document.getElementById('resolved-tbody').innerHTML = '';
     document.getElementById('resolved-badge').textContent = '0';
+    syncJumpStrip();
   } else {
     renderResolvedSection();
   }
@@ -27043,6 +27195,7 @@ function renderResolvedSection() {
     }
   });
   document.getElementById('resolved-section').style.display = 'block';
+  syncJumpStrip();
 }
 
 function copyResolvedTable() {
@@ -27185,6 +27338,7 @@ function confirmAndClearResolved(actionLabel) {
   if (!confirm(actionLabel + ' will clear ' + resolvedItems.length + ' resolved item(s). Continue?')) return false;
   resolvedItems = [];
   document.getElementById('resolved-section').style.display = 'none';
+  syncJumpStrip();
   document.getElementById('resolved-badge').textContent = '0';
   return true;
 }
@@ -28367,6 +28521,7 @@ function resetApp() {
   // loads on screen and nothing empty above them, which is the whole ticket.
   // #manual-tbody's own stale markup is still cleared below.
   document.getElementById('resolved-section').style.display = 'none';
+  syncJumpStrip();
   document.getElementById('repeat-section').style.display  = 'none';
   document.getElementById('file-label').textContent = 'No file loaded';
   document.getElementById('file-input').value = '';
@@ -28515,7 +28670,7 @@ function initCollapsibleSections() {
     }
     const header = sec.querySelector('.section-header');
     if (header) header.addEventListener('click', e => {
-      if (e.target.closest('button, a, select, input')) return; // action controls, not a collapse
+      if (e.target.closest('button, a, select, input, details')) return; // action controls, not a collapse
       sec.classList.toggle('collapsed');
       // #1040: an explicit gesture, which is the only kind this store records.
       rememberSectionOpen(sec.id, !sec.classList.contains('collapsed'));
@@ -28606,6 +28761,10 @@ function applyViewCollapse(opts) {
   });
   setOtherAreasOpen(ViewCollapse.isSectionOpen(viewCollapse, 'other-areas-section'));
   setSetAsideOpen(ViewCollapse.isSectionOpen(viewCollapse, 'set-aside-section'));
+  // The focused queue is the whole page, so a load never leaves it folded.
+  // Not written to the store: he did not open anything.
+  const focused = document.getElementById(activeQueue);
+  if (deskLoaded() && queueAvailable(focused)) unfoldQueue(focused);
   // Buckets too. resetViewControls() has just closed all three; this re-opens
   // the ones he had open. Work mode, which is the resting state (#697), opens
   // every bucket again a few lines later in renderResults — that is Work mode's
@@ -28747,6 +28906,8 @@ function syncHeaderOffset() {
 function sectionHidden(sec) {
   if (!sec) return true;
   if (sec.style.display === 'none') return true;
+  // A queue the focus is merely not showing still exists and keeps its chip.
+  if (sec.classList.contains('queue-off')) return false;
   const view = sec.ownerDocument && sec.ownerDocument.defaultView;
   if (!view || !view.getComputedStyle) return false;
   return view.getComputedStyle(sec).display === 'none';
@@ -28795,6 +28956,7 @@ function jumpSectionModel() {
 function syncJumpStrip() {
   const strip = document.getElementById('jump-strip');
   if (!strip) return;
+  syncQueueFocus();
   const entries = PageNav.stripEntries(jumpSectionModel());
   // NO REPORT ON SCREEN -> NO STRIP, however many sections happen to be visible
   // behind the drop zone (#1041 verify, finding A).
@@ -28820,7 +28982,7 @@ function syncJumpStrip() {
   // Deliberately not gated on the Collapse all button instead: that button is
   // revealed AFTER applyViewCollapse() runs, so a strip keyed to it came up
   // empty on the very drop that should have filled it.
-  strip.hidden = noReportLoaded() || entries.length < 2;
+  strip.hidden = !deskLoaded() || entries.length < 2;
   // A HIDDEN STRIP CARRIES NO CHIPS. `hidden` alone left the single surviving
   // chip — Needs Manual Review, the one section that is on screen with no
   // report loaded — sitting in the markup with a stale count on it, invisible
@@ -28837,7 +28999,7 @@ function syncJumpStrip() {
       chip.type = 'button';
       chip.className = 'jump-chip';
       chip.dataset.target = e.id;
-      chip.title = 'Jump to ' + e.label;
+      chip.title = 'Show ' + e.label;
       chip.appendChild(document.createTextNode(e.label));
       const n = document.createElement('span');
       n.className = 'n';
@@ -28906,35 +29068,139 @@ function markCurrentSection() {
   const docEl = document.documentElement;
   const atBottom = PageNav.atPageBottom(
     window.scrollY, window.innerHeight, docEl ? docEl.scrollHeight : 0);
-  const cur = PageNav.currentSectionId(tops, pageHeaderHeight(), atBottom);
+  // With a report loaded only the focused queue is on screen, so it is "where
+  // am I"; the scroll position has nothing left to disambiguate.
+  const cur = !deskLoaded()
+    ? PageNav.currentSectionId(tops, pageHeaderHeight(), atBottom) : activeQueue;
   chips.forEach(chip => {
     if (chip.dataset.target === cur) chip.setAttribute('aria-current', 'true');
     else chip.removeAttribute('aria-current');
   });
 }
 
-// jumpToSection(id) -> scroll to a section and open it.
+// ─── FOCUSED QUEUES (prototype A, 2026-12-16) ────────────────────────────
 //
-// A jump ALWAYS reveals the section, the same rule the stat cards follow (#166)
-// — landing on a collapsed fold would be a control that appears to do nothing.
-// The two counted lines drive their own bodies through their own setters, so
-// they are opened through those (#696, #698), and the gesture is recorded in
-// the #1040 store because clicking a chip is exactly the explicit gesture that
-// store exists to remember.
-function jumpToSection(id) {
-  const sec = document.getElementById(id);
-  if (!sec || sec.style.display === 'none') return;
+// One section is on screen at a time. Which sections EXIST stays the renderers'
+// business (style.display); this only adds .queue-off to the ones not chosen,
+// so search, sort, checked boxes, folds and the Set aside tab survive a round
+// trip because nothing is rebuilt. View state only, never saved.
+function queueAvailable(sec) { return !!sec && sec.style.display !== 'none'; }
+
+// A session restored by F5 has no lastRows, so noReportLoaded() alone would
+// leave it with every queue stacked and no strip. The hidden drop zone is the
+// other half of "there is a desk on screen".
+function deskLoaded() {
+  return !noReportLoaded() || document.getElementById('drop-zone').style.display === 'none';
+}
+
+// Work mode walks .manual-body rows, so it only has a say on a queue with some.
+function queueHasWork() {
+  const sec = document.getElementById(activeQueue);
+  return !deskLoaded() || !!(sec && sec.querySelector('.manual-body'));
+}
+
+function unfoldQueue(sec) {
   sec.classList.remove('collapsed');
-  if (id === 'other-areas-section') setOtherAreasOpen(true);
-  if (id === 'set-aside-section') setSetAsideOpen(true);
+  if (sec.id === 'other-areas-section') setOtherAreasOpen(true);
+  if (sec.id === 'set-aside-section') setSetAsideOpen(true);
+}
+
+function syncQueueFocus() {
+  const loaded = deskLoaded();
+  if (!loaded) { activeQueue = 'manual-section'; queueMemory = {}; }
+  else if (!queueAvailable(document.getElementById(activeQueue))) {
+    // The queue emptied out from under him (last unpark, last un-resolve).
+    activeQueue = 'manual-section';
+    unfoldQueue(document.getElementById(activeQueue));
+  }
+  document.querySelectorAll('.section').forEach(sec => {
+    sec.classList.toggle('queue-off', loaded && sec.id !== activeQueue);
+  });
+  document.querySelectorAll('#summary [data-target]').forEach(card => {
+    card.disabled = !queueAvailable(document.getElementById(card.dataset.target));
+    if (loaded && card.dataset.target === activeQueue) card.setAttribute('aria-current', 'true');
+    else card.removeAttribute('aria-current');
+  });
+  const reports = document.getElementById('reports-menu');
+  reports.hidden = !loaded;
+  if (!loaded) reports.open = false;
+  document.body.classList.toggle('queue-no-work', !queueHasWork());
+  // One early-rows copy button, two lanes that hold early rows: it sits with
+  // whichever of them is on screen.
+  const early = document.getElementById('copy-selected-post-sort');
+  const after = document.getElementById(
+    activeQueue === 'other-areas-section' ? 'mark-done-other-areas' : 'mark-done-manual');
+  if (early.previousElementSibling !== after) after.after(early);
+}
+
+function queueScrollers(sec) {
+  return Array.from(sec.querySelectorAll('.section-table-scroll'));
+}
+
+// openQueue(id) -> THE one way to switch queues: cards, chips, header traces.
+// A switch always unfolds its queue (#166: a control must not look dead) and
+// records that in the #1040 store. A queue visited before comes back where he
+// left it; a new one, or the one already showing, goes to its top.
+function openQueue(id) {
+  const sec = document.getElementById(id);
+  if (!queueAvailable(sec)) return false;
+  const changed = id !== activeQueue;
+  if (changed) {
+    const from = document.getElementById(activeQueue);
+    const row = workRows()[workIndex];
+    queueMemory[activeQueue] = {
+      y: window.scrollY || window.pageYOffset || 0,
+      tables: queueScrollers(from).map(el => [el.scrollTop, el.scrollLeft]),
+      workLabel: row ? row.getAttribute('data-label') : null,
+    };
+    activeQueue = id;
+  }
+  unfoldQueue(sec);
   rememberSectionOpen(id, true);
   syncCollapseAllButton();
-  const box = sec.getBoundingClientRect ? sec.getBoundingClientRect() : { top: 0 };
-  window.scrollTo({
-    top: PageNav.jumpTargetY(box.top, window.scrollY || window.pageYOffset || 0, pageHeaderHeight()),
-    behavior: 'smooth',
+  const mem = changed ? queueMemory[id] : null;
+  if (changed && mem) queueScrollers(sec).forEach((el, i) => {
+    if (mem.tables[i]) { el.scrollTop = mem.tables[i][0]; el.scrollLeft = mem.tables[i][1]; }
   });
+  // Put the Work-mode cursor back without stealing focus or the clipboard.
+  if (changed && workModeOn && queueHasWork()) {
+    const rows = workRows();
+    const at = rows.findIndex(tr => mem && tr.getAttribute('data-label') === mem.workLabel);
+    workIndex = at < 0 ? 0 : at;
+    forgetWorkBarRow();
+    paintWorkActive(rows[workIndex]);
+    refreshWorkBar();
+  }
+  // A switch lands at once; only a jump within the queue on screen glides.
+  if (mem) window.scrollTo({ top: mem.y, behavior: 'auto' });
+  else {
+    const box = sec.getBoundingClientRect ? sec.getBoundingClientRect() : { top: 0 };
+    window.scrollTo({
+      top: PageNav.jumpTargetY(box.top, window.scrollY || window.pageYOffset || 0, pageHeaderHeight()),
+      behavior: changed ? 'auto' : 'smooth',
+    });
+  }
+  return true;
 }
+
+function jumpToSection(id) { openQueue(id); }
+
+// The open menu lies over the cards and rows, so any click elsewhere shuts it.
+// Capture phase: a control that redraws itself is still inside the menu here.
+document.addEventListener('click', e => {
+  const menu = document.getElementById('reports-menu');
+  if (menu.open && !menu.contains(e.target)) menu.open = false;
+}, true);
+
+document.getElementById('reports-menu').addEventListener('click', e => {
+  if (e.target.closest('[id$="-load-btn"], #post-sort-clear-btn')) e.currentTarget.open = false;
+});
+document.getElementById('reports-menu').addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || !e.currentTarget.open) return;
+  e.stopPropagation();   // not also "leave Work mode"
+  e.currentTarget.open = false;
+  e.currentTarget.querySelector('summary').focus();
+});
 
 function syncTopButton() {
   const btn = document.getElementById('to-top');
@@ -29000,11 +29266,8 @@ function initPageNav() {
 // ─── STAT CARD NAVIGATION ─────────────────────────────────────────────────────
 document.getElementById('summary').addEventListener('click', e => {
   const card = e.target.closest('[data-target]');
-  if (!card) return;
+  if (!card || !openQueue(card.dataset.target)) return;
   const target = document.getElementById(card.dataset.target);
-  if (!target || target.style.display === 'none') return;
-  target.classList.remove('collapsed'); // a jump always reveals the section (#166)
-  target.scrollIntoView({ behavior: 'smooth', block: 'start' });
   target.classList.remove('ping');
   void target.offsetWidth; // force reflow to restart animation
   target.classList.add('ping');
