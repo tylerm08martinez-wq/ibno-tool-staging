@@ -1701,6 +1701,27 @@
       "mergedAt": null,
       "commit": null,
       "shippedAt": null
+    },
+    {
+      "id": "pr-1191",
+      "pr": 1191,
+      "issue": null,
+      "tool": "ibno-coder",
+      "title": "Move the columns on the Misloads and Missorts tables",
+      "summary": "You can now drag the column headers on the Misloads and Missorts tables to put them in the order you like, the same way you already do on the other lists. Each table keeps its own order.",
+      "watchFor": [
+        "The tick box on the left and the Now column on the right stay where they are.",
+        "Clicking a header still sorts by that column after you move it.",
+        "Copy for Teams keeps its usual column order."
+      ],
+      "howToSee": [
+        "Load the full report and open Set aside",
+        "Open the Misloads tab and drag the Problem header in front of Where",
+        "Open the Missorts tab and do the same, then refresh and see both keep their order"
+      ],
+      "mergedAt": null,
+      "commit": null,
+      "shippedAt": null
     }
   ],
   "queueIssue": 1025

@@ -4727,13 +4727,13 @@
         <table id="misloads-table">
           <thead>
             <tr>
-              <th class="missort-check"><input type="checkbox" id="misloads-select-all" aria-label="Tick sure misloads" title="Tick sure misloads" onchange="toggleAllMisloads(this.checked)"></th>
-              <th data-sort="where">Where</th>
-              <th data-sort="label">Tracking #</th>
-              <th data-sort="address">Address</th>
-              <th data-sort="zip">ZIP</th>
-              <th data-sort="problem">Problem</th>
-              <th data-sort="tag" class="misload-action-col">Now</th>
+              <th class="missort-check" data-col="select" data-col-role="lead"><input type="checkbox" id="misloads-select-all" aria-label="Tick sure misloads" title="Tick sure misloads" onchange="toggleAllMisloads(this.checked)"></th>
+              <th data-col="where" data-sort="where">Where</th>
+              <th data-col="label" data-sort="label">Tracking #</th>
+              <th data-col="address" data-sort="address">Address</th>
+              <th data-col="zip" data-sort="zip">ZIP</th>
+              <th data-col="problem" data-sort="problem">Problem</th>
+              <th data-col="tag" data-col-role="trail" data-sort="tag" class="misload-action-col">Now</th>
             </tr>
           </thead>
           <tbody id="misloads-tbody"></tbody>
@@ -4776,13 +4776,13 @@
         <table id="missorts-table">
           <thead>
             <tr>
-              <th class="missort-check"><input type="checkbox" id="missorts-select-all" aria-label="Tick every missort shown" onchange="toggleAllMissorts(this.checked)"></th>
-              <th data-sort="where">Where</th>
-              <th data-sort="label">Tracking #</th>
-              <th data-sort="address">Address</th>
-              <th data-sort="zip">ZIP, city</th>
-              <th data-sort="problem">Problem</th>
-              <th data-sort="tag">Now</th>
+              <th class="missort-check" data-col="select" data-col-role="lead"><input type="checkbox" id="missorts-select-all" aria-label="Tick every missort shown" onchange="toggleAllMissorts(this.checked)"></th>
+              <th data-col="where" data-sort="where">Where</th>
+              <th data-col="label" data-sort="label">Tracking #</th>
+              <th data-col="address" data-sort="address">Address</th>
+              <th data-col="zip" data-sort="zip">ZIP, city</th>
+              <th data-col="problem" data-sort="problem">Problem</th>
+              <th data-col="tag" data-col-role="trail" data-sort="tag">Now</th>
             </tr>
           </thead>
           <tbody id="missorts-tbody"></tbody>
@@ -11815,6 +11815,7 @@ function buildMissortRow(row, deskCode) {
     item: missortDetailItem(row),
     facts: [['Missort', row.problem], ['Where', row.where], ['Now', tagText]],
   }));
+  layoutRow(tr, 'missorts');
   return tr;
 }
 
@@ -12725,6 +12726,7 @@ function buildMisloadRow(item, coded) {
     fields: [['Misload', claim], ['Report status', r.status.label],
     ['Review status', coded ? 'Coded 65 on this desk' : (it.existingDecision || r.now)]] }));
   attachLabelCopy(tr, v.label, it.scanBarcode, copyOptsFor(it));
+  layoutRow(tr, 'misloads');
   return tr;
 }
 
@@ -20148,6 +20150,26 @@ const COLUMN_SPECS = {
     { key: 'service',   label: 'Service' },
     { key: 'actions',   label: 'Actions',             role: 'trail' },
   ],
+  // misloads table (#1188 cleanup): tick box and Now cell stay put, the five between move.
+  misloads: [
+    { key: 'select',  label: 'Select',   role: 'lead' },
+    { key: 'where',   label: 'Where' },
+    { key: 'label',   label: 'Tracking #' },
+    { key: 'address', label: 'Address' },
+    { key: 'zip',     label: 'ZIP' },
+    { key: 'problem', label: 'Problem' },
+    { key: 'tag',     label: 'Now',      role: 'trail' },
+  ],
+  // missorts table (#1188 cleanup): tick box and Now cell stay put, the five between move.
+  missorts: [
+    { key: 'select',  label: 'Select',   role: 'lead' },
+    { key: 'where',   label: 'Where' },
+    { key: 'label',   label: 'Tracking #' },
+    { key: 'address', label: 'Address' },
+    { key: 'zip',     label: 'ZIP' },
+    { key: 'problem', label: 'Problem' },
+    { key: 'tag',     label: 'Now',      role: 'trail' },
+  ],
 };
 
 // Which tables each layout paints. Three tables share the manual layout: the
@@ -20157,6 +20179,8 @@ const COLUMN_SPECS = {
 const COLUMN_TABLE_SELECTORS = {
   manual: ['#manual-section table', '#other-areas-section table', '#set-aside-pane-assigned table'],
   ready: ['#auto-section table'],
+  misloads: ['#misloads-table'],
+  missorts: ['#missorts-table'],
 };
 
 // Held in memory, written through to localStorage on every change. Loaded
