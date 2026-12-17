@@ -1640,6 +1640,27 @@
       "mergedAt": null,
       "commit": null,
       "shippedAt": null
+    },
+    {
+      "id": "pr-1187",
+      "pr": 1187,
+      "issue": null,
+      "tool": "ibno-coder",
+      "title": "One package panel everywhere a package opens",
+      "summary": "Opening a package now shows its scans as a line of chips, then the address, who the ZIP and route belong to, and Goes To. Everything else sits under More details.",
+      "watchFor": [
+        "The inbound scanner name shows on supervisor devices only, as before.",
+        "A chip is left out when the report has no data for it, so a Post Sort package shows fewer chips.",
+        "Click the address in the panel to copy it."
+      ],
+      "howToSee": [
+        "Load the full report and double click a row in Needs Manual Review",
+        "Press More details to see the rest, then open another package",
+        "Open Repeat History and open a package there to see the same panel"
+      ],
+      "mergedAt": null,
+      "commit": null,
+      "shippedAt": null
     }
   ],
   "queueIssue": 1025

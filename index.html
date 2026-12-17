@@ -1338,7 +1338,7 @@
     :is(.expand-indicator, .hist-caret) .detail-chevron { font-size: 9px; }
     :is(.expand-indicator, .hist-caret)[aria-expanded="true"] .detail-chevron { transform: rotate(90deg); }
     .detail-row, .hist-detail { overflow-anchor: none; }
-    .detail-panel, .hist-detail-grid { contain: inline-size; }
+    .detail-panel { contain: inline-size; }
     .detail-row td { padding: 0 !important; border-bottom: 1px solid var(--border); }
     .detail-panel {
       position: sticky; left: 0; box-sizing: border-box; max-width: min(950px, calc(100vw - 48px));
@@ -1348,10 +1348,25 @@
     .package-record-head, .barcode-record-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px 18px; flex-wrap: wrap; }
     .package-record-head strong, .barcode-record-head h2 { margin: 0; color: var(--text); font-size: 17px; line-height: 1.25; font-weight: 700; }
     .package-record-source, #barcode-record-source { font-size: 12px; color: var(--text-muted); }
-    .package-record-groups { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(210px,100%),1fr)); gap: 20px; margin-top: 12px; }
-    .package-record-group { min-width: 0; border-top: 1px solid var(--border-strong); padding-top: 7px; }
-    .package-record-group h4 { margin: 0 0 8px; color: var(--brand-ink); font-size: 12px; }
-    .package-record-group dl { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px 18px; margin: 0; }
+    .pkg-scanline { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .pkg-scan-label { color: var(--text-muted); font-size: 12px; }
+    .pkg-arrow { color: var(--text-muted); }
+    /* Chip colours come from the ink tokens, so each theme's own value carries through. */
+    .pkg-chip, .pkg-flag { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
+    .pkg-chip-inbound { color: color-mix(in srgb, var(--brand-ink) 75%, var(--text)); background: color-mix(in srgb, var(--brand-ink) 8%, var(--surface-2)); }
+    .pkg-chip-van { color: color-mix(in srgb, var(--ok-ink) 75%, var(--text)); background: color-mix(in srgb, var(--ok-ink) 8%, var(--surface-2)); }
+    .pkg-chip-delivered { color: var(--ok-ink); background: color-mix(in srgb, var(--ok-ink) 14%, var(--surface-2)); }
+    .pkg-chip-status { color: color-mix(in srgb, var(--warn-ink) 75%, var(--text)); background: color-mix(in srgb, var(--warn-ink) 8%, var(--surface-2)); }
+    .pkg-flag { margin-inline-start: auto; border-radius: 6px; font-weight: 700; color: var(--text-muted); background: color-mix(in srgb, var(--text-muted) 10%, var(--surface-2)); }
+    .pkg-flag-strong { color: color-mix(in srgb, var(--danger-ink) 75%, var(--text)); background: color-mix(in srgb, var(--danger-ink) 8%, var(--surface-2)); }
+    .pkg-facts { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 12px 18px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+    .pkg-facts .detail-value { font-weight: 600; }
+    .pkg-address { border-radius: 3px; }
+    .pkg-more { margin-top: 12px; }
+    .pkg-more-toggle { border: 0; background: none; padding: 0; cursor: pointer; font: inherit; font-size: 13px; font-weight: 600; color: var(--brand-ink); }
+    .pkg-more-toggle:focus-visible { outline: 2px solid var(--brand-ink); outline-offset: 2px; }
+    .pkg-more-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(180px,1fr)); gap: 9px 18px; margin-top: 10px; }
+    .pkg-more-grid[hidden] { display: none; }
     .detail-field .detail-label { color: var(--text-muted); font-size: 11px; }
     .detail-field .detail-value { margin: 2px 0 0; color: var(--text); font-size: 13px; white-space: normal; overflow-wrap: anywhere; }
     .barcode-record-head { border-bottom: 1px solid var(--border); margin-bottom: 14px; padding-bottom: 10px; }
@@ -1361,7 +1376,8 @@
     #barcode-dialog .barcode-addr { text-align: left; color: var(--text-muted); }
     @media (max-width: 640px) {
       .detail-panel { padding: 12px; }
-      .package-record-groups { grid-template-columns: 1fr; gap: 12px; }
+      .pkg-facts { grid-template-columns: 1fr 1fr; }
+      .pkg-flag { margin-inline-start: 0; }
     }
 
     /* ── Repeat History panel (#166, ADR-0007) ───────────────────────────────── */
@@ -1473,7 +1489,6 @@
     .hist-row { cursor: pointer; }
     .hist-caret { color: #1d4ed8; font-size: 11px; }
     .hist-detail td { background: var(--surface-2); padding: 10px 14px; }
-    .hist-detail-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px 18px; }
     .hist-detail-empty { font-size: 12px; color: var(--text-faint); font-style: italic; }
     .hist-head { display: flex; align-items: baseline; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid var(--border-soft); }
     .hist-head h2 { font-size: 15px; font-weight: 700; color: #1d4ed8; }
@@ -3135,20 +3150,12 @@
          scroll underneath. Inline containment keeps long detail fields from
          feeding intrinsic widths back into the parent table. */
       .section-table-scroll, .desk-history-scroll { container-type: inline-size; }
-      .detail-panel, .hist-detail-grid {
+      .detail-panel {
         position: sticky; left: 0; box-sizing: border-box; width: 100%; max-width: 100cqi;
       }
       .detail-panel { padding: 15px clamp(16px,1.6vw,28px); }
-      .package-record-groups { column-gap: clamp(16px,2vw,32px); }
-      .package-record-group dl {
-        grid-template-columns: repeat(auto-fit,minmax(min(100%,9rem),1fr));
-      }
       body[data-queue-view="cards"] .manual-body > .detail-row { display: block; }
       .hist-detail > td { padding: 0; }
-      .hist-detail-grid {
-        grid-template-columns: repeat(auto-fit,minmax(min(100%,10rem),1fr));
-        padding: 12px clamp(16px,1.6vw,28px);
-      }
       #set-aside-pane-assigned [data-col="label"] {
         position: sticky; left: 0; z-index: 1; background-color: var(--surface);
         box-shadow: 1px 0 var(--border-soft);
@@ -8005,19 +8012,21 @@ function buildHistoryRow(r, inToday) {
   detailTr.className = 'hist-detail';
   detailTr.style.display = 'none';
   const d = r.detail;
-  const inner = d
-    ? [['Recipient', d.firm], ['Address', d.address], ['Work Area', d.ibWork],
-       ['Category', d.category || r.category], ['Scan Time', d.scanTime], ['Inbound scanner', d.ibScanName], ['Last Inbound', d.lastDate]]
-        .filter(function (p) { return p[0] !== 'Inbound scanner' || supervisorSurfacesAllowed(); })
-        .map(function (p) {
-          return '<div class="srec-field"><span class="k">' + esc(p[0]) + '</span>' +
-                 '<span class="v">' + esc(p[1] || '—') + '</span></div>';
-        }).join('')
-    : '<div class="hist-detail-empty">No detail captured yet — it fills in the next time this package is coded.</div>';
-  detailTr.innerHTML = '<td colspan="6"><div class="hist-detail-grid">' + inner + '</div></td>';
+  // The same package panel as everywhere else, drawn on first open from what history kept
+  // (plus the report row, when this package is on the loaded report).
+  const histItem = d ? { label: r.tracking, firm: d.firm, address: d.address, ibWork: d.ibWork,
+    category: d.category || r.category, ibScanTime: d.scanTime, ibScanName: d.ibScanName,
+    inboundDates: r.dates.slice(), inboundDate: d.lastDate } : null;
+  detailTr.innerHTML = '<td colspan="6"><div class="detail-panel">' + (histItem ? '' :
+    '<div class="hist-detail-empty">No detail captured yet — it fills in the next time this package is coded.</div>') + '</div></td>';
 
   IbnoPackageDetail.bind(tr, tr.querySelector('.hist-caret'), () => {
     const open = detailTr.style.display !== 'none';
+    const panelHost = detailTr.querySelector('.detail-panel');
+    if (!open && histItem && !panelHost.firstChild) {
+      const loaded = itemByLabel(r.tracking);
+      panelHost.innerHTML = packagePanelHtml(Object.assign({}, histItem, loaded), { source: loaded ? '' : 'Repeat history' });
+    }
     detailTr.style.display = open ? 'none' : 'table-row';
     const caret = tr.querySelector('.hist-caret');
     caret.setAttribute('aria-expanded', String(!open));
@@ -10896,7 +10905,7 @@ function renderOtherDeskTab(data) {
           '<td>' + esc(otherDeskClock(r.at)) + '</td>';
         attachPackageDetail(tr, r.item || {label: r.label}, () => ({
           source: r.onReport ? '' : 'Other desk activity', area: r.area,
-          fields: [['Desk', group.by], ['Area arrived', otherDeskClock(r.at)]]
+          facts: [['Desk', group.by], ['Area arrived', otherDeskClock(r.at)]]
         }));
         tr.lastElementChild.dataset.sortValue = String(r.at || '');
         tbody.appendChild(tr);
@@ -10945,7 +10954,7 @@ function renderOtherDeskTab(data) {
           '<td>' + esc(r.when || '—') + '</td>';
         attachPackageDetail(tr, r.item || {label: r.label}, () => ({
           source: r.onReport ? '' : 'Other desk record', area: r.area,
-          fields: [['Desk', r.by], ['Set aside as', kind.title], ['When', r.when]]
+          facts: [['Desk', r.by], ['Set aside as', kind.title], ['When', r.when]]
         }));
         tbody.appendChild(tr);
       });
@@ -11733,7 +11742,7 @@ function buildMissortRow(row, deskCode) {
   // open time, so it shows the package as the page holds it then.
   attachPackageDetail(tr, missortDetailItem(row), () => ({
     item: missortDetailItem(row),
-    fields: [['Missort', row.problem], ['Where', row.where], ['Now', tagText]],
+    facts: [['Missort', row.problem], ['Where', row.where], ['Now', tagText]],
   }));
   return tr;
 }
@@ -12879,7 +12888,7 @@ function build503Row(item) {
     '<td>' + reasonPills(item.reason) + '</td>' +
     '<td class="action-cell"></td>';
   attachLabelCopy(tr, item.label, item.scanBarcode, copyOptsFor(item));
-  attachPackageDetail(tr, item, () => ({ fields: [['503 group', isInbound503(item) ? 'Inbound to 503' : 'Handed off'], ['Filed by', remoteFiledBy(item.label)]] }));
+  attachPackageDetail(tr, item, () => ({ facts: [['503 group', isInbound503(item) ? 'Inbound to 503' : 'Handed off'], ['Filed by', remoteFiledBy(item.label)]] }));
   // NO "Clear 503" ON AN ALREADY-INBOUND ROW (#944). Clear 503 empties the Goes
   // To box, and an inbound-503 row's box is already empty — its membership is
   // the report's IB_WORK_AREA, which this tool cannot and must not rewrite. A
@@ -13548,7 +13557,7 @@ function buildStationRow(item) {
   attachPackageDetail(tr, it, () => {
     const loaded = itemByLabel(it.label) || shapedEarlyItems().find(row => row.label === it.label);
     return { item: Object.assign({}, it, loaded), source: loaded ? '' : 'Saved Station record',
-      fields: [['Station status', StationStore.rowState(it)]] };
+      facts: [['Station status', StationStore.rowState(it)]] };
   });
   tr.appendChild(buildStationActionCell(it));
   return tr;
@@ -14650,7 +14659,7 @@ function buildParkedRow(item, badges) {
     '<td>' + reasonHtml + '</td>' +
     '<td class="action-cell"></td>';
   attachLabelCopy(tr, item.label, item.scanBarcode, copyOptsFor(item));
-  attachPackageDetail(tr, item, () => ({ fields: [['Park status', marks.map(b => b.text).join(' · ') || 'Waiting for a change']] }));
+  attachPackageDetail(tr, item, () => ({ facts: [['Park status', marks.map(b => b.text).join(' · ') || 'Waiting for a change']] }));
   const unpark = document.createElement('button');
   unpark.className = 'btn-park-mini';
   unpark.textContent = 'Unpark';
@@ -16594,7 +16603,7 @@ function renderRecurringSection(recurringMap) {
       attachPackageDetail(tr, { label }, () => {
         const loaded = itemByLabel(label);
         return { item: Object.assign({label}, item, loaded, {inboundDates: item.inboundDates}),
-          source: loaded ? '' : 'Repeat history', fields: [['Times seen', item.timesSeen]] };
+          source: loaded ? '' : 'Repeat history', facts: [['Times seen', item.timesSeen]] };
       });
       tbody.appendChild(tr);
       if (open.has(label)) tr.querySelector('.expand-indicator').click();
@@ -16663,32 +16672,71 @@ function toggleDetailRow(tr, item, colspan, context) {
   }
 }
 
-function buildDetailRow(item, colspan, context = {}) {
-  const esc = ToolHelpers.escapeHtml;
-  function group(title, fields) {
-    return '<section class="package-record-group"><h4>' + title + '</h4><dl>' +
-      fields.map(([name, value]) => '<div class="detail-field"><dt class="detail-label">' + name +
-        '</dt><dd class="detail-value">' + esc(value == null || value === '' ? '—' : String(value)) +
-        '</dd></div>').join('') + '</dl></section>';
+// rawRecordFor(label) -> the report row(s) the page already holds for one package, so the panel
+// reads belt, truck, status text, commit and the rest at open time and nothing new is stored on
+// an item. The full report's row wins; a Post Sort row fills what it lacks. Indexed once per load.
+let rawIndexMemo = null;
+function rawRecordFor(label) {
+  const key = String(label || '');
+  if (!key) return null;
+  if (!rawIndexMemo || rawIndexMemo.rows !== lastRows || rawIndexMemo.post !== scannerPostSortRecords) {
+    // One label can sit on several rows of a report: the latest scan (INBOUND_DATE, then IB_SCAN_TIME,
+    // then the later row) is the one the panel reads. The full report wins; Post Sort fills its blanks.
+    const stamp = rec => {
+      const d = String(rec.INBOUND_DATE || '').trim();
+      const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(d), us = /^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/.exec(d);
+      const day = iso ? iso[1] * 372 + iso[2] * 31 + +iso[3] : us ? (us[3] < 100 ? 2000 + +us[3] : +us[3]) * 372 + us[1] * 31 + +us[2] : 0;
+      const t = /(\d{1,2}):(\d{2})\s*([AP]M)?/i.exec(String(rec.IB_SCAN_TIME || ''));
+      const hr = t ? (t[3] ? t[1] % 12 + (/p/i.test(t[3]) ? 12 : 0) : +t[1]) : 0;
+      const mins = t ? hr * 60 + +t[2] : 0;
+      return day * 1440 + mins;
+    };
+    const latestBy = records => {
+      const m = new Map();
+      records.forEach(rec => {
+        const id = String(rec && rec.PKG_LABEL_XREF || '').trim();
+        if (id && (!m.has(id) || stamp(rec) >= stamp(m.get(id)))) m.set(id, rec);
+      });
+      return m;
+    };
+    const map = latestBy(lastRows ? IbnoArchive.recordsFromRows(lastRows) : []);
+    latestBy(scannerPostSortRecords || []).forEach((rec, id) => map.set(id, map.has(id) ? IbnoPackageDetail.mergeRecords(map.get(id), rec) : rec));
+    rawIndexMemo = { rows: lastRows, post: scannerPostSortRecords, map };
   }
+  return rawIndexMemo.map.get(key) || null;
+}
 
+// panelHtml(item, context) -> the ONE package panel, drawn the same on every surface.
+// context: source, area (Goes To), facts (a surface's own key facts), fields (extra rows for More details).
+function packagePanelHtml(item, context = {}) {
   const source = context.source || (item.snapshotRow ? 'Saved parked record' :
     (item.provenance === 'early' ? 'Post Sort' : 'Inbound and Van Scans'));
-  const sections = IbnoPackageDetail.groups(item, {
-    evidence: IbnoScanActivity.evidence(item),
-    zip: zipOf(item), provider: ispOf(item), area: context.area ?? actualAreaOf(item),
+  const owner = ispOf(item);
+  const model = IbnoPackageDetail.panel(item, {
+    evidence: IbnoScanActivity.evidence(item), record: rawRecordFor(item.label),
+    zip: zipOf(item), zipOwner: owner ? VanLineOwners.shortName(owner) : '', provider: owner,
+    areaOwners: missortAreaOwners(), shortName: VanLineOwners.shortName,
+    meaning: code => ScanCodes.meaning(code, 'status'),
+    area: context.area ?? actualAreaOf(item),
     service: item.express == null ? '' : (itemIsExpress(item) ? 'Express' : 'Ground'),
-    fields: context.fields, showScanners: supervisorSurfacesAllowed()
+    source, facts: context.facts, fields: context.fields, showScanners: supervisorSurfacesAllowed()
   });
+  return IbnoPackageDetail.html(model, ToolHelpers.escapeHtml);
+}
+
+function buildDetailRow(item, colspan, context = {}) {
   const tr = document.createElement('tr');
   tr.className = 'detail-row';
-  tr.innerHTML = '<td colspan="' + colspan + '"><div class="detail-panel">' +
-    '<div class="package-record-head"><strong class="mono">' + esc(item.label) + '</strong>' +
-    '<span class="package-record-source">' + esc(source) + '</span></div>' +
-    '<div class="package-record-groups">' + sections.map(section => group(section.name, section.fields)).join('') +
-    (sections.length ? '' : '<span class="filter-note">No further fields in this record.</span>') + '</div></div></td>';
+  tr.innerHTML = '<td colspan="' + colspan + '"><div class="detail-panel">' + packagePanelHtml(item, context) + '</div></td>';
   return tr;
 }
+
+document.addEventListener('click', function (e) {
+  const button = e.target.closest ? e.target.closest('.pkg-more-toggle') : null;
+  if (!button) return;
+  e.stopPropagation();
+  IbnoPackageDetail.toggleMore(button);
+});
 
 function reasonPills(reason) {
   return reason.split(' | ').map(r => {
@@ -26673,7 +26721,8 @@ function buildManualRow(item, bucket) {
   } else {
     attachGoesToInput(tr, item);
   }
-  attachPackageDetail(tr, item);
+  // Needs Manual Review leads with why the row is here and what the report's lookup said.
+  attachPackageDetail(tr, item, () => ({ facts: [['Reason', item.reason], ['PLA lookup', item.category]] }));
   // Tyler's column arrangement, applied at build time so a row is never painted
   // in markup order first (#701). Last, because everything above appends to and
   // queries the cells by their MARKUP positions.
