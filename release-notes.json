@@ -1661,6 +1661,46 @@
       "mergedAt": null,
       "commit": null,
       "shippedAt": null
+    },
+    {
+      "id": "pr-1190",
+      "pr": 1190,
+      "issue": null,
+      "tool": "ibno-coder",
+      "title": "Your own codes are back on screen",
+      "summary": "Manually Resolved, where the codes you apply by hand land, now shows under whichever queue is open. The new one-queue layout had hidden it.",
+      "watchFor": [
+        "Copy Coded and TSV are in its header, same as before."
+      ],
+      "howToSee": [
+        "Code a package in Needs Manual Review and see it appear in Manually Resolved below the queue",
+        "Open Ready to Enter and see Manually Resolved still below it"
+      ],
+      "mergedAt": null,
+      "commit": null,
+      "shippedAt": null
+    },
+    {
+      "id": "pr-1188",
+      "pr": 1188,
+      "issue": 1043,
+      "tool": "ibno-coder",
+      "title": "Work the Misloads tab like Missorts",
+      "summary": "The Misloads tab has tick boxes, a Code 65 button for the ticked rows and Copy for Teams, and a 65 coded there now stays through a re-drop or a refresh until the report shows it.",
+      "watchFor": [
+        "Delivered packages and packages already on Missorts no longer show in Misloads To code.",
+        "Show picks To code, FedEx flagged Misload or Already 65 and delivered, and only To code counts in the badge.",
+        "The Van Line Sort Review has its own Load button in Reports and on the Missorts note.",
+        "The header tick box picks only the sure misloads. Tick a review row by hand to code it. A 65 goes once a re-drop shows the package is not a misload any more."
+      ],
+      "howToSee": [
+        "Load the full report, open Set aside and pick the Misloads tab, or click the Misloads chip on the Set aside card.",
+        "Tick a few rows, press Code 65, then re-drop the report and see they stay coded.",
+        "In Manually Resolved a code from an earlier sort day says from and the day, and Clear earlier days takes those off with an Undo."
+      ],
+      "mergedAt": null,
+      "commit": null,
+      "shippedAt": null
     }
   ],
   "queueIssue": 1025

@@ -1862,6 +1862,12 @@
        never reach postSortItems). #744 adds Park there, and Park alone: it
        writes no record and never reaches resolveItem, so it was never what
        that rule was about. Theme tokens only, same pill shape as above. */
+    /* "from M/D" on a desk code applied on an earlier sort day (PR 1188 review round 1). Tokens only. */
+    .coded-earlier-tag {
+      display: inline-block; margin-left: 4px; padding: 1px 6px; border-radius: 8px;
+      font-size: 10.5px; font-weight: 700; white-space: nowrap; vertical-align: middle;
+      background: var(--hover-soft); color: var(--text-muted); border: 1px solid var(--border-soft);
+    }
     .early-code-chip {
       display: inline-block; margin-right: 4px; padding: 1px 6px; border-radius: 8px;
       font-size: 10.5px; font-weight: 800; letter-spacing: .02em;
@@ -2601,6 +2607,8 @@
     .ibno-workspace #summary button.stat-card:hover {
       transform: none; background: var(--hover-soft); box-shadow: inset 0 -3px var(--stat-mark, currentColor);
     }
+    /* The Misloads jump on the Set aside card (2026-12-17): the shared .chip, smaller, above the card art. Tokens only. */
+    .ibno-workspace #summary .misloads-jump { position: relative; z-index: 1; padding: 1px 8px; font-size: 11px; }
     .ibno-workspace #summary button.stat-card:focus-visible {
       z-index: 1; outline-offset: -3px; outline: 2px solid var(--brand-ink);
     }
@@ -3351,6 +3359,9 @@
     <div class="reports-menu-body">
     <button class="btn btn-gray" id="post-sort-barcode-load-btn" onclick="document.getElementById('post-sort-barcode-file-input').click()" style="display:none" title="Load the Track IDs to Full Barcode lookup's result CSV — joins onto these rows by tracking number">&#8593; Load barcode lookup CSV</button>
     <button class="btn btn-gray" id="post-sort-load-btn" onclick="document.getElementById('post-sort-file-input').click()">&#8593; Load Post Sort report</button>
+    <!-- Supervisor only (applySupervisorGate). Its own input: a file through it is read as a
+         Van Line Sort Review or not at all, never as a Post Sort report. -->
+    <button class="btn btn-gray" id="van-line-load-btn" style="display:none" onclick="document.getElementById('van-line-file-input').click()">&#8593; Load Van Line Sort Review</button>
     <button class="btn btn-gray" id="post-sort-clear-btn" onclick="clearPostSortLane()" style="display:none">&larr; Clear early</button>
     <!-- Track IDs to Full Barcode lookup result — CSV ONLY (notes/report-registry.md:
          never open this file in Excel, it destroys the 34-char barcode's precision;
@@ -3821,6 +3832,9 @@
      #post-sort-load-btn in the early strip mid-shift) reach the same element.
      Spreadsheet-only, unchanged: lib/post-sort-scans.js refuses the mangled
      sibling CSV loudly and that refusal is the point. -->
+<input type="file" id="van-line-file-input" hidden
+  accept=".csv,text/csv,.xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
+  onchange="handleVanLineFile(this.files[0])">
 <input type="file" id="post-sort-file-input"
   accept=".csv,text/csv,.xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
   onchange="handlePostSortFile(this.files[0])">
@@ -3858,6 +3872,11 @@
   <button type="button" class="stat-card gray" data-target="set-aside-section">
     <span class="label">Set aside</span>
     <span class="value" id="stat-aside">0</span>
+    <!-- The Misloads jump (Tyler, 2026-12-17): what is left to code, one click from the top.
+         Opens Set aside on the Misloads tab; hidden while nothing is left. -->
+    <span class="chip misloads-jump" id="misloads-jump" role="link" tabindex="0" hidden
+          title="Open Set aside on the Misloads tab"
+          onclick="jumpToMisloads(event)" onkeydown="if (event.key === 'Enter' || event.key === ' ') jumpToMisloads(event)">&#128230; Misloads <span id="misloads-jump-count">0</span></span>
   </button>
 </div>
 
@@ -4180,6 +4199,8 @@
         <option value="address">Address</option>
         <option value="category">Category</option>
       </select>
+      <small id="cleared-earlier-note" class="filter-note showing-note coded-batch" role="status" aria-live="polite" hidden></small>
+      <button class="btn btn-gray" id="clear-earlier-btn" type="button" hidden onclick="clearEarlierDays()" title="Take off the codes applied on an earlier sort day than the report on screen">Clear earlier days (0)</button>
       <button class="btn btn-purple" id="copy-resolved-btn" onclick="copyResolvedTable()">Copy Coded</button>
       <button class="btn btn-purple" onclick="downloadResolvedTable()">&#8595; TSV</button>
     </div>
@@ -4665,53 +4686,54 @@
       </div>
     </div>
 
-    <!-- ── THE MISLOADS PANE (#1076 tracer, #1078-#1081, spec #1043) ─────────
-         EVERY ROW WANTS THE SAME ANSWER, OPS2 code 65 ("Misload from hub"),
-         so the pane offers it per row, for the whole tab, and a copy-all for
-         handing the list on. Columns, in the order the spec gives them
-         (#1078): tracking number, address line, ZIP with city and state, work
-         area, Express or Ground. Belt is absent on purpose: an off-sheet ZIP
-         has none.
+    <!-- ── THE MISLOADS PANE (#1076 tracer, #1078-#1081, spec #1043; cleaned up 2026-12-17) ──
+         EVERY ROW WANTS THE SAME ANSWER, OPS2 code 65 ("Misload from hub"). Laid out like
+         Missorts (Tyler, 2026-12-17): one Show dropdown (To code, FedEx flagged Misload,
+         Already 65), tick boxes with a checked-rows bar that shows only while a
+         row is ticked (Code 65, Copy for Teams, Clear), header sort on every column, and one
+         short Problem line per row. Belt is absent on purpose: an off-sheet ZIP has none.
 
          NO PARK AND NO MOVE TO PARKED, deliberately and permanently (spec
          stories 23/24, #1080): a misload is not in Needs Manual Review, so a row
          parked out of this tab would be hidden somewhere Tyler does not look.
          Nothing in buildMisloadRow may add either control.
 
-         A CODED ROW STAYS HERE, dimmed, with its code and an Undo, until the
-         next drop rebuilds the tab (spec story 11). The badge counts the
-         UNCODED rows only (story 13), so it ticks down to zero as he works. -->
+         A CODED ROW STAYS IN To code, dimmed, with Coded 65 and an Undo, and the code
+         persists through a re-drop and an F5 until the report itself shows 65 on the
+         package (Tyler, 2026-12-17). The badge counts the rows left to code only. -->
     <div id="set-aside-pane-misloads" role="tabpanel" aria-labelledby="set-aside-tab-misloads" style="display:none">
       <div class="section-header">
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
           <span class="filter-note showing-note" id="misloads-counts">0 misloads</span>
-          <span class="filter-note showing-note">Bulk 65 applies to off-sheet ZIPs with no reported code. Review other routing flags individually.</span>
+          <span class="filter-note showing-note" id="misloads-scope-note" hidden></span>
         </div>
         <div class="right" id="misloads-actions">
-          <button class="btn btn-gray" id="copy-all-misloads" onclick="copyAllMisloads()" title="Copy every shown package in the selected Copy-as format, including coded rows.">Copy all (0)</button>
-          <button class="btn-bulk b65 misload-apply-all" id="apply-65-all-misloads" onclick="applyAllMisloads65()" title="Apply 65 to eligible off-sheet packages with a blank reported status.">Apply 65 to all (0)</button>
+          <label>Show <select class="sort-select" id="misloads-show" onchange="setMisloadView(this.value)">
+            <option value="code">To code (0)</option><option value="fedex">FedEx flagged Misload (0)</option><option value="done">Already 65 (0)</option>
+          </select></label>
+          <button class="btn btn-gray" id="copy-all-misloads" onclick="copyAllMisloads()" title="Copy every package in this view in the selected Copy-as format, including coded rows.">Copy all (0)</button>
+          <button type="button" class="btn btn-gray" onclick="openRoutingOwners()">Work area contractors</button>
         </div>
       </div>
-      <div class="ready-select-tools">
-        <label>Report status <select class="sort-select" id="misloads-status" onchange="renderSetAside()">
-          <option value="">All statuses</option><option value="none">No status code</option><option value="65">Already has 65</option><option value="other">Other reported codes</option><option value="unknown">Status unavailable</option>
-        </select></label>
-        <label>Routing flag <select class="sort-select" id="misloads-reason" onchange="renderSetAside()">
-          <option value="">All flags</option><option value="zip">Off-sheet ZIP</option><option value="city">City or state</option><option value="contractor">Contractor mismatch</option>
-        </select></label>
-        <button type="button" class="btn btn-gray" onclick="openRoutingOwners()">Work area contractors</button>
+      <div class="ready-select-tools" id="misloads-bar" role="group" aria-label="Checked misloads" hidden style="display:none">
+        <span class="scope-cap" id="misloads-selected">0 selected</span>
+        <button type="button" class="btn-bulk b65 misload-apply-all" id="code-65-misloads" disabled onclick="codeCheckedMisloads()">Code 65 (0)</button>
+        <small id="coded-batch-misloads" class="filter-note showing-note coded-batch" role="status" aria-live="polite" hidden></small>
+        <button class="btn btn-purple" id="copy-misloads-teams" type="button" onclick="copyMisloadsForTeams()" disabled>Copy for Teams (0)</button>
+        <button class="btn btn-gray" id="misloads-clear" type="button" onclick="clearMisloadChecks()">Clear</button>
       </div>
-      <div class="misloads-result" id="misloads-result" role="status" aria-live="polite" style="display:none"></div>
+      <div class="missort-note" id="misloads-result" role="status" aria-live="polite" style="display:none"></div>
       <div class="section-table-scroll">
-        <table>
+        <table id="misloads-table">
           <thead>
             <tr>
-              <th>Tracking #</th>
-              <th>Address</th>
-              <th>ZIP, city, state</th>
-              <th>Where</th>
-              <th>Service</th>
-              <th class="misload-action-col">Status &amp; action</th>
+              <th class="missort-check"><input type="checkbox" id="misloads-select-all" aria-label="Tick sure misloads" title="Tick sure misloads" onchange="toggleAllMisloads(this.checked)"></th>
+              <th data-sort="where">Where</th>
+              <th data-sort="label">Tracking #</th>
+              <th data-sort="address">Address</th>
+              <th data-sort="zip">ZIP</th>
+              <th data-sort="problem">Problem</th>
+              <th data-sort="tag" class="misload-action-col">Now</th>
             </tr>
           </thead>
           <tbody id="misloads-tbody"></tbody>
@@ -9719,7 +9741,7 @@ function syncScannerSortChoice() {
 // the gate also gets its open panel shut, so nothing stays on screen.
 function applySupervisorGate() {
   const allowed = supervisorSurfacesAllowed();
-  for (const id of ['scanner-header-toggle', 'scanner-toggle', 'ready-stats-button', 'ready-copy-ems']) {
+  for (const id of ['scanner-header-toggle', 'scanner-toggle', 'ready-stats-button', 'ready-copy-ems', 'van-line-load-btn']) {
     const b = document.getElementById(id);
     if (b) b.style.display = allowed ? '' : 'none';
   }
@@ -11470,6 +11492,14 @@ function rebuildMisloadEvidence() {
   else if (early.length) earlyMisloadEvidence = evidence;
 }
 
+// misloadReported65() -> the tracking numbers the loaded report shows status 65 on: the raw
+// rows when the report is in memory, else the saved evidence of a restored session.
+function misloadReported65() {
+  const out = lastRows ? IbnoMisloadReview.reported65Labels(IbnoArchive.recordsFromRows(lastRows)) : new Set();
+  mainMisloadEvidence.forEach((row, label) => { if (row && row.reportStatus && row.reportStatus.kind === '65') out.add(label); });
+  return out;
+}
+
 function refreshMisloadRoutingOwners() {
   rebuildMisloadEvidence();
   renderEarlyLane();
@@ -11492,6 +11522,27 @@ function isMisloadItem(item) {
   return ZipIspBeltLib.isMisloadZip(zipOf(item));
 }
 
+// misloadNowLabels(items, evidence, records) -> the tracking numbers that are still a misload on
+// the report just loaded. With the report's own rows (`records`: the full report's raw rows, or the
+// Post Sort records) it is decided from THOSE rows for every package, whatever lane it sits in and
+// whether or not it has routing evidence (PR 1188 review round 2): flagged area -> no, off-sheet
+// ZIP -> yes, and a status code / delivery / van scan changes nothing (IbnoMisloadReview.
+// stillMisloadLabels). With no rows in memory (a restored session) it falls back to the lists the
+// session restored plus the saved evidence. The persisted 65 records are judged against it, so the
+// record cannot vouch for itself.
+function misloadNowLabels(items, evidence, records) {
+  if (Array.isArray(records) && records.length) {
+    return IbnoMisloadReview.stillMisloadLabels(records, { isFlaggedArea: IbnoRules.isWorkAreaFlagged, evidence });
+  }
+  const out = new Set();
+  const byLabel = new Map();
+  (items || []).forEach(it => { if (it && it.label && !byLabel.has(it.label)) byLabel.set(it.label, it); });
+  const flagged = it => IbnoRules.isWorkAreaFlagged((it && (it.workArea || it.ibWork)) || '');
+  evidence.forEach((row, label) => { if (!flagged(byLabel.get(label) || row)) out.add(label); });
+  byLabel.forEach((it, label) => { if (!flagged(it) && ZipIspBeltLib.isMisloadZip(zipOf(it))) out.add(label); });
+  return out;
+}
+
 // The one place PostSortLane is handed the page's misload reader. A WRAPPER,
 // never `postSortItems.filter(PostSortLane.earlyIsMine)`: filter passes the
 // array index as a second argument and that second argument is the ctx.
@@ -11501,7 +11552,9 @@ function earlyIsMisloadRow(item) {
 }
 
 // Show routing evidence even when the ordinary classification skipped a package.
-function misloadRows() {
+// misloadRowsAll() -> every misload row the page holds, delivered ones and the ones the
+// Missorts tab lists included. The Misloads tab's "Already 65" view reads it.
+function misloadRowsAll() {
   const loaded = IbnoParked.loadedItems([manualItems, shapedEarlyItems()]);
   const eligible = new Set(loaded.filter(earlyIsMisloadRow).map(row => row.label));
   const assigned = new Map(readyItems.concat(resolvedItems.filter(row => !row.misload && !row.missort)).map(row => [row.label, row]));
@@ -11518,6 +11571,24 @@ function misloadRows() {
     // Flagged areas are worked through the flagged-area flow, not as misloads
     // (Tyler, 2026-12-16). Reads the device's saved list, not only the defaults.
     .filter(it => !IbnoRules.isWorkAreaFlagged(it.workArea || it.ibWork || ''));
+}
+
+// misloadRows() -> the misloads to work: every reader (the tab, its badge, the Set aside
+// count, the fold strip, suggestedManualCode) asks this one call. Two rows leave it
+// (Tyler, 2026-12-17): a DELIVERED package (nothing left to move or code), and on a
+// supervisor device a package the Missorts tab lists (worked there, never twice).
+function misloadRows() {
+  const onMissorts = missortListedLabels();
+  return misloadRowsAll().filter(it => !IbnoMisloadReview.isDelivered(it) && !onMissorts.has(it.label));
+}
+
+// missortListedLabels() -> the tracking numbers on the Missorts list, from the Missorts
+// collect result. Empty on any device that is not a supervisor device (no Missorts tab,
+// so the package stays on Misloads). NEVER pass missortAreaOwners into IbnoMisloadReview
+// (39 -> 85 rows, 2026-12-16): only the finished list is read here.
+function missortListedLabels() {
+  if (!supervisorSurfacesAllowed()) return new Set();
+  return new Set(missortModel().missorts.map(r => r.label));
 }
 
 // ─── MISSORTS TAB (Part 4, supervisor devices only) ───────────────────────────
@@ -11878,18 +11949,18 @@ function missortDay(dayIso) {
 
 // The one short note under the header: which Van Line Sort Review the owners come from,
 // where the split ZIPs came from on a Post Sort drop, and what needs the full report.
-function missortNoteLine(d) {
+function missortNoteLine(d, asParts) {
   const parts = [];
-  if (!vanLineUpload) parts.push("No Van Line Sort Review uploaded. Drop it anywhere on this page or use Load Post Sort report. Owners are guessed from today's packages.");
+  if (!vanLineUpload) parts.push("No Van Line Sort Review loaded. Owners are guessed from today's packages.");
   else if (vanLineIsStale()) parts.push('Van Line Sort Review is from ' + vanLineUpload.day + ". Owners are guessed from today's packages.");
-  else parts.push('Owners from the Van Line Sort Review of ' + missortDay(vanLineUpload.day) + '.');
+  else parts.push('Owners from Van Line of ' + missortDay(vanLineUpload.day));
   if (d.model.reportKind === 'postSort') {
     const mem = d.model.splitMemory;
     const m = mem && mem.state === 'ok' && missortDay(mem.day);
     parts.push(m ? 'Split ZIPs from the ' + m + ' full report.' : 'Load a full report once to recognise split ZIPs.');
   }
   if (d.model.reportKind !== 'none' && !d.model.loadingErrorsAvailable) parts.push('Load the full report to see loading errors.');
-  return parts.join(' ');
+  return asParts ? parts : parts.join(' ');
 }
 
 function renderMissortsTab(data) {
@@ -11926,9 +11997,21 @@ function renderMissortsTab(data) {
   }
   const note = document.getElementById('missorts-note');
   if (note) {
-    const line = missortNoteLine(d);
-    note.textContent = line;
-    note.style.display = line ? '' : 'none';
+    // The note line carries the Van Line button (Tyler, 2026-12-17): "Load Van Line Sort
+    // Review" while none is current, "Replace" once one is. Same input as the Reports menu's.
+    const parts = missortNoteLine(d, true);
+    const current = !!vanLineUpload && !vanLineIsStale();
+    note.textContent = parts[0] + (current ? ' \u00b7 ' : ' ');
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'missorts-van-line-btn';
+    btn.className = current ? 'btn-undo-mini' : 'btn btn-gray';
+    btn.textContent = current ? 'Replace' : '\u2191 Load Van Line Sort Review';
+    btn.title = 'Load the Van Line Sort Review for the work area owners';
+    btn.addEventListener('click', () => { const i = document.getElementById('van-line-file-input'); if (i) i.click(); });
+    note.appendChild(btn);
+    if (parts.length > 1) note.appendChild(document.createTextNode(' ' + parts.slice(1).join(' ')));
+    note.style.display = '';
   }
   const tbody = document.getElementById('missorts-tbody');
   if (tbody) {
@@ -12180,6 +12263,31 @@ function onPageDrop(e) {
 document.addEventListener('dragover', onPageDragOver);
 document.addEventListener('drop', onPageDrop);
 
+// The Van Line Sort Review's own button (Reports menu and the Missorts note, Tyler 2026-12-17).
+// Its own input and its own handler: the file is read and handed to takeVanLine, never to
+// handlePostSortFile, so a file that is not the Van Line Sort Review changes nothing and says so.
+function vanLineNote(text) {
+  flashVanLine(text);
+  const res = document.getElementById('missorts-result');
+  if (res) { res.textContent = text; res.style.display = text ? '' : 'none'; }
+}
+function handleVanLineFile(file) {
+  const input = document.getElementById('van-line-file-input');
+  if (input) input.value = '';
+  if (!file) return Promise.resolve(false);
+  const notIt = () => { vanLineNote('This file is not a Van Line Sort Review. Nothing was loaded.'); return false; };
+  return new Promise(resolve => {
+    const reader = new FileReader();
+    reader.onerror = () => { vanLineNote('Could not read ' + file.name + '. Nothing was loaded.'); resolve(false); };
+    reader.onload = () => {
+      let read;
+      try { read = SpreadsheetLib.readSpreadsheet(reader.result); } catch (err) { resolve(notIt()); return; }
+      read.then(rows => resolve(VanLineOwners.isVanLine(rows) ? takeVanLine(rows) : notIt()), () => resolve(notIt()));
+    };
+    reader.readAsArrayBuffer(file);
+  });
+}
+
 function saveVanLineOwners(rows) {
   const parsed = VanLineOwners.parse(rows);
   const count = Object.keys(parsed.owners).length;
@@ -12195,10 +12303,14 @@ function saveVanLineOwners(rows) {
     flashVanLine('Could not save the Van Line Sort Review on this device.');
     return false;
   }
+  const before = missortTabData().openCount;
   vanLineUpload = next;
-  flashVanLine('Van Line Sort Review saved: ' + count + (count === 1 ? ' area.' : ' areas.'));
   // Redraw the tab only; the loaded report, its work lists and Misloads are not touched.
   renderSetAside();
+  const after = missortTabData().openCount;
+  // The result shows on the Missorts note too, with what it did to the Missorts count.
+  vanLineNote('Van Line Sort Review saved: ' + count + (count === 1 ? ' area.' : ' areas.') +
+    (pageDropReportLoaded() ? ' Missorts ' + (before === after ? 'still ' + after : before + ' \u2192 ' + after) + '.' : ''));
   return true;
 }
 
@@ -12213,9 +12325,6 @@ function misloadSplit(rows) {
   return split;
 }
 
-// What the last Apply 65 to all did, for the result line and its Undo (#1081).
-// View state only, never saved, and dropped by every report load (resetApp).
-let misloadsLastBulk = null;
 
 // ─── BATCH UNDO (Tyler, 2026-12-16) ──────────────────────────────────────────
 // "i dont like how the webpage asks me if i want to code something. if i press it i
@@ -12227,13 +12336,14 @@ let misloadsLastBulk = null;
 // re-drop (resetApp), and as soon as the batch is no longer all there (a row undone on
 // its own). The records are held by identity, so a later record for the same label is
 // never mistaken for one of the batch. View state only, never saved.
-let lastCodedBatch = null;   // { bar: 'mine'|'other'|'missorts', records: [...], skipped: [[reason, n]] }
+let lastCodedBatch = null;   // { bar: 'mine'|'other'|'missorts'|'misloads', records: [...], skipped: [[reason, n]] }
 
 function setCodedBatch(bar, records, skipped) {
   lastCodedBatch = records && records.length
     ? { bar, records: records.slice(), skipped: skipped ? [...skipped] : [] } : null;
   renderCodedBatch();
   if (bar === 'missorts') updateMissortsBar();
+  if (bar === 'misloads') updateMisloadsBar();
 }
 
 function codedBatchLive(batch) {
@@ -12242,7 +12352,7 @@ function codedBatchLive(batch) {
 
 function renderCodedBatch() {
   if (lastCodedBatch && !codedBatchLive(lastCodedBatch)) lastCodedBatch = null;
-  ['mine', 'other', 'missorts'].forEach(bar => {
+  ['mine', 'other', 'missorts', 'misloads'].forEach(bar => {
     const el = document.getElementById('coded-batch-' + bar);
     if (!el) return;
     const batch = lastCodedBatch && lastCodedBatch.bar === bar ? lastCodedBatch : null;
@@ -12270,89 +12380,219 @@ function undoCodedBatch() {
   batch.records.slice().reverse().forEach(rec => undoResolve(rec.label));
   renderCodedBatch();
   if (batch.bar === 'missorts') updateMissortsBar();
+  else if (batch.bar === 'misloads') updateMisloadsBar();
   else updateChosenCodeButton(batch.bar);
   return batch.records.length;
 }
 
-// renderMisloadsTab(rows) -> the tab, its badge and its list. The tab hides
-// itself when there is nothing to list (spec story 28); coded rows are still
-// listed, so it stays up while the done state is on screen.
-function filteredMisloads(rows) {
-  return IbnoMisloadReview.filtered(rows, document.getElementById('misloads-status').value, document.getElementById('misloads-reason').value);
+// ─── THE MISLOADS TAB, CLEANED UP (Tyler, 2026-12-17) ────────────────────────
+// Laid out like Missorts: one Show dropdown, tick boxes with a checked-rows bar that is
+// there only when a row is ticked, header sort on every column, one short Problem line.
+//   To code              the rows left to code 65 (the badge), plus the ones coded on this
+//                        desk, dimmed with Coded 65 and Undo.
+//   FedEx flagged        packages the report's ISSUE_TYPE calls "Misload - N" that no
+//                        Misloads row lists (read-only: tick them to copy for Teams).
+//   Already 65           the rest: 65 on the report, or already coded elsewhere. Delivered
+//                        packages are on no view (Tyler, 2026-12-17).
+// The tick state lives in misloadsChecked, because renderSetAside redraws the whole tab.
+let misloadsView = 'code';
+let misloadsChecked = new Set();
+let misloadSorter = null;
+let misloadsCopyNote = '';
+
+// misloadFedexRows(all) -> the "FedEx flagged Misload" rows: from the raw report rows, not
+// the tab's evidence, skipping every package the tab already draws (all views) and, on a
+// supervisor device, every package the Missorts tab lists.
+function misloadFedexRows(all) {
+  const records = (lastRows ? IbnoArchive.recordsFromRows(lastRows) : []).concat(scannerPostSortRecords || []);
+  if (!records.length) return [];
+  const skip = new Set(all.map(r => r.label));
+  missortListedLabels().forEach(l => skip.add(l));
+  return IbnoMisloadReview.fedexFlagged(records, { skipLabels: skip, excludedLabels: badBarcodeLabels, isFlaggedArea: IbnoRules.isWorkAreaFlagged })
+    .filter(it => !IbnoParked.isParked(parkedStore, it.label) && !IbnoFiled.isFiled(filedStore, it.label));
 }
 
-function resetMisloadFilters() {
-  document.getElementById('misloads-status').value = '';
-  document.getElementById('misloads-reason').value = '';
+// misloadTabData() -> the three lists, what is coded on this desk, and the counts the
+// tab, its badge and the jump chip all read. ONE call per render.
+function misloadTabData() {
+  const all = misloadRowsAll();
+  const onMissorts = missortListedLabels();
+  // DELIVERED IS DONE (Tyler, 2026-12-17: "if its delivered then just filter it out i dont
+  // need to see it"): a delivered package is on no Misloads view at all.
+  const notMissort = all.filter(r => !onMissorts.has(r.label));
+  const listed = notMissort.filter(r => !IbnoMisloadReview.isDelivered(r));
+  const done = PostSortLane.misloadCodedLabels(resolvedItems);
+  const work = new Set(misloadRows().map(r => r.label));
+  const toCode = listed.filter(r => work.has(r.label) && (done.has(r.label) || ['apply', 'review'].includes(r.misloadAction)));
+  const codeLabels = new Set(toCode.map(r => r.label));
+  const already = listed.filter(r => !codeLabels.has(r.label));
+  const fedex = misloadFedexRows(all);
+  const open = toCode.filter(r => !done.has(r.label));
+  return {
+    lists: { code: toCode, fedex, done: already }, done, open,
+    hiddenMissorts: all.length - listed.length,
+    hiddenDelivered: notMissort.length - listed.length,
+  };
 }
 
-function renderMisloadsTab(rows) {
-  const list = Array.isArray(rows) ? rows : [];
-  misloadsShown = list.length;
-  const shown = filteredMisloads(list);
-  const filtered = shown.length !== list.length;
-  const split = misloadSplit(shown);
+function misloadShownRows(data) {
+  const d = data || misloadTabData();
+  return d.lists[misloadsView] || d.lists.code;
+}
+
+function setMisloadView(view) {
+  if (!['code', 'fedex', 'done'].includes(view)) return;
+  misloadsView = view;
+  renderSetAside();
+}
+
+// The tickable rows of a view: To code takes the uncoded rows, FedEx flagged takes every row
+// (copy only), Already 65 takes none (nothing is left to do with them).
+function misloadTickable(rows, d) {
+  if (misloadsView === 'done') return [];
+  return rows.filter(r => !d.done.has(r.label));
+}
+
+// The bar of checked-row controls: hidden until a row is ticked (or the batch note is up),
+// then n selected, Code 65 (n), Copy for Teams (n) and Clear.
+function updateMisloadsBar(data) {
+  const d = data || misloadTabData();
+  const shown = misloadShownRows(d);
+  const tickable = misloadTickable(shown, d);
+  const ticked = tickable.filter(r => misloadsChecked.has(r.label));
+  const codable = misloadsView === 'code' ? ticked : [];
+  renderCodedBatch();
+  const batchShown = !!(lastCodedBatch && lastCodedBatch.bar === 'misloads');
+  const bar = document.getElementById('misloads-bar');
+  if (bar) { const on = ticked.length > 0 || batchShown; bar.hidden = !on; bar.style.display = on ? '' : 'none'; }
+  const sel = document.getElementById('misloads-selected');
+  if (sel) sel.textContent = ticked.length + ' selected';
+  const code = document.getElementById('code-65-misloads');
+  if (code) {
+    code.textContent = 'Code 65 (' + codable.length + ')';
+    code.disabled = !codable.length;
+    code.style.display = misloadsView === 'code' ? '' : 'none';
+  }
+  const copy = document.getElementById('copy-misloads-teams');
+  if (copy) { copy.textContent = 'Copy for Teams (' + ticked.length + ')'; copy.disabled = !ticked.length; }
+  const all = document.getElementById('misloads-select-all');
+  if (all) {
+    const pick = misloadSelectAllRows(tickable);
+    all.disabled = !pick.length;
+    all.checked = pick.length > 0 && pick.every(r => misloadsChecked.has(r.label));
+    const name = misloadsView === 'code' ? 'Tick sure misloads (' + pick.length + ')' : 'Tick every row shown (' + pick.length + ')';
+    all.title = name;
+    all.setAttribute('aria-label', name);
+  }
+}
+
+// What the header select-all ticks (Tyler, PR 1188 review round 1, option B): on To code only the
+// SURE misloads, misloadAction 'apply' (off-sheet ZIP, blank status, not van-scanned: the old
+// "Apply 65 to all" set). A review row is ticked by hand and Code 65 codes it like any ticked row.
+// FedEx flagged (copy only) ticks every row it shows.
+function misloadSelectAllRows(tickable) {
+  return misloadsView === 'code' ? tickable.filter(r => r.misloadAction === 'apply') : tickable;
+}
+
+function toggleAllMisloads(on) {
+  const d = misloadTabData();
+  misloadSelectAllRows(misloadTickable(misloadShownRows(d), d)).forEach(r => { if (on) misloadsChecked.add(r.label); else misloadsChecked.delete(r.label); });
+  document.querySelectorAll('#misloads-tbody .misload-check-box').forEach(b => {
+    const tr = b.closest('tr[data-label]');
+    if (tr) b.checked = misloadsChecked.has(tr.dataset.label);
+  });
+  updateMisloadsBar(d);
+}
+
+function clearMisloadChecks() {
+  misloadsChecked = new Set();
+  document.querySelectorAll('#misloads-tbody .misload-check-box').forEach(b => { b.checked = false; });
+  updateMisloadsBar();
+}
+
+// The jump chip on the Set aside card: what is left to code, a click away.
+function renderMisloadsJump(open) {
+  const chip = document.getElementById('misloads-jump');
+  if (!chip) return;
+  chip.hidden = !open;
+  const n = document.getElementById('misloads-jump-count');
+  if (n) n.textContent = open;
+}
+function jumpToMisloads(e) {
+  if (e) { e.stopPropagation(); e.preventDefault(); }
+  revealSetAside('misloads');
+}
+
+// renderMisloadsTab() -> the tab, its badge, the Show dropdown, the bar and the list. The
+// tab hides itself when all three lists are empty (spec story 28).
+function renderMisloadsTab() {
+  const d = misloadTabData();
+  const lists = d.lists;
+  misloadsShown = lists.code.length + lists.fedex.length + lists.done.length;
   const tabEl = document.getElementById('set-aside-tab-misloads');
   // BOTH THE ATTRIBUTE AND THE INLINE DISPLAY: see renderOtherDeskTab.
   if (tabEl) {
-    tabEl.hidden = !list.length;
-    tabEl.style.display = list.length ? '' : 'none';
+    tabEl.hidden = !misloadsShown;
+    tabEl.style.display = misloadsShown ? '' : 'none';
   }
-  // THE BADGE IS WHAT IS LEFT (#1079, spec story 13): uncoded rows only.
+  // THE BADGE IS WHAT IS LEFT TO CODE (#1079, spec story 13), and nothing from the other views.
   const badge = document.getElementById('misloads-badge');
-  if (badge) badge.textContent = filtered ? misloadSplit(list).open.length : split.open.length;
+  if (badge) badge.textContent = d.open.length;
+  renderMisloadsJump(d.open.length);
+  // Tick state follows the list ON SCREEN: a label that left it, or that belongs to another Show
+  // view (a FedEx flagged tick after switching to To code), is no longer ticked (review round 1).
+  const live = new Set(misloadTickable(misloadShownRows(d), d).map(r => r.label));
+  misloadsChecked = new Set([...misloadsChecked].filter(l => live.has(l)));
+  const names = { code: 'To code', fedex: 'FedEx flagged Misload', done: 'Already 65' };
+  const select = document.getElementById('misloads-show');
+  if (select) {
+    Array.from(select.options).forEach(o => {
+      o.textContent = names[o.value] + ' (' + (o.value === 'code' ? d.open.length : lists[o.value].length) + ')';
+    });
+    select.value = misloadsView;
+  }
+  const shown = misloadShownRows(d);
   const counts = document.getElementById('misloads-counts');
   if (counts) {
-    counts.textContent = (filtered ? shown.length + ' of ' : '') + list.length + (list.length === 1 ? ' misload' : ' misloads') +
-      ' · ' + split.eligible.length + ' still to code · ' + (split.open.length - split.eligible.length) + ' to review · ' + (shown.length - split.open.length) + ' already handled';
+    counts.textContent = misloadsView === 'code'
+      ? d.open.length + (d.open.length === 1 ? ' misload' : ' misloads') + ' to code' +
+        (shown.length > d.open.length ? ' · ' + (shown.length - d.open.length) + ' coded here' : '')
+      : names[misloadsView] + ': ' + shown.length;
   }
-  const applyAll = document.getElementById('apply-65-all-misloads');
-  if (applyAll) {
-    applyAll.textContent = (filtered ? 'Apply 65 to shown (' : 'Apply 65 to all (') + split.eligible.length + ')';
-    applyAll.disabled = !split.eligible.length;
+  const scope = document.getElementById('misloads-scope-note');
+  if (scope) {
+    const parts = [];
+    if (d.hiddenMissorts) parts.push(d.hiddenMissorts + ' on Missorts ' + (d.hiddenMissorts === 1 ? 'is' : 'are') + ' left to Missorts.');
+    scope.textContent = parts.join(' ');
+    scope.hidden = !parts.length;
   }
   const copyAll = document.getElementById('copy-all-misloads');
   if (copyAll) {
-    copyAll.textContent = (filtered ? 'Copy shown (' : 'Copy all (') + shown.length + ')';
+    copyAll.textContent = 'Copy all (' + shown.length + ')';
     copyAll.disabled = !shown.length;
   }
-  renderMisloadsResult();
-  // Cleared BEFORE any early return, the rule every neighbouring tab follows: a
-  // badge reading 0 over the previous report's rows is the tab claiming nothing
-  // is here while holding rows the report no longer carries.
+  const res = document.getElementById('misloads-result');
+  if (res) { res.textContent = misloadsCopyNote; res.style.display = misloadsCopyNote ? '' : 'none'; }
+  // Cleared BEFORE any early return, the rule every neighbouring tab follows.
   const tbody = document.getElementById('misloads-tbody');
   if (!tbody) return;
   tbody.innerHTML = '';
-  const done = PostSortLane.misloadCodedLabels(resolvedItems);
-  shown.forEach(item => tbody.appendChild(buildMisloadRow(item, done.has(item.label))));
-  if (!shown.length && list.length) tbody.innerHTML = '<tr><td colspan="6" class="empty-state">No packages match these filters</td></tr>';
-  preparePaneSort(tbody);
-}
-
-// The line under the toolbar that says what Apply 65 to all just did (#1081),
-// with an Undo for the whole batch. Hidden when there is nothing to say, and it
-// only names labels that are STILL coded, so an Undo clicked row by row first
-// cannot leave it promising a batch that is already gone.
-function renderMisloadsResult() {
-  const el = document.getElementById('misloads-result');
-  if (!el) return;
-  el.textContent = '';
-  const last = misloadsLastBulk;
-  const codedNow = PostSortLane.misloadCodedLabels(resolvedItems);
-  const stillCoded = last ? last.labels.filter(l => codedNow.has(l)) : [];
-  if (!last || !stillCoded.length) { el.style.display = 'none'; return; }
-  const msg = document.createElement('span');
-  msg.textContent = 'Coded 65 on ' + stillCoded.length + (stillCoded.length === 1 ? ' misload' : ' misloads') +
-    (last.alreadyCoded ? '. ' + last.alreadyCoded + ' already coded, left alone.' : '.');
-  el.appendChild(msg);
-  const undo = document.createElement('button');
-  undo.type = 'button';
-  undo.className = 'btn-undo-mini misload-undo-all';
-  undo.textContent = 'Undo these ' + stillCoded.length;
-  undo.title = 'Take code 65 back off the rows this click coded. Rows you coded one by one stay coded.';
-  undo.addEventListener('click', () => undoMisloadsBulk());
-  el.appendChild(undo);
-  el.style.display = 'flex';
+  shown.forEach(item => tbody.appendChild(buildMisloadRow(item, d.done.has(item.label))));
+  if (!shown.length) {
+    const empty = { code: 'Nothing left to code', fedex: 'No other FedEx-flagged misloads', done: 'Nothing already 65' };
+    tbody.innerHTML = '<tr><td colspan="7" class="empty-state">' + empty[misloadsView] + '</td></tr>';
+  }
+  // Header sort over the rows just drawn (shared lib/table-sort.js), like Missorts: Where first.
+  if (!misloadSorter && typeof TableSort !== 'undefined') {
+    const table = document.getElementById('misloads-table');
+    if (table) misloadSorter = TableSort.attachTableSort(table, {
+      tbody, cycle: false, initial: { key: 'where', dir: 1 },
+      isDataRow: r => !!r.dataset.label,
+      getValue: (r, key) => r.getAttribute('data-sort-' + key) || '',
+    });
+  }
+  if (misloadSorter) misloadSorter.refresh();
+  updateMisloadsBar(d);
 }
 
 // The scan chip on a Misloads row, through the one chip builder the Set aside
@@ -12363,31 +12603,66 @@ function misloadBarcodeChip(item) {
   return found ? setAsideBarcodeChip(item) : '';
 }
 
-// buildMisloadRow(item, coded) -> one row (#1078, #1079). Fields in the spec's
-// order: tracking number (click-to-copy, FTrack link, E-OPS chip), address
-// line, ZIP with city and state and the reason it is here, work area, service,
-// then the code control. NO Park, NO Move to Parked: spec stories 23/24, #1080.
-function buildMisloadRow(item, coded) {
+// misloadRowView(item) -> the fields one row shows and copies: Where (the report's FULL_SID,
+// else the work area, else '—' only when nothing is known), the street, ZIP, city and state,
+// the one-line Problem and where the package is now.
+function misloadRowView(item) {
   const it = item || {};
   const v = PostSortLane.misloadView(it, zipOf(it), itemIsExpress(it));
-  const reasons = it.routingIssues.map(issue => issue.kind === 'zip' ? v.claim : issue.detail);
-  const claim = reasons.join(' ');
+  const where = v.where || String(it.fullSid || it.ibWork || it.workArea || '').trim();
+  const status = it.reportStatus || { kind: 'unknown', label: 'Status not reported' };
+  const now = IbnoMisloadReview.isDelivered(it) ? 'Delivered'
+    : ['65', 'other'].includes(status.kind) ? status.label
+    : it.existingDecision ? it.existingDecision
+    : it.onward === 'Van scanned' ? 'On van' + (it.vanWork ? ' ' + it.vanWork : '')
+    : 'In building';
+  return { v, where, zip: v.zip, city: v.zipLine.slice(v.zip.length).trim(), street: v.street, label: v.label,
+    problem: IbnoMisloadReview.problemLine(Object.assign({}, it, { postal: v.zip })), now, status };
+}
+
+// buildMisloadRow(item, coded) -> one row: [tick] Where, Tracking # (copy, FTrack, scan
+// chip, E-OPS, service), Address, ZIP with city and state, Problem, Now with the code
+// control. NO Park, NO Move to Parked: spec stories 23/24, #1080.
+function buildMisloadRow(item, coded) {
+  const it = item || {};
+  const r = misloadRowView(it);
+  const v = r.v;
   const tr = document.createElement('tr');
   tr.dataset.label = v.label;
   if (coded) {
     tr.classList.add('row-coded');
     tr.dataset.coded = PostSortLane.MISLOAD_CODE;
   }
+  const check = document.createElement('td');
+  check.className = 'missort-check';
+  if (!coded && misloadsView !== 'done') {
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.className = 'misload-check-box';
+    box.checked = misloadsChecked.has(v.label);
+    box.setAttribute('aria-label', 'Tick ' + v.label);
+    box.addEventListener('click', e => e.stopPropagation());
+    box.addEventListener('change', () => {
+      if (box.checked) misloadsChecked.add(v.label); else misloadsChecked.delete(v.label);
+      updateMisloadsBar();
+    });
+    check.appendChild(box);
+  }
+  tr.appendChild(check);
+  const where = document.createElement('td');
+  where.className = 'misload-area mono';
+  where.textContent = r.where || '—';
+  tr.appendChild(where);
   const track = document.createElement('td');
   track.className = 'misload-track mono';
   track.innerHTML = '<span class="label-copy" title="Click to copy">' +
     ToolHelpers.escapeHtml(v.label) + '</span>' +
-    '<span class="row-chips">' + FTrack.ftrackLink(v.label) + misloadBarcodeChip(it) + eopsChip(it) + '</span>';
+    '<span class="row-chips">' + FTrack.ftrackLink(v.label) + misloadBarcodeChip(it) + eopsChip(it) +
+    '<span class="misload-service">' + (v.express ? '<span class="express-pill express-yes">Express</span>' : '<span class="express-pill express-no">Ground</span>') + '</span></span>';
   tr.appendChild(track);
   const addr = document.createElement('td');
   addr.className = 'misload-address';
-  // Click to copy the street line shown here, through the page's one address
-  // copier (the delegated .addr-copy handler); nothing new copies on its own.
+  // Click to copy the street line shown here, through the page's one address copier.
   if (v.street) {
     const copy = document.createElement('span');
     copy.className = 'addr-copy';
@@ -12398,40 +12673,26 @@ function buildMisloadRow(item, coded) {
     addr.appendChild(copy);
   } else addr.textContent = '—';
   tr.appendChild(addr);
-  // ZIP WITH CITY AND STATE, never the ZIP alone (#1078): 85258 and 85254 look
-  // alike and only one is ours, and "PHOENIX, AZ" beside an unfamiliar ZIP is
-  // how the mis-keyed 95027 false positive gets caught by eye.
+  // ZIP WITH CITY AND STATE, never the ZIP alone (#1078): 85258 and 85254 look alike.
   const zip = document.createElement('td');
   zip.className = 'misload-zipcell';
-  const cityState = v.zipLine.slice(v.zip.length).trim();
-  zip.innerHTML = '<span class="misload-zip mono">' + ToolHelpers.escapeHtml(v.zip || '—') + '</span>' +
-    (cityState ? ' <span class="misload-place">' + ToolHelpers.escapeHtml(cityState) + '</span>' : '') +
-    reasons.map(reason => '<span class="misload-claim">' + ToolHelpers.escapeHtml(reason) + '</span>').join('');
+  zip.innerHTML = '<span class="misload-zip mono">' + ToolHelpers.escapeHtml(r.zip || '—') + '</span>' +
+    (r.city ? ' <span class="misload-place">' + ToolHelpers.escapeHtml(r.city) + '</span>' : '');
   tr.appendChild(zip);
-  const area = document.createElement('td');
-  area.className = 'misload-area mono';
-  // WHERE it was visioned: the report's FULL_SID, else work area and SID.
-  area.textContent = v.where || '—';
-  tr.appendChild(area);
-  const svc = document.createElement('td');
-  svc.className = 'misload-service';
-  svc.innerHTML = v.express
-    ? '<span class="express-pill express-yes">Express</span>'
-    : '<span class="express-pill express-no">Ground</span>';
-  tr.appendChild(svc);
+  const problem = document.createElement('td');
+  problem.className = 'missort-problem';
+  problem.textContent = r.problem;
+  // The full routing sentence (Ground "not ours" against Express "may not cover Express")
+  // stays one hover away, and in the Details panel.
+  const claim = (it.routingIssues || []).map(issue => issue.kind === 'zip' ? v.claim : issue.detail).join(' ') || r.problem;
+  problem.title = claim;
+  tr.appendChild(problem);
   const act = document.createElement('td');
   act.className = 'misload-action action-cell';
-  const status = document.createElement('span');
-  status.className = 'misload-status';
-  status.dataset.kind = it.reportStatus.kind;
-  const actionLabel = {reported:'65 already on file', handled:'Already handled', review:'Review before coding', apply:'Eligible for 65'}[it.misloadAction];
-  status.textContent = [it.reportStatus.label, it.onward, it.existingDecision, it.misloadAction === 'reported' ? actionLabel : ''].filter(Boolean).join(' · ');
-  act.appendChild(status);
+  let tagText = r.now;
   if (coded) {
-    const tag = document.createElement('span');
-    tag.className = 'coded-tag';
-    tag.textContent = 'Coded ' + PostSortLane.MISLOAD_CODE;
-    act.appendChild(tag);
+    tagText = 'Coded ' + PostSortLane.MISLOAD_CODE;
+    act.appendChild(missortChip(tagText, {}, 'coded-tag'));
     const undo = document.createElement('button');
     undo.type = 'button';
     undo.className = 'btn-undo-mini misload-undo';
@@ -12439,18 +12700,30 @@ function buildMisloadRow(item, coded) {
     undo.title = 'Take code 65 back off this package';
     undo.addEventListener('click', e => { e.stopPropagation(); undoMisload(v.label); });
     act.appendChild(undo);
-  } else if (['apply','review'].includes(it.misloadAction)) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'btn-bulk quick-code b65 misload-apply';
-    btn.textContent = it.misloadAction === 'apply' ? 'Apply 65' : 'Review 65…';
-    const meaning = ScanCodes.meaning(PostSortLane.MISLOAD_CODE, 'status');
-    btn.title = 'Code 65' + (meaning ? ' (' + meaning + ')' : '') + ' on this package';
-    btn.addEventListener('click', e => { e.stopPropagation(); applyMisload65(v.label); });
-    act.appendChild(btn);
+  } else {
+    act.appendChild(missortChip(r.now, { where: /^On van|^Delivered/.test(r.now) ? 'van' : 'building' }));
+    if (!it.fedexIssue && ['apply', 'review'].includes(it.misloadAction)) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn-bulk quick-code b65 misload-apply';
+      btn.textContent = 'Code 65';
+      const meaning = ScanCodes.meaning(PostSortLane.MISLOAD_CODE, 'status');
+      btn.title = 'Code 65' + (meaning ? ' (' + meaning + ')' : '') + ' on this package';
+      btn.addEventListener('click', e => { e.stopPropagation(); applyMisload65(v.label); });
+      act.appendChild(btn);
+    }
   }
   tr.appendChild(act);
-  attachPackageDetail(tr, it, () => ({ fields: [['Misload', claim], ['Report status', it.reportStatus.label], ['Review status', coded ? 'Coded 65 on this desk' : (it.existingDecision || actionLabel)]] }));
+  // The header sort reads these, not the cells (lib/table-sort.js getValue).
+  tr.dataset.sortWhere = r.where || '';
+  tr.dataset.sortLabel = v.label;
+  tr.dataset.sortAddress = v.street || '';
+  tr.dataset.sortZip = r.zip || '';
+  tr.dataset.sortProblem = r.problem || '';
+  tr.dataset.sortTag = tagText;
+  attachPackageDetail(tr, it, () => ({ facts: [['Loaded on', it.ibWork || v.ibWork || ''], ['Scanned to', it.vanWork || v.vanWork || '']],
+    fields: [['Misload', claim], ['Report status', r.status.label],
+    ['Review status', coded ? 'Coded 65 on this desk' : (it.existingDecision || r.now)]] }));
   attachLabelCopy(tr, v.label, it.scanBarcode, copyOptsFor(it));
   return tr;
 }
@@ -12461,14 +12734,16 @@ function buildMisloadRow(item, coded) {
 // Copy Coded, the TSV, the session) exactly as any coded row does. The
 // misload-marked record is how the lanes and the progress count leave it out.
 // Returns false, and writes nothing, for a row already coded.
-function codeMisload(row, reviewed = false) {
+function codeMisload(row, reviewed = false, deferRefresh = false) {
   if (!row || !row.label || (row.misloadAction !== 'apply' && !(reviewed && row.misloadAction === 'review'))) return false;
   if (PostSortLane.misloadCodedLabels(resolvedItems).has(row.label)) return false;
-  resolveItem(PostSortLane.misloadCodedRecord(row, currentSortDay), null);
+  resolveItem(PostSortLane.misloadCodedRecord(row, currentSortDay), null, deferRefresh);
+  // The code persists (Tyler, 2026-12-17): on the Post Sort report it rides in the lane's payload.
+  if (postSortItems.length) persistEarlyLane();
   return true;
 }
 
-// Per-row Apply 65 (#1079). The row must be one the tab is drawing RIGHT NOW,
+// Per-row Code 65 (#1079). The row must be one the tab is drawing RIGHT NOW,
 // asked of misloadRows() itself rather than of the label alone, so a stale
 // click on a row the last drop removed codes nothing.
 function applyMisload65(label) {
@@ -12483,17 +12758,28 @@ function applyMisload65(label) {
   return did;
 }
 
-// Apply 65 to all (#1081). Acts on exactly the uncoded rows the tab is drawing:
-// the same misloadRows() and the same split the badge reads, never a second
-// query. Coded rows are not touched, and nothing outside the tab is.
-function applyAllMisloads65() {
-  const split = misloadSplit(filteredMisloads(misloadRows()));
-  if (!split.eligible.length) return 0;
-  const coded = [];
-  split.eligible.forEach(row => { if (codeMisload(row)) coded.push(row.label); });
-  misloadsLastBulk = { labels: coded, alreadyCoded: split.coded.length };
-  renderSetAside();
-  return coded.length;
+// Code 65 on the ticked rows (Tyler, 2026-12-17): the same writer as the per-row button
+// (codeMisload, never the missort writer, so the misload marker stays), no confirm, and one
+// batch note in the bar, "Coded N · Undo", whose Undo takes back exactly these records.
+function codeCheckedMisloads() {
+  if (misloadsView !== 'code') return 0;
+  const live = new Map(misloadRows().map(r => [r.label, r]));
+  const d = misloadTabData();
+  const ticked = misloadTickable(misloadShownRows(d), d).filter(r => misloadsChecked.has(r.label));
+  const records = [];
+  const skipped = new Map();
+  ticked.forEach((t, index) => {
+    const row = live.get(t.label);
+    if (row && codeMisload(row, true, index < ticked.length - 1)) {
+      const rec = resolvedItems.find(i => i && i.misload && i.label === row.label);
+      if (rec) records.push(rec);
+    } else skipped.set('not codable', (skipped.get('not codable') || 0) + 1);
+    misloadsChecked.delete(t.label);
+  });
+  setCodedBatch('misloads', records, skipped);
+  if (records.some(rec => rec.routingIssues && rec.routingIssues.every(issue => issue.kind !== 'zip'))) renderEarlyLane();
+  else renderSetAside();
+  return records.length;
 }
 
 // Undo one misload's code. Goes through undoResolve, which knows a misload
@@ -12503,23 +12789,28 @@ function undoMisload(label) {
   undoResolve(label);
 }
 
-// Undo exactly the rows the last Apply 65 to all coded, and only those still
-// coded. Rows Tyler coded one at a time stay coded.
-function undoMisloadsBulk() {
-  const last = misloadsLastBulk;
-  if (!last) return;
-  const coded = PostSortLane.misloadCodedLabels(resolvedItems);
-  last.labels.filter(l => coded.has(l)).forEach(l => undoResolve(l));
-  misloadsLastBulk = null;
-  renderSetAside();
+// Copy for Teams on the ticked rows: the Missorts grid (Where | Tracking # | Address |
+// Problem) with the Misloads title. No sent tracker for misloads, so nothing is marked.
+function copyMisloadsForTeams() {
+  const d = misloadTabData();
+  const rows = misloadTickable(misloadShownRows(d), d).filter(r => misloadsChecked.has(r.label)).map(it => {
+    const r = misloadRowView(it);
+    return { where: r.where, label: r.label, street: r.street, city: PostSortLane.misloadPlace(it).city || '', zip: r.zip, problem: r.problem };
+  });
+  if (!rows.length) return Promise.resolve(false);
+  const grid = MissortTeamsGrid.build(rows, missortDateText(), MISLOAD_TEAMS_TITLE);
+  return writeTeamsGrid(grid).then(ok => {
+    misloadsCopyNote = ok ? 'Copied ' + rows.length + (rows.length === 1 ? ' package' : ' packages') + ' for Teams.' : 'Could not copy.';
+    renderSetAside();
+    return ok;
+  });
 }
+const MISLOAD_TEAMS_TITLE = { noun: 'Misloads', trailer: 'Grab these and get them on the right truck or code them.' };
 
-// Copy all (#1081), every misload in the tab, coded or not: the list is for
-// whoever sends them back. Built on the shared Set aside copy helpers, so the
-// no-fallback barcode rule, the skip note and the failure feedback are the ones
-// the 503s and Parked tabs already have. Read-only.
+// Copy all (#1081), every row in the view on screen, coded or not, in the Copy-as format
+// (scan barcodes). Built on the shared Set aside copy helpers. Read-only.
 function copyAllMisloads() {
-  const rows = filteredMisloads(misloadRows());
+  const rows = misloadShownRows();
   if (!rows.length) return;
   const batch = setAsideCopyBatch(rows);
   const btn = document.getElementById('copy-all-misloads');
@@ -16256,19 +16547,27 @@ function updateManualSectionVisibility() {
 const SESSION_KEY = 'ibno_session';
 
 function renderResults({ auto, manual, dayType, glitch, scannedAuto = [], partialScans = false, misloadEvidence = [] }, recurringMap = {}) {
-  resetMisloadFilters();
   if (lastRows) rebuildMisloadEvidence();
   else mainMisloadEvidence = IbnoMisloadReview.restore(misloadEvidence, badBarcodeLabels);
   currentRecurringMap = recurringMap || {};
-  // #1043, NO CARRY-OVER: every main-report load (a fresh drop, a merge, a re-run,
-  // a session restore) rebuilds the Misloads tab purely from the report in front
-  // of Tyler. A main-report drop does not go through resetApp, and resolvedItems
-  // survives it by design, so a coded misload record would otherwise ride along:
-  // a 65 in Manually Resolved and Copy Coded for a package whose ZIP may now be on
-  // the sheet, or that the new report no longer carries. Dropped here, with the
-  // batch the result line's Undo points at.
-  resolvedItems = PostSortLane.withoutMisloadRecords(resolvedItems);
-  misloadsLastBulk = null;
+  // A CODED MISLOAD PERSISTS (Tyler, 2026-12-17, reversing #1043's no-carry-over):
+  // "same as Missorts". A main-report load (a fresh drop, a merge, a re-run, a session
+  // restore) keeps the desk's 65 until the report itself shows status 65 on that
+  // package; then the record is done and goes. Undo is the other way it leaves.
+  lastClearedEarlier = null;   // a new report: the last "Clear earlier days" Undo was about the last one
+  resolvedItems = PostSortLane.withoutReportedMisloadRecords(resolvedItems, misloadReported65());
+  // ...and drops a 65 whose package this report still carries but no longer as a misload (FedEx
+  // corrected the address, its ZIP is on the sheet now): the package is open work again (#1043),
+  // and a record left behind would be a second code for it in Copy Coded (PR 1188 review round 1).
+  // A package the report does not carry keeps its record.
+  {
+    const loaded = auto.concat(manual, scannedAuto || []);
+    const reportRecords = lastRows ? IbnoArchive.recordsFromRows(lastRows) : null;
+    const present = reportRecords ? reportRecords.map(r => r.PKG_LABEL_XREF)
+      : loaded.map(it => it && it.label).concat([...mainMisloadEvidence.keys()]);
+    resolvedItems = PostSortLane.withoutNoLongerMisloadRecords(resolvedItems,
+      { labels: present, misloadLabels: misloadNowLabels(loaded, mainMisloadEvidence, reportRecords) });
+  }
   // #1143: ZIP 42085 is a FedEx report glitch. processRows already drops those
   // rows on a fresh load; this is the same one predicate (ZipIspBeltLib) applied
   // to a session restored from before the rule, so an old snapshot cannot bring
@@ -16555,10 +16854,9 @@ function restoreSession() {
   // Set resolved first so renderResults computes the right total and shows the
   // resolved section. Restore renders from the persisted models — it never
   // re-runs detectRecurring, so the 30-day history is not re-touched.
-  // A coded misload is never restored (#1043, no persistence): the Misloads tab
-  // is rebuilt from the report, and a stored record would otherwise come back
-  // in Manually Resolved and Copy Coded with no row in the tab to explain it.
-  resolvedItems = PostSortLane.withoutMisloadRecords(s.resolved);
+  // A coded misload comes back with the session (Tyler, 2026-12-17); renderResults
+  // below drops the ones the report now shows 65 on.
+  resolvedItems = Array.isArray(s.resolved) ? s.resolved : [];
   document.getElementById('drop-zone').style.display = 'none';
   document.getElementById('reset-btn').style.display = 'inline-flex';
   document.getElementById('collapse-all-btn').style.display = 'inline-flex';
@@ -21409,6 +21707,10 @@ function persistEarlyLane() {
   // on every re-drop (restoreEarlyLane / loadPostSortAsMain read it back).
   const missortCoded = PostSortLane.snapshotMissortCoded(resolvedItems);
   if (missortCoded.length) snap.missortCoded = missortCoded;
+  // The same for a misload coded 65 on the Misloads tab (Tyler, 2026-12-17): it persists
+  // until the report shows 65 on it or Undo, so the lane's own payload carries it.
+  const misloadCoded = PostSortLane.snapshotMisloadCoded(resolvedItems);
+  if (misloadCoded.length) snap.misloadCoded = misloadCoded;
   // Free the previous payload's bytes before writing the new one, same reason
   // persistSession() does: replacing a key in a near-full store needs room for
   // both copies at once, so an in-place overwrite can fail even when the new
@@ -21528,7 +21830,8 @@ function restoreEarlyLane(knownSortDay) {
   recordResolvedBarcodes();
   // The coded missorts come back with the lane (PR 1179 review): restoreSession is skipped on this
   // path, so nothing else would put them in Manually Resolved and Copy Coded.
-  resolvedItems = PostSortLane.restoreMissortCoded(stored, { day: currentSortDay, excludedLabels: badBarcodeLabels });
+  resolvedItems = PostSortLane.restoreMissortCoded(stored, { day: currentSortDay, excludedLabels: badBarcodeLabels })
+    .concat(PostSortLane.restoreMisloadCoded(stored, { day: currentSortDay, excludedLabels: badBarcodeLabels }));
   if (resolvedItems.length) { renderResolvedSection(); updateStatTotal(); }
   // The Post Sort report holds the main slot, so the page comes up on the work
   // rather than the drop zone, exactly as loadPostSortAsMain leaves it.
@@ -21923,14 +22226,14 @@ function loadPostSortAsMain(rows, fileName) {
   // anywhere: a clock that dipped to '' in between would make ANY Post Sort
   // day look later than nothing, roll the stores, and wipe areas typed against
   // a NEWER report. The clock belongs to the work, not to what is on screen.
-  // A coded misload does NOT survive this reset (#1043: no store, no
-  // persistence, no carry-over). resetApp() empties resolvedItems, and the
-  // Misloads tab is rebuilt from the report in front of Tyler.
+  // A coded misload DOES survive it now (Tyler, 2026-12-17), the same way the coded
+  // missorts below do: taken before resetApp() empties resolvedItems, and carried by
+  // the ingest while the new report still holds the package without a 65 on it.
   const records = IbnoRules.withoutBadBarcodeRecords(parsed.records, badBarcodeLabels);
   // The missorts coded from this report's rows survive a re-drop of it (PR 1179 review). resetApp()
   // empties resolvedItems, so they are taken first and handed to the ingest, which keeps the ones
   // the new report still carries on the same sort day.
-  const codedMissorts = PostSortLane.snapshotMissortCoded(resolvedItems);
+  const codedMissorts = PostSortLane.snapshotMissortCoded(resolvedItems).concat(PostSortLane.snapshotMisloadCoded(resolvedItems));
   resetApp();
   if (parsed.records.length && !records.length) {
     document.getElementById('file-label').textContent = fileName + ' · No packages after excluding bad barcode addresses';
@@ -21951,7 +22254,10 @@ function loadPostSortAsMain(rows, fileName) {
 // the lib tests pin — the day the two-reports-at-once workflow returns, only
 // loadPostSortAsMain's reset changes, not this.
 function ingestPostSortRecords(records, fileName, codedMissorts) {
-  lastCodedBatch = null;   // a Post Sort re-drop: the batch Undo note was about the last drop (#1183 review)
+  lastCodedBatch = null;
+  // A Post Sort re-drop: the batch Undo note was about the last drop (#1183 review).
+  // A new report: the last clear's Undo was about the last one.
+  lastClearedEarlier = null;
   // What this device SAW, for the Day Export (#795). The Post Sort report is
   // the daily driver (ADR 0021) and it never reaches applySnapshot, so without
   // this line the export would carry no rows at all on the path a normal day
@@ -21960,7 +22266,6 @@ function ingestPostSortRecords(records, fileName, codedMissorts) {
   // seen-rows from and which every other report path already writes to. Fire
   // and forget, exactly like applySnapshot's ingestArchive call: the archive is
   // best-effort and must never block or delay the lane rendering below.
-  resetMisloadFilters();
   scannerPostSortRecords = records || [];
   rebuildMisloadEvidence();
   ingestArchiveRecords(records);
@@ -21977,7 +22282,12 @@ function ingestPostSortRecords(records, fileName, codedMissorts) {
   applySortDayFrom(postSortItems, { early: true });
   // The carried missort codes (loadPostSortAsMain): same sort day, package still in this report.
   resolvedItems = PostSortLane.carryMissortCoded(codedMissorts, {
-    day: currentSortDay, labels: records.map(r => r.PKG_LABEL_XREF), excludedLabels: badBarcodeLabels });
+    day: currentSortDay, labels: records.map(r => r.PKG_LABEL_XREF), excludedLabels: badBarcodeLabels })
+    .concat(PostSortLane.carryMisloadCoded(codedMissorts, {
+      day: currentSortDay, labels: records.map(r => r.PKG_LABEL_XREF), excludedLabels: badBarcodeLabels,
+      reported65: IbnoMisloadReview.reported65Labels(records),
+      // Still a Misloads row in this report, or it is open work again (PR 1188 review round 1).
+      misloadLabels: misloadNowLabels(postSortItems, earlyMisloadEvidence, records) }));
   if (resolvedItems.length) { renderResolvedSection(); updateStatTotal(); }
   // Prune the tick list to THIS report's labels. Without it the list would
   // accumulate every tracking number ever ticked, and yesterday's ticks would
@@ -27147,6 +27457,8 @@ function undoResolveRecord(label) {
     }
     updateStatTotal();
     persistSession();
+    // The code persisted in the Post Sort lane's payload too (Tyler, 2026-12-17): take it out there.
+    if (postSortItems.length) persistEarlyLane();
     refreshRawViewerPillsIfOpen();
     if (item.routingIssues?.every(issue => issue.kind !== 'zip')) renderEarlyLane();
     else renderSetAside();
@@ -27207,6 +27519,8 @@ function undoResolveRecord(label) {
 
 function renderResolvedSection() {
   document.getElementById('resolved-badge').textContent = resolvedItems.length;
+  const earlier = new Set(IbnoSession.codedBeforeDay(resolvedItems, loadedReportIsoDay()));
+  renderClearEarlier(earlier.size);
   const tbody = document.getElementById('resolved-tbody');
   const open = openedLabels(tbody, tr => ({ label: tr.dataset.label }));
   tbody.innerHTML = '';
@@ -27223,7 +27537,7 @@ function renderResolvedSection() {
       : '<span class="express-pill express-no">Ground</span>';
     tr.innerHTML =
       '<td class="mono">' + detailToggleHtml(label) + '<span class="label-copy" title="Click to copy">' + ToolHelpers.escapeHtml(label) + '</span>' + recurringPill(label) + FTrack.ftrackLink(label) + eopsChip(item) + '</td>' +
-      '<td>' + codeHtml + '</td>' +
+      '<td>' + codeHtml + (earlier.has(item) ? codedEarlierTag(item._codedDay) : '') + '</td>' +
       '<td class="cat-text">' + ToolHelpers.escapeHtml(category) + '</td>' +
       '<td class="cat-text">' + ToolHelpers.escapeHtml(ibWork || '—') + '</td>' +
       '<td>' + reasonPills(reason) + '</td>' +
@@ -27245,6 +27559,92 @@ function renderResolvedSection() {
   });
   document.getElementById('resolved-section').style.display = 'block';
   syncJumpStrip();
+}
+
+// ─── CODES FROM AN EARLIER SORT DAY (PR 1188 review round 1, Tyler: "your rec") ───
+// A desk code applied on an earlier sort day than the report on screen is a straggler the fresh
+// report never confirmed. Its row says "from M/D" (display only: Copy Coded and the TSV are
+// unchanged), and "Clear earlier days (n)" takes exactly those records off, no confirm, with
+// "Cleared n · Undo" to put them back. Clearing removes the record only: the package, if today's
+// report carries it, is already in today's lists from that report.
+let lastClearedEarlier = null;   // the records the last clear took off, for its Undo. View state.
+let lastClearedPositions = [];   // where each of them sat in resolvedItems, so Undo puts them back there.
+
+// The day the report ON SCREEN is for (ISO), '' when none is loaded. The tag and Clear compare
+// against THIS, not the forward-only sort-day clock: re-dropping an older report must not make that
+// report's own codes look "earlier" (PR 1188 review round 2).
+function loadedReportIsoDay() {
+  return SortDay.parseInboundDate(loadedReportDay) || '';
+}
+
+function codedEarlierTag(day) {
+  const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(day || '');
+  if (!m) return '';
+  const md = Number(m[1]) + '/' + Number(m[2]);
+  return ' <span class="coded-earlier-tag" title="Coded on the ' + md + ' sort day, before the report on screen">from ' + md + '</span>';
+}
+
+function renderClearEarlier(n) {
+  const btn = document.getElementById('clear-earlier-btn');
+  if (btn) { btn.hidden = !n; btn.disabled = !loadedReportIsoDay(); btn.textContent = 'Clear earlier days (' + n + ')'; }
+  const note = document.getElementById('cleared-earlier-note');
+  if (!note) return;
+  note.textContent = '';
+  note.hidden = !lastClearedEarlier;
+  if (!lastClearedEarlier) return;
+  const k = lastClearedEarlier.length;
+  note.appendChild(document.createTextNode('Cleared ' + k + ' · '));
+  const undo = document.createElement('button');
+  undo.type = 'button';
+  undo.className = 'btn-undo-mini';
+  undo.textContent = 'Undo';
+  undo.title = 'Put the ' + (k === 1 ? 'code' : k + ' codes') + ' just cleared back';
+  undo.addEventListener('click', e => { e.stopPropagation(); undoClearEarlier(); });
+  note.appendChild(undo);
+}
+
+// clearEarlierDays() -> how many records it took off.
+function clearEarlierDays() {
+  const gone = IbnoSession.codedBeforeDay(resolvedItems, loadedReportIsoDay());
+  if (!gone.length) return 0;
+  lastClearedPositions = gone.map(r => resolvedItems.indexOf(r));
+  resolvedItems = resolvedItems.filter(r => !gone.includes(r));
+  lastClearedEarlier = gone;
+  afterResolvedRecordsChanged();
+  return gone.length;
+}
+
+// undoClearEarlier() -> how many records it put back (a package coded again since is skipped).
+function undoClearEarlier() {
+  const back = lastClearedEarlier;
+  const positions = lastClearedPositions;
+  lastClearedEarlier = null;
+  lastClearedPositions = [];
+  if (!back) { renderClearEarlier(IbnoSession.codedBeforeDay(resolvedItems, loadedReportIsoDay()).length); return 0; }
+  const before = resolvedItems.length;
+  resolvedItems = IbnoSession.restoreCleared(resolvedItems, back, positions);
+  afterResolvedRecordsChanged();
+  return resolvedItems.length - before;
+}
+
+// The repaint and save the single-record Undo of a report-less record does (a misload, a
+// Missorts-tab code), for a set of records added or taken off at once.
+function afterResolvedRecordsChanged() {
+  if (resolvedItems.length || lastClearedEarlier) renderResolvedSection();
+  else {
+    document.getElementById('resolved-section').style.display = 'none';
+    document.getElementById('resolved-tbody').innerHTML = '';
+    document.getElementById('resolved-badge').textContent = '0';
+    renderClearEarlier(0);
+    syncJumpStrip();
+  }
+  updateStatTotal();
+  renderManualSectionRows();
+  applyManualSearch();
+  renderSetAside();
+  persistSession();
+  if (postSortItems.length) persistEarlyLane();
+  refreshRawViewerPillsIfOpen();
 }
 
 function copyResolvedTable() {
@@ -28575,7 +28975,7 @@ function resetApp() {
   document.getElementById('file-label').textContent = 'No file loaded';
   document.getElementById('file-input').value = '';
   resolvedItems = [];
-  misloadsLastBulk = null;   // #1081: the Apply 65 to all result line is about the report that just left
+  misloadsCopyNote = '';   // the Copy for Teams note is about the report that just left
   lastCodedBatch = null;     // the batch Undo note is about the report that just left too
   renderCodedBatch();
   autoItems = [];
@@ -29163,7 +29563,10 @@ function syncQueueFocus() {
     unfoldQueue(document.getElementById(activeQueue));
   }
   document.querySelectorAll('.section').forEach(sec => {
-    sec.classList.toggle('queue-off', loaded && sec.id !== activeQueue);
+    // MANUALLY RESOLVED IS NEVER FOCUSED AWAY (Tyler, 2026-12-17): it is not a queue, it is
+    // where his own codes land and what he copies into OPS2 ("when i code something like a
+    // 33 i actually dont see it anywhere"). It shows under whichever queue is open.
+    sec.classList.toggle('queue-off', loaded && sec.id !== activeQueue && sec.id !== 'resolved-section');
   });
   document.querySelectorAll('#summary [data-target]').forEach(card => {
     card.disabled = !queueAvailable(document.getElementById(card.dataset.target));
