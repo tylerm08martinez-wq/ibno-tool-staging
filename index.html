@@ -384,7 +384,9 @@
     .btn-gray { background: #e4e4e7; color: #333; }
     .btn-gray:hover { background: #d1d1d6; }
 
-    #reset-btn { display: none; margin-bottom: 16px; }
+    .report-actions { display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; }
+    .report-actions > button { margin-bottom: 16px; }
+    #reset-btn { display: none; margin-inline-start: auto; }
 
     #summary {
       display: none;
@@ -3354,21 +3356,21 @@
        the Reports menu shut. Id unchanged. -->
   <button type="button" class="header-btn" id="copy-flagged-post-sort" hidden aria-live="polite"
           onclick="copyFlaggedLookupBatch()" title="Copies the tracking numbers in your flagged work areas that still need a barcode.">Copy flagged #s (0)</button>
-  <details id="reports-menu" hidden>
-    <summary class="header-btn">Reports</summary>
-    <div class="reports-menu-body">
-    <button class="btn btn-gray" id="post-sort-barcode-load-btn" onclick="document.getElementById('post-sort-barcode-file-input').click()" style="display:none" title="Load the Track IDs to Full Barcode lookup's result CSV — joins onto these rows by tracking number">&#8593; Load barcode lookup CSV</button>
-    <button class="btn btn-gray" id="post-sort-load-btn" onclick="document.getElementById('post-sort-file-input').click()">&#8593; Load Post Sort report</button>
-    <!-- Supervisor only (applySupervisorGate). Its own input: a file through it is read as a
-         Van Line Sort Review or not at all, never as a Post Sort report. -->
-    <button class="btn btn-gray" id="van-line-load-btn" style="display:none" onclick="document.getElementById('van-line-file-input').click()">&#8593; Load Van Line Sort Review</button>
-    <button class="btn btn-gray" id="post-sort-clear-btn" onclick="clearPostSortLane()" style="display:none">&larr; Clear early</button>
+  <button type="button" class="header-btn" id="post-sort-barcode-load-btn" onclick="document.getElementById('post-sort-barcode-file-input').click()" style="display:none" title="Load the Track IDs to Full Barcode lookup's result CSV — joins onto these rows by tracking number">&#8593; Load barcode lookup CSV</button>
     <!-- Track IDs to Full Barcode lookup result — CSV ONLY (notes/report-registry.md:
          never open this file in Excel, it destroys the 34-char barcode's precision;
          reading it as text here never round-trips through Excel so that risk does
          not apply to this input, but only a .csv is accepted to keep it that way). -->
     <input type="file" id="post-sort-barcode-file-input" accept=".csv,text/csv"
       onchange="handlePostSortBarcodeFile(this.files[0])">
+  <details id="reports-menu" hidden>
+    <summary class="header-btn">Reports</summary>
+    <div class="reports-menu-body">
+    <button class="btn btn-gray" id="post-sort-load-btn" onclick="document.getElementById('post-sort-file-input').click()">&#8593; Load Post Sort report</button>
+    <!-- Supervisor only (applySupervisorGate). Its own input: a file through it is read as a
+         Van Line Sort Review or not at all, never as a Post Sort report. -->
+    <button class="btn btn-gray" id="van-line-load-btn" style="display:none" onclick="document.getElementById('van-line-file-input').click()">&#8593; Load Van Line Sort Review</button>
+    <button class="btn btn-gray" id="post-sort-clear-btn" onclick="clearPostSortLane()" style="display:none">&larr; Clear early</button>
   <!-- The early (Post Sort) strip (#662), in the Reports menu since the desk
          pass of 2026-12-16. Ids are unchanged; only the row-checked copy
          button stays with the rows, in the review toolbar. -->
@@ -3725,12 +3727,14 @@
   </div>
 </div>
 
-<button class="btn btn-gray" id="reset-btn" onclick="resetApp()">&larr; Load New File</button>
-<button class="btn btn-gray" id="rerun-btn" style="display:none;margin-bottom:16px;" onclick="rerunRules()">&#8635; Re-run Rules</button>
-<button class="btn btn-gray" id="merge-btn" style="display:none;margin-bottom:16px;" onclick="document.getElementById('merge-input').click()" title="Merge in early-sort rows dated today from a fresh copy of YESTERDAY's Inbound and Van Scans report.">&#8645; Merge yesterday's report</button>
+<div class="report-actions">
+  <button class="btn btn-gray" id="rerun-btn" style="display:none;" onclick="rerunRules()">&#8635; Re-run Rules</button>
+  <button class="btn btn-gray" id="merge-btn" style="display:none;" onclick="document.getElementById('merge-input').click()" title="Merge in early-sort rows dated today from a fresh copy of YESTERDAY's Inbound and Van Scans report.">&#8645; Merge yesterday's report</button>
+  <button class="btn btn-purple" id="clean-export-btn" style="display:none;" onclick="exportCleanCSV()" title="Download the loaded Inbound and Van Scans report as a clean, Excel-ready CSV: SSRS preamble removed and tracking numbers/barcodes kept as text.">&#8595; Clean export</button>
+  <button class="btn btn-gray" id="reset-btn" onclick="resetApp()">&larr; Load New File</button>
+</div>
 <input type="file" id="merge-input" accept=".csv,text/csv,.xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" onchange="handleMergeFile(this.files[0])">
 <div id="merge-status" style="display:none;margin-bottom:16px;font-size:13px;color:var(--text-faint);"></div>
-<button class="btn btn-purple" id="clean-export-btn" style="display:none;margin-bottom:16px;" onclick="exportCleanCSV()" title="Download the loaded Inbound and Van Scans report as a clean, Excel-ready CSV: SSRS preamble removed and tracking numbers/barcodes kept as text.">&#8595; Clean export</button>
 <div id="sort-date-note" style="display:none;margin-bottom:16px;font-size:13px;color:var(--text-faint);"></div>
 <div id="van-line-flash" role="status" aria-live="polite" style="display:none;margin-bottom:16px;font-size:13px;color:var(--text-muted);"></div>
 
@@ -4134,7 +4138,7 @@
         <button class="btn btn-gray" id="select-area-mine" onclick="selectRowsWithArea('mine')" title="Check every row in this section that has a Goes To area and has not been barcoded yet — the outstanding batch, so a second click never reprints cards you already have (#733)">&#10003; Select with area, not barcoded (0)</button>
         <button class="btn btn-gray batch-only" id="barcode-selected-manual" onclick="barcodeSelected('mine')" disabled title="Print a barcode sheet for the checked rows (full barcode + Goes To area) — does not code them">&#9612;&#9613;&#9612; Barcode selected (0)</button>
         <button class="btn btn-gray batch-only" id="mark-done-manual" onclick="markSelectedDone('mine')" disabled title="Mark the checked rows as done without printing anything (#993). For packages already assigned to you, where you never generated cards. Opens the same confirm panel, writes no code.">&#9989; Mark selected as done (0)</button>
-        <button class="btn btn-gray batch-only" id="copy-selected-post-sort" onclick="copySelectedPostSort()" disabled title="Copy the checked rows (tracking # or full barcode per the Copy-as toggle). Tracking # to paste into the Track IDs to Full Barcode lookup; barcode once that lookup's result is loaded from Reports.">Copy selected (0)</button>
+        <button class="btn btn-gray batch-only" id="copy-selected-post-sort" onclick="copySelectedPostSort()" disabled title="Copy the checked rows (tracking # or full barcode per the Copy-as toggle). Tracking # to paste into the Track IDs to Full Barcode lookup; barcode once that lookup's result is loaded with Load barcode lookup CSV.">Copy selected (0)</button>
       </div>
       <details class="review-stats" id="review-stats" ontoggle="if (this.open) applyManualSearch()">
     <summary>Work area breakdown</summary>
@@ -22518,7 +22522,7 @@ function writeFlaggedBatch(sel, auto) {
     flaggedCopyFeedback = { state: 'copied', text: '\u2713 ' + (auto ? 'Auto-copied (' : 'Copied (') + n + ')' };
     updateFlaggedCopyButton();
     postSortBarcodeStatus(PostSortLane.describeBarcodeBatch(sel) +
-      ' Paste into the Track IDs to Full Barcode lookup, then load its result CSV from Reports.', false);
+      ' Paste into the Track IDs to Full Barcode lookup, then choose Load barcode lookup CSV in the header.', false);
     setTimeout(function () {
       if (seq !== flaggedCopySeq || !flaggedCopyFeedback || flaggedCopyFeedback.state !== 'copied') return;
       flaggedCopyFeedback = null;
@@ -23319,7 +23323,7 @@ function renderEarlyLane() {
   renderPostSortFoldToggle(foldedCount, needWorkCount, misloadsListed, misloadsElsewhere);
   if (clearBtn) clearBtn.style.display = postSortItems.length ? '' : 'none';
   // Nothing to join a barcode lookup onto until a Post Sort report is loaded.
-  if (barcodeLoadBtn) barcodeLoadBtn.style.display = postSortItems.length ? '' : 'none';
+  if (barcodeLoadBtn) barcodeLoadBtn.style.display = postSortItems.length ? 'inline-flex' : 'none';
 
   // #703: THIS FUNCTION NO LONGER RENDERS ROWS.
   //

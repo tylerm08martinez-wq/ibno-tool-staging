@@ -1722,6 +1722,21 @@
       "mergedAt": null,
       "commit": null,
       "shippedAt": null
+    },
+    {
+      "id": "pr-1186",
+      "pr": 1186,
+      "issue": 1185,
+      "tool": "ibno-coder",
+      "title": "Load barcode lookup results beside Copy flagged #s",
+      "summary": "Load barcode lookup CSV is in the desk header, and Load New File is on the right of the report actions.",
+      "howToSee": [
+        "Load a Post Sort report and choose Load barcode lookup CSV in the header.",
+        "Use Load New File at the right of the report actions to return to intake."
+      ],
+      "mergedAt": null,
+      "commit": null,
+      "shippedAt": null
     }
   ],
   "queueIssue": 1025
