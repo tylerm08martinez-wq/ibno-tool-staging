@@ -1737,6 +1737,29 @@
       "mergedAt": null,
       "commit": null,
       "shippedAt": null
+    },
+    {
+      "id": "pr-1194",
+      "pr": 1194,
+      "issue": null,
+      "tool": "ibno-coder",
+      "title": "Show the newest inbound scan in the header",
+      "summary": "The header now shows the newest inbound scan in the loaded report and when you loaded it, for example Last inbound 6:08 AM, loaded 6:36 AM. Use it to tell how current the report is.",
+      "watchFor": [
+        "It shows facts only, so a report loaded late in the morning can legitimately read an hour old.",
+        "A scan from an earlier day shows its date.",
+        "Hover it to see the tracking number of that newest package.",
+        "Clear earlier days no longer shows when its count is zero."
+      ],
+      "howToSee": [
+        "Load the full report or the Post Sort report",
+        "Read the line beside the file name in the header",
+        "Refresh the page and see it keep the original loaded time",
+        "Click Load New File and see it go away"
+      ],
+      "mergedAt": null,
+      "commit": null,
+      "shippedAt": null
     }
   ],
   "queueIssue": 1025
