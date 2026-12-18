@@ -1890,6 +1890,21 @@
       font-size: 10.5px; font-weight: 700; white-space: nowrap; vertical-align: middle;
       background: var(--hover-soft); color: var(--text-muted); border: 1px solid var(--border-soft);
     }
+    /* A code's life (#1193): "copied 6:10 AM" / "entered 6:20 AM" beside the code. Tokens only. */
+    .code-life-tag {
+      display: inline-block; margin-left: 4px; padding: 1px 6px; border-radius: 8px;
+      font-size: 10.5px; font-weight: 700; white-space: nowrap; vertical-align: middle;
+      background: var(--hover-soft); color: var(--text-muted); border: 1px solid var(--border-soft);
+    }
+    #copy-resolved-btn[hidden], #copy-all-resolved-btn[hidden], #entered-btn[hidden], #entered-note[hidden],
+    #entered-line-wrap[hidden], #entered-panel[hidden] { display: none; }
+    #copy-resolved-btn:disabled { opacity: .55; cursor: default; }
+    .entered-line-wrap { padding: 2px 16px 6px; }
+    .entered-line { background: none; border: 0; padding: 2px 0; cursor: pointer; font: inherit; font-size: 12.5px; color: var(--text-muted); text-decoration: underline dotted; }
+    .entered-panel { margin-top: 4px; border: 1px solid var(--border-soft); border-radius: 8px; background: var(--hover-soft); }
+    .entered-panel .entered-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 6px 10px; font-size: 12.5px; }
+    .entered-panel .entered-row + .entered-row { border-top: 1px solid var(--border-soft); }
+    .btn-entered-mini { display: block; margin: 0 0 4px; white-space: nowrap; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; background: transparent; color: var(--text-muted); border: 1px solid var(--border-soft); }
     .early-code-chip {
       display: inline-block; margin-right: 4px; padding: 1px 6px; border-radius: 8px;
       font-size: 10.5px; font-weight: 800; letter-spacing: .02em;
@@ -3470,7 +3485,8 @@
      (storageWarning, set by persistSession). Plain warning so a full-storage
      device never silently drops the report on refresh. -->
 <div id="storage-warning" style="display:none;margin:12px 16px 0;padding:10px 14px;background:#FFF4E5;border:1px solid #FF6200;border-radius:8px;color:#8a3b00;font-size:13px;font-weight:600;">
-  &#9888; This browser's storage is full, so your loaded report won't survive a refresh. Code and <strong>Copy</strong> what you have now. (Older Repeat History detail was trimmed to try to make room.)
+  <span id="storage-full-text">&#9888; This browser's storage is full, so your loaded report won't survive a refresh. Code and <strong>Copy</strong> what you have now. (Older Repeat History detail was trimmed to try to make room.)</span>
+  <span id="codes-warning" role="status" style="display:none;"></span>
 </div>
 
 <div id="day-export-status" role="status" style="display:none;margin-bottom:16px;font-size:13px;color:var(--text-muted);"></div>
@@ -4230,9 +4246,16 @@
       </select>
       <small id="cleared-earlier-note" class="filter-note showing-note coded-batch" role="status" aria-live="polite" hidden></small>
       <button class="btn btn-gray" id="clear-earlier-btn" type="button" hidden onclick="clearEarlierDays()" title="Take off the codes applied on an earlier sort day than the report on screen">Clear earlier days (0)</button>
+      <small id="entered-note" class="filter-note showing-note coded-batch" role="status" aria-live="polite" hidden></small>
+      <button class="btn btn-success" id="entered-btn" type="button" hidden onclick="markCopiedEntered()" title="Move the codes you copied off this list once you have keyed them in OPS2">&#10003; Entered (0)</button>
+      <button class="btn btn-gray" id="copy-all-resolved-btn" type="button" hidden onclick="copyResolvedTable('all')" title="Copy every code on the list again, copied ones too">Copy all (0)</button>
       <button class="btn btn-purple" id="copy-resolved-btn" onclick="copyResolvedTable()">Copy Coded</button>
       <button class="btn btn-purple" onclick="downloadResolvedTable()">&#8595; TSV</button>
     </div>
+  </div>
+  <div id="entered-line-wrap" class="entered-line-wrap" hidden>
+    <button type="button" class="entered-line" id="entered-line" aria-expanded="false" onclick="toggleEnteredPanel()"></button>
+    <div id="entered-panel" class="entered-panel" hidden></div>
   </div>
   <div class="section-table-scroll">
     <table>
@@ -4245,7 +4268,7 @@
           <th class="sortable" data-table="resolved" data-sort="reason">Reason</th>
           <th class="sortable" data-table="resolved" data-sort="address">Recipient / Address</th>
           <th class="sortable" data-table="resolved" data-sort="service">Service</th>
-          <th style="width:72px"></th>
+          <th style="width:92px"></th>
         </tr>
       </thead>
       <tbody id="resolved-tbody"></tbody>
@@ -5061,6 +5084,7 @@
 <script src="lib/ibno-archive.js"></script>
 <script src="lib/ibno-scan-activity.js"></script>
 <script src="lib/ibno-misload-review.js"></script>
+<script src="lib/code-ledger.js"></script>
 <script src="lib/van-line-owners.js"></script>
 <script src="lib/table-sort.js"></script>
 <script src="lib/ibno-missorts.js"></script>
@@ -5990,6 +6014,7 @@ function refreshExcludedPackages() {
     postSortItems = postSortItems.filter(keep);
     glitchHeldEarly = glitchHeldEarly.filter(keep);
     glitchHeldMain = glitchHeldMain.filter(keep);
+    heldCodedRows = heldCodedRows.filter(keep);
     if (lastRows) lastRows = IbnoRules.withoutBadBarcodeRows(lastRows, badBarcodeLabels);
     scannerPostSortRecords = IbnoRules.withoutBadBarcodeRecords(scannerPostSortRecords, badBarcodeLabels);
     for (const label of badBarcodeLabels) {
@@ -11521,14 +11546,6 @@ function rebuildMisloadEvidence() {
   else if (early.length) earlyMisloadEvidence = evidence;
 }
 
-// misloadReported65() -> the tracking numbers the loaded report shows status 65 on: the raw
-// rows when the report is in memory, else the saved evidence of a restored session.
-function misloadReported65() {
-  const out = lastRows ? IbnoMisloadReview.reported65Labels(IbnoArchive.recordsFromRows(lastRows)) : new Set();
-  mainMisloadEvidence.forEach((row, label) => { if (row && row.reportStatus && row.reportStatus.kind === '65') out.add(label); });
-  return out;
-}
-
 function refreshMisloadRoutingOwners() {
   rebuildMisloadEvidence();
   renderEarlyLane();
@@ -11586,7 +11603,7 @@ function earlyIsMisloadRow(item) {
 function misloadRowsAll() {
   const loaded = IbnoParked.loadedItems([manualItems, shapedEarlyItems()]);
   const eligible = new Set(loaded.filter(earlyIsMisloadRow).map(row => row.label));
-  const assigned = new Map(readyItems.concat(resolvedItems.filter(row => !row.misload && !row.missort)).map(row => [row.label, row]));
+  const assigned = new Map(readyItems.concat(resolvedItems.filter(row => !row.misload)).map(row => [row.label, row]));
   const work = loaded.filter(row => eligible.has(row.label) || mainMisloadEvidence.has(row.label) || earlyMisloadEvidence.has(row.label));
   return IbnoParked.loadedItems([work, Array.from(mainMisloadEvidence.values()), Array.from(earlyMisloadEvidence.values())])
     .map(row => IbnoMisloadReview.rowView(row, mainMisloadEvidence.get(row.label) || earlyMisloadEvidence.get(row.label),
@@ -11684,7 +11701,7 @@ function missortLocalStamp(d) {
 
 // Which labels were coded on THIS desk today (the tracker's "coded on this desk").
 function missortCodedHere() {
-  return new Set(resolvedItems.filter(it => it && it.label && (!it._codedDay || it._codedDay === currentSortDay)).map(it => it.label));
+  return liveCodedLabels();
 }
 
 // missortTabData() -> everything the tab draws, in one read: the list still to
@@ -11712,13 +11729,11 @@ function missortTabData() {
   };
 }
 
-// label -> code for the missorts coded on THIS desk today (the records Apply code writes).
-// Misload 65 records carry no `missort` mark, so they never show up here.
+// label -> code for every package with a live code on this desk, whichever tab or day wrote it
+// (#1193: live means live everywhere, so a 33 from Needs Manual Review is not open work here).
 function missortDeskCoded() {
   const out = new Map();
-  resolvedItems.forEach(it => {
-    if (it && it.missort && it.label && (!it._codedDay || it._codedDay === currentSortDay)) out.set(it.label, String(it.code || ''));
-  });
+  resolvedItems.forEach(it => { if (it && it.label && CodeLedger.hasCode(it)) out.set(it.label, String(it.code)); });
   return out;
 }
 
@@ -11820,7 +11835,10 @@ function buildMissortRow(row, deskCode) {
     // Coded on this desk: dimmed, the coder's Coded tag and its Undo, until the next drop.
     tr.classList.add('row-coded');
     tr.dataset.coded = deskCode;
-    now.appendChild(missortChip('Coded ' + deskCode, {}, 'coded-tag'));
+    const rec = findCodeRecord(row.label);
+    now.appendChild(missortChip(rec ? codedTagText(rec) : 'Coded ' + deskCode, {}, 'coded-tag'));
+    const from = earlierTagEl(rec);
+    if (from) now.appendChild(from);
     const undo = document.createElement('button');
     undo.type = 'button';
     undo.className = 'btn-undo-mini misload-undo';
@@ -12156,6 +12174,7 @@ function missortCodePlan(ticked, data) {
 function applyMissortCode() {
   const field = document.getElementById('chosen-code-missorts');
   const code = field ? field.value.trim() : '';
+  pullCodes();
   const data = missortTabData();
   const { targets, skipped } = missortCodePlan(missortShownRows(data).filter(r => !r.coded && missortsChecked.has(r.label)), data);
   if (!code || !targets.length) return false;
@@ -12722,7 +12741,10 @@ function buildMisloadRow(item, coded) {
   let tagText = r.now;
   if (coded) {
     tagText = 'Coded ' + PostSortLane.MISLOAD_CODE;
-    act.appendChild(missortChip(tagText, {}, 'coded-tag'));
+    const rec = findCodeRecord(v.label);
+    act.appendChild(missortChip(rec ? codedTagText(rec) : tagText, {}, 'coded-tag'));
+    const from = earlierTagEl(rec);
+    if (from) act.appendChild(from);
     const undo = document.createElement('button');
     undo.type = 'button';
     undo.className = 'btn-undo-mini misload-undo';
@@ -12764,11 +12786,10 @@ function buildMisloadRow(item, coded) {
 // this page calls, so the record lands in resolvedItems (Manually Resolved,
 // Copy Coded, the TSV, the session) exactly as any coded row does. The
 // misload-marked record is how the lanes and the progress count leave it out.
-// Returns false, and writes nothing, for a row already coded.
+// Returns false, and writes nothing, for a package that already has a code (resolveItem's own rule).
 function codeMisload(row, reviewed = false, deferRefresh = false) {
   if (!row || !row.label || (row.misloadAction !== 'apply' && !(reviewed && row.misloadAction === 'review'))) return false;
-  if (PostSortLane.misloadCodedLabels(resolvedItems).has(row.label)) return false;
-  resolveItem(PostSortLane.misloadCodedRecord(row, currentSortDay), null, deferRefresh);
+  if (resolveItem(PostSortLane.misloadCodedRecord(row, currentSortDay), null, deferRefresh) === false) return false;
   // The code persists (Tyler, 2026-12-17): on the Post Sort report it rides in the lane's payload.
   if (postSortItems.length) persistEarlyLane();
   return true;
@@ -12794,6 +12815,7 @@ function applyMisload65(label) {
 // batch note in the bar, "Coded N · Undo", whose Undo takes back exactly these records.
 function codeCheckedMisloads() {
   if (misloadsView !== 'code') return 0;
+  pullCodes();
   const live = new Map(misloadRows().map(r => [r.label, r]));
   const d = misloadTabData();
   const ticked = misloadTickable(misloadShownRows(d), d).filter(r => misloadsChecked.has(r.label));
@@ -15725,6 +15747,7 @@ function updateChosenCodeButton(laneKey) {
 function applyChosenCode(laneKey) {
   const field = document.getElementById('chosen-code-' + laneKey);
   const code = field.value.trim();
+  pullCodes();   // before the plan: a package another tab coded is passed over like any coded one
   const {targets, skipped} = chosenCodePlan(laneKey);
   if (!code || !targets.length || targets[0].tr.closest('.section.collapsed')) return;
   // No confirm (Tyler, 2026-12-16): "if i press it i want it and i can undo it if needed." Any
@@ -15740,6 +15763,7 @@ function applyChosenCode(laneKey) {
 // `body` is the lane's tbody: a bulk apply only ever touches rows in the lane
 // whose button was clicked, so express and ground bulk coding stay independent.
 function bulkApply(bucket, code, body) {
+  pullCodes();
   const targets = [];
   const scope = body || document.getElementById('manual-tbody');
   // data-bulk gates membership: a row grouped into this bucket for visibility
@@ -16026,7 +16050,13 @@ function workingEarlyDataLaneItems(key) {
   return withoutSetAsideEarly(earlyDataLaneItems(key));
 }
 function withoutSetAsideEarly(list) {
+  const live = liveCodedLabels();
+  // A code taken back on this report put a full row, with its code box, in the working list. It is
+  // that package's one row: this report's own row for it would be the same package twice.
+  manualItems.forEach(it => { if (it && it._codeTakenBack) live.add(it.label); });
   return list
+    // #1193: a package with a live code is coded, never open work, on this report too.
+    .filter(it => !(it && live.has(it.label)))
     // #1076: A MISLOAD LEAVES EVERY LANE, whatever the fold. earlyIsMine already
     // keeps it out of the folded population, but Show all puts every row back
     // and an unflagged misload would then draw in Other work areas AND in the
@@ -16530,7 +16560,9 @@ function renderManualSectionRows() {
 // and nothing empty is left on screen.
 function noReportOnScreen() {
   return noReportLoaded()
-    && !manualItems.length && !readyItems.length && !resolvedItems.length && !mainMisloadEvidence.size;
+    && !manualItems.length && !readyItems.length && !mainMisloadEvidence.size
+    // Codes outlive the report they were applied on (#1193), so on their own they are not a report.
+    && !(resolvedItems.length && loadedReportDay);
 }
 
 // updateManualSectionVisibility() -> #manual-section is on screen exactly while
@@ -16631,12 +16663,14 @@ function renderResults({ auto, manual, dayType, glitch, scannedAuto = [], partia
   if (lastRows) rebuildMisloadEvidence();
   else mainMisloadEvidence = IbnoMisloadReview.restore(misloadEvidence, badBarcodeLabels);
   currentRecurringMap = recurringMap || {};
+  heldCodedRows = [];
   // A CODED MISLOAD PERSISTS (Tyler, 2026-12-17, reversing #1043's no-carry-over):
   // "same as Missorts". A main-report load (a fresh drop, a merge, a re-run, a session
   // restore) keeps the desk's 65 until the report itself shows status 65 on that
   // package; then the record is done and goes. Undo is the other way it leaves.
   lastClearedEarlier = null;   // a new report: the last "Clear earlier days" Undo was about the last one
-  resolvedItems = PostSortLane.withoutReportedMisloadRecords(resolvedItems, misloadReported65());
+  // (reconcileCodes below judges the 65 with every other code.)
+  pullCodes(true);
   // ...and drops a 65 whose package this report still carries but no longer as a misload (FedEx
   // corrected the address, its ZIP is on the sheet now): the package is open work again (#1043),
   // and a record left behind would be a second code for it in Copy Coded (PR 1188 review round 1).
@@ -16648,6 +16682,11 @@ function renderResults({ auto, manual, dayType, glitch, scannedAuto = [], partia
       : loaded.map(it => it && it.label).concat([...mainMisloadEvidence.keys()]);
     resolvedItems = PostSortLane.withoutNoLongerMisloadRecords(resolvedItems,
       { labels: present, misloadLabels: misloadNowLabels(loaded, mainMisloadEvidence, reportRecords) });
+    // A hand-applied code of ANY kind (33, a quick code, a bulk apply, a missort) drops once the
+    // report shows the package DELIVERED: it needs no code (Tyler, 2026-12-18). Judged from the
+    // report's own rows through the one delivered reading; a package the report does not carry,
+    // or no report in memory (a restored session), keeps its code.
+    if (reportRecords) reconcileCodes(reportRecords, IbnoMisloadReview.deliveredLabels(reportRecords));
   }
   // #1143: ZIP 42085 is a FedEx report glitch. processRows already drops those
   // rows on a fresh load; this is the same one predicate (ZipIspBeltLib) applied
@@ -16671,6 +16710,11 @@ function renderResults({ auto, manual, dayType, glitch, scannedAuto = [], partia
   });
   auto = ZipIspBeltLib.withoutGlitchZipRows(auto);
   manual = ZipIspBeltLib.withoutGlitchZipRows(manual);
+  // A package with a live code is never open work (#1193, issue 1189): it is drawn coded from its
+  // record, so the report's own row for it must not come back as an uncoded one.
+  // The row is HELD, not dropped: it says the package is on this report, and Undo puts it back.
+  manual.forEach((item, idx) => { item._ord = idx; });
+  manual = holdLiveRows(manual);
   readyChecked.clear();
   readyRangeAnchors.clearAll();
   readyScanView = 'pending';
@@ -16681,7 +16725,6 @@ function renderResults({ auto, manual, dayType, glitch, scannedAuto = [], partia
   manualItems = manual;       // hold the unresolved manual rows for persistence
   currentDayType = dayType;
   readyItems.forEach((item, idx) => { item._ord = idx; });
-  manualItems.forEach((item, idx) => { item._ord = idx; });
   resolvedItems.forEach((item, idx) => { if (item._resolvedOrd === undefined) item._resolvedOrd = idx; });
   // The parked set meets the freshly loaded report (#698): a parked package
   // this report no longer carries drops off without residue, before anything
@@ -16862,6 +16905,16 @@ function renderResults({ auto, manual, dayType, glitch, scannedAuto = [], partia
 // to localStorage on every mutation, so a reload / tab-close / phone-lock
 // mid-shift restores the work instead of forcing a re-upload and re-code.
 function persistSession() {
+  // The codes live in their own store, shared by both report paths (#1193, ADR 0027). persistCodes
+  // puts its own warning up when they could not be saved.
+  persistCodes();
+  // With no report on screen there is no session: taking a code off the empty start screen must not
+  // save one for the next refresh to come back to.
+  if (!reportOnScreen()) return;
+  persistSessionLists();
+}
+
+function persistSessionLists() {
   // Session shape lives in lib/ibno-session.js; this page only does storage I/O.
   const snap = IbnoSession.snapshot({
     auto: autoItems,
@@ -16872,8 +16925,9 @@ function persistSession() {
     // an F5 restore (which prunes against the restored report) still carries
     // their labels. renderResults splits them back out; they are never working
     // rows. Only the set-aside ones, so the stored session stays small.
-    manual: manualItems.concat(glitchHeldMain.filter(it => isSetAsideLabel(it.label))),
-    resolved: resolvedItems,
+    // #1193: the rows held back because their package has a live code ride along the same way.
+    manual: manualItems.concat(glitchHeldMain.filter(it => isSetAsideLabel(it.label)), heldCodedRows),
+    resolved: inlineCodes(),   // [] once the ibno_codes store holds them (#1193)
     dayType: currentDayType,
     recurring: currentRecurringMap,
   });
@@ -16883,6 +16937,7 @@ function persistSession() {
   // the same size. Removing first guarantees the write can reuse that space — and
   // this alone fixes the common "storage full, session same size" case.
   toolStorage.remove(SESSION_KEY);
+  if (codesUnsaved) { persistCodes(); snap.resolved = inlineCodes(); }   // the codes come before the lists
   if (toolStorage.set(SESSION_KEY, snap)) { showStorageWarning(false); return; }
 
   // Protect in-progress entries first. The source report can rebuild the
@@ -16919,9 +16974,30 @@ function persistSession() {
 // Visible banner shown only when the session genuinely cannot be persisted (full
 // storage that reclaiming the Repeat History didn't fix). Hidden on every
 // successful save so it never lingers once room is freed.
+let sessionUnsaved = false;
 function showStorageWarning(show) {
+  sessionUnsaved = !!show;
+  paintStorageWarning();
+}
+
+// The one banner, two messages: storage is full (the report or the codes did not save), or the saved
+// codes on this device cannot be read (codesWarningText).
+function paintStorageWarning() {
   const el = document.getElementById('storage-warning');
-  if (el) el.style.display = show ? 'block' : 'none';
+  if (!el) return;
+  const full = sessionUnsaved || codesUnsaved;
+  const codes = codesWarningText();
+  el.style.display = full || codes ? 'block' : 'none';
+  document.getElementById('storage-full-text').style.display = full ? '' : 'none';
+  const note = document.getElementById('codes-warning');
+  note.textContent = codes ? '\u26a0 ' + codes : '';
+  note.style.display = codes ? (full ? 'block' : '') : 'none';
+}
+
+// True while any report is on screen, dated or not.
+function reportOnScreen() {
+  return !!(loadedReportDay || lastRows || scannerPostSortRecords.length || postSortItems.length ||
+    readyItems.length || autoItems.length || manualItems.length || mainMisloadEvidence.size);
 }
 
 function restoreSession() {
@@ -16937,7 +17013,7 @@ function restoreSession() {
   // re-runs detectRecurring, so the 30-day history is not re-touched.
   // A coded misload comes back with the session (Tyler, 2026-12-17); renderResults
   // below drops the ones the report now shows 65 on.
-  resolvedItems = Array.isArray(s.resolved) ? s.resolved : [];
+  // The codes come from the ibno_codes store (loadCodes, at boot).
   document.getElementById('drop-zone').style.display = 'none';
   document.getElementById('reset-btn').style.display = 'inline-flex';
   document.getElementById('collapse-all-btn').style.display = 'inline-flex';
@@ -17318,6 +17394,9 @@ function copyRowBtn(e) {
 
 // ─── MANUAL RESOLVE ───────────────────────────────────────────────────────────
 let resolvedItems = [];
+// The full report's own rows for packages with a live code, kept out of manualItems (open work).
+// resetApp and every load start it empty; Undo puts a package's rows back.
+let heldCodedRows = [];
 
 function inboundScanHtml(item) {
   const time = item.ibScanTime;
@@ -20040,7 +20119,8 @@ function manualAddressPairs() {
 // in it), so the two halves of this pool agree.
 function codedRowsOnScreen() {
   if (!loadedReportDay || !currentSortDay) return [];
-  return resolvedItems.filter(it => it && !it.misload && !isReportOnlyCode(it) && it._codedDay === currentSortDay);
+  const drawn = codedRowDrawn();
+  return resolvedItems.filter(it => it && drawn(it));
 }
 
 // The same pairs for the Post Sort early lane. EVERY early row, not just the
@@ -21808,17 +21888,16 @@ function persistEarlyLane() {
   // A missort coded from the Missorts tab while this report holds the main slot (PR 1179 review):
   // the lane's own payload carries it, because the session path is skipped on a restore and emptied
   // on every re-drop (restoreEarlyLane / loadPostSortAsMain read it back).
-  const missortCoded = PostSortLane.snapshotMissortCoded(resolvedItems);
-  if (missortCoded.length) snap.missortCoded = missortCoded;
-  // The same for a misload coded 65 on the Misloads tab (Tyler, 2026-12-17): it persists
-  // until the report shows 65 on it or Undo, so the lane's own payload carries it.
-  const misloadCoded = PostSortLane.snapshotMisloadCoded(resolvedItems);
-  if (misloadCoded.length) snap.misloadCoded = misloadCoded;
+  // #1193: the coded missorts and misloads no longer ride in this payload. Every coded record, of
+  // either report, lives once in the ibno_codes store, which persistSession writes.
+  persistCodes();
+  if (inlineCodes().length) snap.codes = inlineCodes();   // only while the store itself would not save
   // Free the previous payload's bytes before writing the new one, same reason
   // persistSession() does: replacing a key in a near-full store needs room for
   // both copies at once, so an in-place overwrite can fail even when the new
   // value is the same size.
   toolStorage.remove(POST_SORT_KEY);
+  if (codesUnsaved) { persistCodes(); if (!inlineCodes().length) delete snap.codes; }
   if (toolStorage.set(POST_SORT_KEY, snap)) { postSortPersistWarning(false); return; }
 
   // ONE reclaim rung, and only the free one (2026-08-17). The paragraph below
@@ -21840,6 +21919,14 @@ function persistEarlyLane() {
   // works whenever the new value is SMALLER (it always is — lean is a subset).
   // Only if that is refused does it fall back to remove-then-write, and a
   // failure there puts the original back rather than leaving the key absent.
+  trimHistoryDetail();
+  if (toolStorage.set(POST_SORT_KEY, snap)) { postSortPersistWarning(false); return; }
+
+  postSortPersistWarning(true);
+}
+
+// Free the Repeat History's device-local detail, never the history itself (persistEarlyLane's note).
+function trimHistoryDetail() {
   try {
     const before = loadHistory();
     const lean = IbnoRules.historyForSync(before);
@@ -21848,9 +21935,6 @@ function persistEarlyLane() {
       if (!saveHistory(lean)) saveHistory(before);
     }
   } catch (e) {}
-  if (toolStorage.set(POST_SORT_KEY, snap)) { postSortPersistWarning(false); return; }
-
-  postSortPersistWarning(true);
 }
 
 // postSortPersistWarning(show) -> the early lane's OWN "this did not save"
@@ -21931,10 +22015,7 @@ function restoreEarlyLane(knownSortDay) {
   // re-drop after that refresh would lose every one of them — the exact
   // failure this ticket exists to end, just one step later.
   recordResolvedBarcodes();
-  // The coded missorts come back with the lane (PR 1179 review): restoreSession is skipped on this
-  // path, so nothing else would put them in Manually Resolved and Copy Coded.
-  resolvedItems = PostSortLane.restoreMissortCoded(stored, { day: currentSortDay, excludedLabels: badBarcodeLabels })
-    .concat(PostSortLane.restoreMisloadCoded(stored, { day: currentSortDay, excludedLabels: badBarcodeLabels }));
+  // The codes are already here (loadCodes, at boot), whichever report they were applied on.
   if (resolvedItems.length) { renderResolvedSection(); updateStatTotal(); }
   // The Post Sort report holds the main slot, so the page comes up on the work
   // rather than the drop zone, exactly as loadPostSortAsMain leaves it.
@@ -22192,6 +22273,8 @@ function updateStatTotal(auto, manual) {
   // A coded misload (#1079) is not part of this count: a misload is excluded
   // from the Total before it is coded, and coding it must not add it back.
   resolvedItems.filter(it => !notOurs(it) && !it.misload && !isReportOnlyCode(it)).forEach(it => countedLabels.add(it.label));
+  // A report row held back for its live code is still one of the report's packages (#1193).
+  heldCodedRows.filter(it => !notOurs(it)).forEach(it => countedLabels.add(it.label));
   const base = countedLabels.size;
   const uniqueEarly = earlyWorkingItems().filter(it => !countedLabels.has(it.label)).length;
   const el = document.getElementById('stat-total');
@@ -22336,7 +22419,6 @@ function loadPostSortAsMain(rows, fileName) {
   // The missorts coded from this report's rows survive a re-drop of it (PR 1179 review). resetApp()
   // empties resolvedItems, so they are taken first and handed to the ingest, which keeps the ones
   // the new report still carries on the same sort day.
-  const codedMissorts = PostSortLane.snapshotMissortCoded(resolvedItems).concat(PostSortLane.snapshotMisloadCoded(resolvedItems));
   resetApp();
   if (parsed.records.length && !records.length) {
     document.getElementById('file-label').textContent = fileName + ' · No packages after excluding bad barcode addresses';
@@ -22346,7 +22428,7 @@ function loadPostSortAsMain(rows, fileName) {
   setLastInbound(ReportFreshness.newestInboundScan(parsed.records)); // every row of the raw report, bad-barcode rows included
   document.getElementById('drop-zone').style.display = 'none';
   document.getElementById('reset-btn').style.display = 'inline-flex';
-  ingestPostSortRecords(records, fileName, codedMissorts);
+  ingestPostSortRecords(records, fileName);
 }
 
 // ingestPostSortRecords(records, fileName) -> build, render, and auto-copy
@@ -22357,8 +22439,9 @@ function loadPostSortAsMain(rows, fileName) {
 // They stay so this chain is identical to the pre-one-at-a-time load path
 // the lib tests pin — the day the two-reports-at-once workflow returns, only
 // loadPostSortAsMain's reset changes, not this.
-function ingestPostSortRecords(records, fileName, codedMissorts) {
+function ingestPostSortRecords(records, fileName) {
   lastCodedBatch = null;
+  lastEnteredBatch = null;
   // A Post Sort re-drop: the batch Undo note was about the last drop (#1183 review).
   // A new report: the last clear's Undo was about the last one.
   lastClearedEarlier = null;
@@ -22384,15 +22467,21 @@ function ingestPostSortRecords(records, fileName, codedMissorts) {
   // forward, but the parked set is carried across the roll, not wiped by it
   // (#698 review finding 1).
   applySortDayFrom(postSortItems, { early: true });
-  // The carried missort codes (loadPostSortAsMain): same sort day, package still in this report.
-  resolvedItems = PostSortLane.carryMissortCoded(codedMissorts, {
-    day: currentSortDay, labels: records.map(r => r.PKG_LABEL_XREF), excludedLabels: badBarcodeLabels })
-    .concat(PostSortLane.carryMisloadCoded(codedMissorts, {
-      day: currentSortDay, labels: records.map(r => r.PKG_LABEL_XREF), excludedLabels: badBarcodeLabels,
-      reported65: IbnoMisloadReview.reported65Labels(records),
-      // Still a Misloads row in this report, or it is open work again (PR 1188 review round 1).
-      misloadLabels: misloadNowLabels(postSortItems, earlyMisloadEvidence, records) }));
-  if (resolvedItems.length) { renderResolvedSection(); updateStatTotal(); }
+  // Every coded record survives this load (#1193): resetApp no longer empties them, and nothing here
+  // drops one for being absent from the report. What comes off is what the report proves:
+  // a misload the report now shows 65 on or no longer calls a misload, a code the report shows
+  // arriving, a package it shows delivered, or an entered code the next day's report never shows.
+  resolvedItems = resolvedItems.filter(r => !(r && badBarcodeLabels.has(r.label)));
+  pullCodes(true);
+  reportLoadedAt = Date.now();
+  resolvedItems = PostSortLane.withoutNoLongerMisloadRecords(resolvedItems, {
+    labels: records.map(r => r.PKG_LABEL_XREF),
+    misloadLabels: misloadNowLabels(postSortItems, earlyMisloadEvidence, records) });
+  reconcileCodes(records, IbnoMisloadReview.deliveredLabels(records));
+  persistCodes();   // puts the storage warning up itself when they did not save
+  // Hidden is not empty: a record this load just ended must not stay drawn from the reset's repaint.
+  paintResolvedSection();
+  updateStatTotal();
   // Prune the tick list to THIS report's labels. Without it the list would
   // accumulate every tracking number ever ticked, and yesterday's ticks would
   // show against today's lane the moment a label repeated across reports.
@@ -27321,8 +27410,12 @@ function markRowCoded(tr, item, deferRefresh = false) {
     cell.innerHTML = '';
     const tag = document.createElement('span');
     tag.className = 'coded-tag';
-    tag.textContent = code ? ('Coded ' + code) : 'Done';
+    tag.textContent = codedTagText(item);
     cell.appendChild(tag);
+    const lifeTag = lifeTagEl(item);
+    if (lifeTag) cell.appendChild(lifeTag);
+    const from = earlierTagEl(item);
+    if (from) cell.appendChild(from);
     const undo = document.createElement('button');
     // Its OWN class, NOT .btn-done-mini. Sharing that class made every
     // "click the row's Done button" path — including three existing DOM tests
@@ -27364,8 +27457,21 @@ function markRowCoded(tr, item, deferRefresh = false) {
 // which is the day the shift is on and the day they should expire with. Codes
 // and areas have to expire together; a row whose area is live while its coded
 // mark has vanished is a row that reads as unworked and gets worked twice.
+//
+// #1193 ADDS THE PACKAGES THE REPORT ON SCREEN CARRIES, whatever day their code is from and whichever
+// tab wrote it: their own row is held out of open work, so the coded one has to stand in for it. That
+// half needs no sort day. codedRowDrawn() states both halves once.
+function codedRowDrawn() {
+  const held = new Set(heldCodedRows.map(it => it.label));
+  // Post Sort: the rows the lane would be drawing as open if their package had no code.
+  MANUAL_LANES.forEach(l => earlyLaneItems(l.key).forEach(it => { if (it && !earlyIsMisloadRow(it)) held.add(it.label); }));
+  const onPostSort = new Set(postSortItems.map(it => it.label));
+  const dated = !!(loadedReportDay && currentSortDay);
+  return it => held.has(it.label) && (CodeLedger.hasCode(it) || it._codedDay === currentSortDay) ||
+    (!it.misload && !isReportOnlyCode(it) && ((dated && it._codedDay === currentSortDay) ||
+      (CodeLedger.hasCode(it) && onPostSort.has(it.label))));
+}
 function codedItemsForLane(laneKey) {
-  if (!loadedReportDay || !currentSortDay) return [];
   // #1077: coded rows keep the lane they were coded in. A row Tyler coded before
   // it counted as a misload (or one coded by a restored session) is finished
   // work, and re-routing it on a ZIP verdict would move it out of the list it was
@@ -27373,7 +27479,8 @@ function codedItemsForLane(laneKey) {
   // #1079: a coded MISLOAD record (it.misload) draws in the Misloads tab's done
   // state, never in a Needs Review lane, so it is dropped here whatever lane the
   // lane rule would give it.
-  return resolvedItems.filter(it => !it.misload && !isReportOnlyCode(it) && codedLaneOf(it) === laneKey && it._codedDay === currentSortDay)
+  const drawn = codedRowDrawn();
+  return resolvedItems.filter(it => it && drawn(it) && codedRowLane(it) === laneKey)
     // Set aside beats coded-and-kept (#699). Both working-lane filters already
     // drop a filed 503, but these coded rows render alongside them from a
     // different source, so without this the row appeared dimmed in the working
@@ -27391,6 +27498,13 @@ function codedItemsForLane(laneKey) {
     // #1072: isRemoteFiledAway, same rule again — a coded row they marked done
     // leaves the lane whatever area it carries, 503 included.
     .filter(it => !isRemoteFiledAway(it));
+}
+
+// A record the Misloads tab wrote belongs to neither lane by the misload rule. Drawn here it stands in
+// for the report's own row, so that row says which lane.
+function codedRowLane(it) {
+  const row = it.misload ? heldCodedRows.find(r => r.label === it.label) : null;
+  return codedLaneOf(row || it);
 }
 
 // Every lane's coded rows, because codedHidden hides every lane's coded rows —
@@ -27424,9 +27538,14 @@ function toggleCodedHidden() {
   if (workModeOn) refreshWorkBar();
 }
 
+// -> false, and nothing written, when the package already has a live code: he takes that one off with
+// Undo first (#1193). One package never holds two records, and a copied code is never re-armed.
 function resolveItem(item, tr, deferRefresh = false) {
+  pullCodes();   // another tab may have coded it since this one last looked
+  if (resolvedItems.some(r => r && r !== item && r.label === item.label && CodeLedger.hasCode(r))) return false;
   // Any apply is "the next apply": the last batch's Undo note goes (a batch sets it after its loop).
   lastCodedBatch = null;
+  lastEnteredBatch = null;
   // Remove ONLY the applied row (and its detail row, if expanded). Do NOT rebuild
   // the whole manual table — that would wipe every OTHER row's <input> and the
   // codes typed-but-not-yet-applied into them, which is exactly the rapid-entry
@@ -27459,9 +27578,17 @@ function resolveItem(item, tr, deferRefresh = false) {
   // Which SORT DAY this row was coded on, so the working list can keep it (#697)
   // for today and drop it tomorrow. The report's clock, never the device's.
   if (item._codedDay === undefined) item._codedDay = currentSortDay || '';
-  const next = IbnoSession.resolve(manualItems, resolvedItems, item);
-  manualItems = next.manual;
-  resolvedItems = next.resolved;
+  // A Done mark is not a code: the code replaces it.
+  resolvedItems = resolvedItems.filter(r => !(r && r !== item && r.label === item.label));
+  // What the package already showed for this code, so a report only confirms a code that ARRIVED. Only
+  // the full report dates its status history, so nothing else gives a baseline to trust.
+  const history = lastRows ? codeStatusMap() : null;
+  if (item.code && !item.skipped) CodeLedger.begin(item, history && history.has(item.label) ? history.get(item.label) : null, Date.now());
+  const rows = manualItems.filter(it => it && it.label === item.label);
+  resolvedItems = IbnoSession.resolve([], resolvedItems, item).resolved;
+  // Every row this report has for the package leaves open work with it, and waits for Undo.
+  if (rows.length) manualItems = holdLiveRows(manualItems);
+  if (rows.length > 1 || !tr) settleOpenRows(item.label);
   // A batch transitions each row, then repaints and saves its lane once.
   if (deferRefresh) return;
 
@@ -27531,6 +27658,23 @@ function resolveItem(item, tr, deferRefresh = false) {
   // loop over many checked rows.
   refreshRawViewerPillsIfOpen();
   if (!item.misload && (mainMisloadEvidence.has(item.label) || earlyMisloadEvidence.has(item.label))) renderMisloadsTab(misloadRows());
+  return true;
+}
+
+// The open rows on screen for a package that is now coded, other than the one he pressed: the first
+// is marked coded in place, any more of them go. In place because a rebuild wipes the codes typed
+// into the rows beside them.
+function settleOpenRows(only) {
+  const live = liveCodedLabels();
+  document.querySelectorAll('.manual-body tr[data-label]:not(.row-coded)').forEach(tr => {
+    const label = tr.dataset.label;
+    if (!live.has(label) || (only && label !== only)) return;
+    const detail = tr.nextElementSibling;
+    if (detail && detail.classList.contains('detail-row')) detail.remove();
+    const drawn = Array.from(document.querySelectorAll('.manual-body tr.row-coded[data-label]')).some(r => r.dataset.label === label);
+    if (drawn) tr.remove();
+    else { setDetailExpanded(tr, false); markRowCoded(tr, findCodeRecord(label), true); }
+  });
 }
 
 function undoResolve(label) {
@@ -27539,8 +27683,29 @@ function undoResolve(label) {
   renderCodedBatch();
 }
 
+// returnRowToWork(item) -> put the package of a record just taken off back in open work, once.
+// The full report's own row, when it was held back for the code, is the row that returns. A report
+// that draws the package itself (a Missorts or Misloads record, an auto-coded row) or carries it
+// closed needs nothing. With no report on screen there is no list to return to.
+function returnRowToWork(item) {
+  if (liveCodedLabels().has(item.label)) return false;
+  const before = manualItems.length;
+  freeHeldRows();
+  if (manualItems.length !== before) return true;
+  if (item.misload || isReportOnlyCode(item) || !reportOnScreen()) return false;
+  const has = it => it && it.label === item.label;
+  if (manualItems.some(has) || readyItems.some(has) || autoItems.some(has)) return false;
+  if (lastRows && codeStatusMap().has(item.label)) return false;
+  const row = Object.assign({}, item);
+  ['_codedDay', '_life', '_resolvedOrd', 'missort'].forEach(k => { delete row[k]; });
+  if (postSortItems.some(has)) row._codeTakenBack = true;
+  manualItems = manualItems.concat([row]);
+  return true;
+}
+
 function undoResolveRecord(label) {
-  const item = resolvedItems.find(i => i.label === label);
+  pullCodes();
+  const item = findCodeRecord(label);
   if (!item) return;
   // A CODED MISLOAD (#1079) has no Needs Manual Review row to go back to: the
   // Misloads tab derives it from the report, so taking the code off just
@@ -27549,16 +27714,9 @@ function undoResolveRecord(label) {
   // the report never put there.
   if (item.misload) {
     resolvedItems = resolvedItems.filter(i => i !== item);
-    if (resolvedItems.length === 0) {
-      document.getElementById('resolved-section').style.display = 'none';
-      syncJumpStrip();
-      // Hidden is not empty: clear the table too, so no stale row waits there
-      // for the next write to repaint it.
-      document.getElementById('resolved-tbody').innerHTML = '';
-      document.getElementById('resolved-badge').textContent = '0';
-    } else {
-      renderResolvedSection();
-    }
+    // Unless its report row was standing in Needs Manual Review: that one is open work again.
+    if (returnRowToWork(item) || postSortItems.length) { renderManualSectionRows(); applyManualSearch(); }
+    paintResolvedSection();
     updateStatTotal();
     persistSession();
     // The code persisted in the Post Sort lane's payload too (Tyler, 2026-12-17): take it out there.
@@ -27568,21 +27726,12 @@ function undoResolveRecord(label) {
     else renderSetAside();
     return;
   }
-  // Back in the working list, so it is no longer coded on any day. Left behind,
-  // a stale stamp would survive a later re-code and pin the row to the wrong
-  // sort day's coded set (#697).
-  delete item._codedDay;
   // A missort the report never put in Needs Manual Review (coded from the Missorts tab) has no
   // row to go back to: Undo only removes its record (#1179 review).
   if (item.missort && item._fromReport) {
     resolvedItems = resolvedItems.filter(i => i !== item);
-    if (resolvedItems.length === 0) {
-      document.getElementById('resolved-section').style.display = 'none';
-      document.getElementById('resolved-tbody').innerHTML = '';
-      document.getElementById('resolved-badge').textContent = '0';
-    } else {
-      renderResolvedSection();
-    }
+    returnRowToWork(item);
+    paintResolvedSection();
     updateStatTotal();
     renderManualSectionRows();
     applyManualSearch();
@@ -27593,11 +27742,8 @@ function undoResolveRecord(label) {
     return;
   }
   const wasMissort = !!item.missort;
-  delete item.missort;
-  // Move it back into the unresolved model (transition in lib/ibno-session.js).
-  const next = IbnoSession.undo(manualItems, resolvedItems, label);
-  manualItems = next.manual;
-  resolvedItems = next.resolved;
+  resolvedItems = resolvedItems.filter(i => i !== item);
+  returnRowToWork(item);
 
   // Re-render the grouped manual table so the restored row lands back under its
   // bucket header in sorted position (#batch-code). Undo is an occasional
@@ -27605,30 +27751,34 @@ function undoResolveRecord(label) {
   renderManualSectionRows();
   applyManualSearch();
 
-  if (resolvedItems.length === 0) {
-    document.getElementById('resolved-section').style.display = 'none';
-    // Hidden is not empty (the misload path above learned it first): clear the table and
-    // its badge too, so an undone batch leaves no stale coded row waiting in Manually Resolved.
-    document.getElementById('resolved-tbody').innerHTML = '';
-    document.getElementById('resolved-badge').textContent = '0';
-    syncJumpStrip();
-  } else {
-    renderResolvedSection();
-  }
+  paintResolvedSection();
   persistSession();
-  if (wasMissort) renderSetAside();
+  if (wasMissort || supervisorSurfacesAllowed()) renderSetAside();
   if (mainMisloadEvidence.has(label) || earlyMisloadEvidence.has(label)) renderMisloadsTab(misloadRows());
   refreshRawViewerPillsIfOpen(); // undo also flips the viewer pill back to live (#392, cheap repaint)
 }
 
+// Manually Resolved as the records are now: drawn, or hidden AND cleared. Hidden is not empty, and a
+// stale row left there waits for the next write to repaint it.
+function paintResolvedSection() {
+  if (resolvedItems.length || lastClearedEarlier) { renderResolvedSection(); return; }
+  document.getElementById('resolved-section').style.display = 'none';
+  document.getElementById('resolved-tbody').innerHTML = '';
+  document.getElementById('resolved-badge').textContent = '0';
+  renderClearEarlier(0);
+  renderCodeLifecycle();
+  syncJumpStrip();
+}
+
 function renderResolvedSection() {
-  document.getElementById('resolved-badge').textContent = resolvedItems.length;
-  const earlier = new Set(IbnoSession.codedBeforeDay(resolvedItems, loadedReportIsoDay()));
+  const shown = CodeLedger.listed(resolvedItems);
+  document.getElementById('resolved-badge').textContent = shown.length;
+  const earlier = new Set(earlierCoded());
   renderClearEarlier(earlier.size);
   const tbody = document.getElementById('resolved-tbody');
   const open = openedLabels(tbody, tr => ({ label: tr.dataset.label }));
   tbody.innerHTML = '';
-  resolvedItems.slice().sort((a, b) => compareBySort(a, b, 'resolved')).forEach(item => {
+  shown.slice().sort((a, b) => compareBySort(a, b, 'resolved')).forEach(item => {
     const { label, code, category, ibWork, reason, firm, address, express } = item;
     const tr = document.createElement('tr');
     tr.className = 'expandable';
@@ -27641,7 +27791,7 @@ function renderResolvedSection() {
       : '<span class="express-pill express-no">Ground</span>';
     tr.innerHTML =
       '<td class="mono">' + detailToggleHtml(label) + '<span class="label-copy" title="Click to copy">' + ToolHelpers.escapeHtml(label) + '</span>' + recurringPill(label) + FTrack.ftrackLink(label) + eopsChip(item) + '</td>' +
-      '<td>' + codeHtml + (earlier.has(item) ? codedEarlierTag(item._codedDay) : '') + '</td>' +
+      '<td>' + codeHtml + (earlier.has(item) ? codedEarlierTag(item._codedDay) : '') + lifeTagHtml(item) + '</td>' +
       '<td class="cat-text">' + ToolHelpers.escapeHtml(category) + '</td>' +
       '<td class="cat-text">' + ToolHelpers.escapeHtml(ibWork || '—') + '</td>' +
       '<td>' + reasonPills(reason) + '</td>' +
@@ -27652,6 +27802,15 @@ function renderResolvedSection() {
     undoBtn.className = 'btn-undo-mini';
     undoBtn.textContent = '↩ Undo';
     undoBtn.addEventListener('click', () => undoResolve(label));
+    if (CodeLedger.hasCode(item)) {
+      const enteredBtn = document.createElement('button');
+      enteredBtn.type = 'button';
+      enteredBtn.className = 'btn-entered-mini';
+      enteredBtn.textContent = '\u2713 Entered';
+      enteredBtn.title = 'You keyed this code in OPS2';
+      enteredBtn.addEventListener('click', () => markOneEntered(label));
+      tr.lastElementChild.appendChild(enteredBtn);
+    }
     tr.lastElementChild.appendChild(undoBtn);
     attachLabelCopy(tr, label, item.scanBarcode);
     attachPackageDetail(tr, item);
@@ -27662,6 +27821,7 @@ function renderResolvedSection() {
     }
   });
   document.getElementById('resolved-section').style.display = 'block';
+  renderCodeLifecycle();
   syncJumpStrip();
 }
 
@@ -27709,7 +27869,7 @@ function renderClearEarlier(n) {
 
 // clearEarlierDays() -> how many records it took off.
 function clearEarlierDays() {
-  const gone = IbnoSession.codedBeforeDay(resolvedItems, loadedReportIsoDay());
+  const gone = earlierCoded();
   if (!gone.length) return 0;
   lastClearedPositions = gone.map(r => resolvedItems.indexOf(r));
   resolvedItems = resolvedItems.filter(r => !gone.includes(r));
@@ -27724,7 +27884,7 @@ function undoClearEarlier() {
   const positions = lastClearedPositions;
   lastClearedEarlier = null;
   lastClearedPositions = [];
-  if (!back) { renderClearEarlier(IbnoSession.codedBeforeDay(resolvedItems, loadedReportIsoDay()).length); return 0; }
+  if (!back) { renderClearEarlier(earlierCoded().length); return 0; }
   const before = resolvedItems.length;
   resolvedItems = IbnoSession.restoreCleared(resolvedItems, back, positions);
   afterResolvedRecordsChanged();
@@ -27734,14 +27894,9 @@ function undoClearEarlier() {
 // The repaint and save the single-record Undo of a report-less record does (a misload, a
 // Missorts-tab code), for a set of records added or taken off at once.
 function afterResolvedRecordsChanged() {
-  if (resolvedItems.length || lastClearedEarlier) renderResolvedSection();
-  else {
-    document.getElementById('resolved-section').style.display = 'none';
-    document.getElementById('resolved-tbody').innerHTML = '';
-    document.getElementById('resolved-badge').textContent = '0';
-    renderClearEarlier(0);
-    syncJumpStrip();
-  }
+  freeHeldRows();
+  manualItems = holdLiveRows(manualItems);
+  paintResolvedSection();
   updateStatTotal();
   renderManualSectionRows();
   applyManualSearch();
@@ -27751,40 +27906,350 @@ function afterResolvedRecordsChanged() {
   refreshRawViewerPillsIfOpen();
 }
 
-function copyResolvedTable() {
-  // Copy-mode toggle (#copy-mode): first column follows the mode; code unchanged.
-  const lines = resolvedItems
-    .filter(i => !i.skipped && i.code)
-    // The other OPS2 clipboard, and the REACHABLE half of #699 criterion 2: a
-    // coded row stays in the working list dimmed (#697), so Tyler can code a
-    // row and only then decide the address is bad and type 503 into it. The
-    // record in Manually Resolved is deliberately untouched (it is the audit
-    // trail, spec #690 story 33) — only the OPS2 export drops the row.
-    .filter(i => !is503Area(i))
-    .map(i => copyValueFor(i.label, i.scanBarcode) + '\t' + i.code);
+// ─── THE LIFE OF A CODE (#1193, ADR 0027) ─────────────────────────────────────
+// pending -> copied -> entered -> gone. lib/code-ledger.js owns every transition and every judgment;
+// this page wires clicks and report loads to it. The records ARE resolvedItems (one list, both
+// reports) and they live in one stored value, ibno_codes, which persistSession and
+// persistEarlyLane both write.
+const CODES_KEY = 'ibno_codes';
+const CODES_BACKUP_KEY = 'ibno_codes_backup';
+let codesRaw = null;          // the stored text this tab last read or wrote; null: no store yet
+let codesBase = new Map();    // CodeLedger.signatures of it, so a write can tell this tab's changes from another's
+let codesBlocked = '';        // 'newer' or 'broken': what is stored may not be written over
+let codesSetAside = false;    // a broken value was moved to the backup key
+let codesUnsaved = false;     // the last write did not fit
+let reportLoadedAt = 0;       // when the report on screen was loaded (CodeLedger.isConfirmed)
+let lastEnteredBatch = null;      // the records the last Entered press moved, for its Undo. View state.
+let enteredPanelOpen = false;
+let codeStatusCache = { src: null, map: null };
+
+function readCodesText() { try { return localStorage.getItem(CODES_KEY); } catch (e) { return null; } }
+
+function codesWarningText() {
+  if (codesBlocked === 'newer') return 'Codes you apply are not being saved on this device. They were last saved here by a newer version of this page. Refresh to get it, and Copy what you have now.';
+  if (codesBlocked) return 'Codes you apply are not being saved on this device. The saved codes could not be read or set aside. Copy what you have now.';
+  if (codesSetAside) return 'The codes saved on this device could not be read, so they are not on the list. They were set aside, and the codes you apply now are saved.';
+  return '';
+}
+
+// A value this page cannot read goes to a backup key, and only then is its place free.
+function setCodesAside(text) {
+  try {
+    const had = localStorage.getItem(CODES_BACKUP_KEY);
+    const key = had === null || had === text ? CODES_BACKUP_KEY : CODES_BACKUP_KEY + '_' + Date.now();
+    const put = () => { try { localStorage.setItem(key, text); return true; } catch (e) { return false; } };
+    if (!put()) { trimHistoryDetail(); if (!put()) return false; }
+    localStorage.removeItem(CODES_KEY);
+    return true;
+  } catch (e) { return false; }
+}
+
+// Take in what is stored if this tab has not seen it: at boot, and whenever another tab wrote since.
+// quiet: the caller is about to repaint everything itself.
+function pullCodes(quiet) {
+  const text = readCodesText();
+  if (text === codesRaw && codesBlocked !== 'broken') return;
+  const stored = CodeLedger.read(text);
+  const said = codesWarningText();
+  codesBlocked = '';
+  codesRaw = text;
+  if (stored.kind === 'newer') codesBlocked = 'newer';
+  else if (stored.kind === 'broken') {
+    if (setCodesAside(text)) { codesSetAside = true; codesRaw = null; } else codesBlocked = 'broken';
+  }
+  if (codesWarningText() !== said) paintStorageWarning();
+  // Nothing readable there is not "the other tab took every code off": this tab keeps its own.
+  if (stored.kind !== 'ok') { codesBase = new Map(); return; }
+  const merged = CodeLedger.merge(codesBase, resolvedItems, stored.records);
+  codesBase = CodeLedger.signatures(stored.records);
+  if (!merged.changed) return;
+  resolvedItems = IbnoRules.withoutBadBarcodeRecords(merged.records, badBarcodeLabels);
+  if (quiet) return;
+  const before = manualItems.length;
+  freeHeldRows();
+  if (manualItems.length !== before) { renderManualSectionRows(); applyManualSearch(); }
+  manualItems = holdLiveRows(manualItems);
+  settleOpenRows();
+  updateManualBadge();
+  renderCodedChip();
+  paintResolvedSection();
+}
+
+// At boot, before either report is restored. A device that never had the store kept its codes inside
+// the saved session and the Post Sort payload: they load as pending, and the boot writes them across.
+function loadCodes() {
+  pullCodes(true);
+  if (codesRaw !== null) return;
+  const session = toolStorage.get(SESSION_KEY, null) || {};
+  const lane = toolStorage.get(POST_SORT_KEY, null) || {};
+  resolvedItems = IbnoRules.withoutBadBarcodeRecords(
+    CodeLedger.fromLegacy([session.resolved, lane.codes, lane.missortCoded, lane.misloadCoded]), badBarcodeLabels);
+}
+
+// The codes to keep inside the report's own saved value: only until the store has been written once.
+function inlineCodes() { return codesRaw === null ? resolvedItems : []; }
+
+// -> true when saved (or nothing to save). The stored value is replaced in one write, never removed
+// first: when the new one does not fit, the old one is still there. Room comes from the Repeat History,
+// the same two steps persistSessionLists takes (its detail, then the history itself).
+function persistCodes() {
+  pullCodes();
+  if (codesBlocked) return !resolvedItems.length;
+  const text = JSON.stringify(CodeLedger.serialize(resolvedItems));
+  const put = () => { try { localStorage.setItem(CODES_KEY, text); return true; } catch (e) { return false; } };
+  let ok = text === codesRaw || (codesRaw === null && !resolvedItems.length);
+  if (!ok) {
+    ok = put();
+    if (!ok) { trimHistoryDetail(); ok = put(); }
+    if (!ok) { toolStorage.remove(HISTORY_KEY); ok = put(); }
+    if (ok) { codesRaw = text; codesBase = CodeLedger.signatures(resolvedItems); }
+  }
+  // Repainted only when the answer changed: the banner also carries the session's own warning.
+  if (codesUnsaved !== !ok) { codesUnsaved = !ok; paintStorageWarning(); }
+  return ok;
+}
+
+// The full report's status history, label -> [{code, stamp}]; null without its rows in memory.
+function codeStatusMap() {
+  if (!lastRows) return null;
+  if (codeStatusCache.src !== lastRows) {
+    codeStatusCache = { src: lastRows, map: CodeLedger.parseOccurrences(IbnoArchive.recordsFromRows(lastRows)) };
+  }
+  return codeStatusCache.map;
+}
+
+// The packages with a live code: never open work, on any report, in any tab, whatever sort day the
+// code is from (#1193). A Done mark carries no code and counts on its own sort day only.
+function liveCodedLabels() {
+  const out = new Set();
+  resolvedItems.forEach(it => {
+    if (it && (CodeLedger.hasCode(it) || !it._codedDay || it._codedDay === currentSortDay)) out.add(it.label);
+  });
+  return out;
+}
+
+// holdLiveRows(rows) -> the rows that are open work; the others move to heldCodedRows. A misload row
+// stays: no lane draws it, and the Misloads tab reads it from there, coded or not.
+function holdLiveRows(rows) {
+  const live = liveCodedLabels();
+  if (!live.size) return rows;
+  const open = [];
+  rows.forEach(it => { (it && live.has(it.label) && !isMisloadItem(it) ? heldCodedRows : open).push(it); });
+  return open;
+}
+// The held rows whose package no longer has a code go back to open work.
+function freeHeldRows() {
+  const live = liveCodedLabels();
+  const free = heldCodedRows.filter(it => !live.has(it.label));
+  if (!free.length) return;
+  heldCodedRows = heldCodedRows.filter(it => live.has(it.label));
+  manualItems = manualItems.concat(free);
+}
+
+// What the loaded report proves about each coded record: it came off by itself (confirmed or
+// delivered), or an entered one never went through. rawRecords are the report's own rows.
+function reconcileCodes(rawRecords, delivered) {
+  const reported65 = IbnoMisloadReview.reported65Labels(rawRecords);
+  const res = CodeLedger.reconcile(resolvedItems, {
+    occ: CodeLedger.parseOccurrences(rawRecords),
+    delivered,
+    reportDay: loadedReportIsoDay(),
+    loadedAt: reportLoadedAt,
+    desk65For: r => !!r.misload && CodeLedger.normCode(r.code) === '65' && reported65.has(r.label),
+  });
+  if (res.ended.length) resolvedItems = res.kept;
+  return res;
+}
+
+// Pending and copied codes from an earlier sort day: the tag and Clear earlier days. Entered ones
+// are remembered until a report settles them, so Clear never takes them.
+function earlierCoded() { return CodeLedger.listed(IbnoSession.codedBeforeDay(resolvedItems, loadedReportIsoDay())); }
+
+function clockText(ms) {
+  const d = new Date(ms);
+  const h = d.getHours();
+  return (h % 12 || 12) + ':' + String(d.getMinutes()).padStart(2, '0') + ' ' + (h >= 12 ? 'PM' : 'AM');
+}
+function codedTagText(rec) {
+  const code = String((rec && rec.code) || '');
+  if (!code) return 'Done';
+  return (CodeLedger.isEntered(rec) ? 'Entered ' : 'Coded ') + code;
+}
+function lifeTagText(rec) {
+  const st = CodeLedger.stateOf(rec);
+  if (st === 'copied' && CodeLedger.copiedAtOf(rec)) return 'copied ' + clockText(CodeLedger.copiedAtOf(rec));
+  if (st === 'entered' && CodeLedger.enteredAtOf(rec)) return 'entered ' + clockText(CodeLedger.enteredAtOf(rec));
+  return '';
+}
+function lifeTagHtml(rec) {
+  const t = lifeTagText(rec);
+  return t ? ' <span class="code-life-tag">' + ToolHelpers.escapeHtml(t) + '</span>' : '';
+}
+function lifeTagEl(rec) {
+  const t = lifeTagText(rec);
+  if (!t) return null;
+  const el = document.createElement('span');
+  el.className = 'code-life-tag';
+  el.textContent = t;
+  return el;
+}
+// "from 12/16", when the code is from a sort day before the report on screen.
+function earlierTagEl(rec) {
+  const day = loadedReportIsoDay();
+  if (!rec || !rec._codedDay || !day || !(rec._codedDay < day)) return null;
+  const holder = document.createElement('span');
+  holder.innerHTML = codedEarlierTag(rec._codedDay).trim();
+  return holder.firstElementChild;
+}
+// One record a package is the rule; a list saved before it can hold two with different codes.
+function findCodeRecord(label) {
+  return resolvedItems.find(r => r && r.label === label && !CodeLedger.isEntered(r))
+    || resolvedItems.find(r => r && r.label === label);
+}
+// The coded rows already drawn in the lanes follow a state change in place: a rebuild would wipe
+// the codes typed into the open rows beside them.
+function refreshCodedRowTags() {
+  document.querySelectorAll('tr.row-coded[data-label]').forEach(tr => {
+    const rec = findCodeRecord(tr.dataset.label);
+    const tag = tr.querySelector('.coded-tag');
+    if (!rec || !tag) return;
+    tag.textContent = codedTagText(rec);
+    const old = tr.querySelector('.code-life-tag');
+    if (old) old.remove();
+    const el = lifeTagEl(rec);
+    if (el) tag.insertAdjacentElement('afterend', el);
+  });
+}
+
+function renderCodeLifecycle() {
+  const byId = id => document.getElementById(id);
+  const skip = is503Area;
+  const newN = CodeLedger.copyable(resolvedItems, { skip }).length;
+  const allN = CodeLedger.copyable(resolvedItems, { mode: 'all', skip }).length;
+  const copiedN = CodeLedger.copiedOnList(resolvedItems).length;
+  const enteredList = CodeLedger.entered(resolvedItems);
+  const copyBtn = byId('copy-resolved-btn');
+  if (copyBtn) { copyBtn.hidden = false; copyBtn.disabled = newN === 0; copyBtn.textContent = 'Copy Coded'; copyBtn.className = 'btn btn-purple'; }
+  const allBtn = byId('copy-all-resolved-btn');
+  if (allBtn) { allBtn.hidden = !(allN > newN); allBtn.textContent = 'Copy all (' + allN + ')'; allBtn.className = 'btn btn-gray'; }
+  const enteredBtn = byId('entered-btn');
+  if (enteredBtn) { enteredBtn.hidden = copiedN === 0; enteredBtn.textContent = '\u2713 Entered (' + copiedN + ')'; }
+  const note = byId('entered-note');
+  if (note) {
+    note.textContent = '';
+    const n = lastEnteredBatch ? lastEnteredBatch.filter(CodeLedger.isEntered).length : 0;
+    note.hidden = !n;
+    if (n) {
+      note.appendChild(document.createTextNode('Entered ' + n + ' \u00b7 '));
+      const undo = document.createElement('button');
+      undo.type = 'button';
+      undo.className = 'btn-undo-mini';
+      undo.textContent = 'Undo';
+      undo.title = 'Put the ' + (n === 1 ? 'code' : n + ' codes') + ' back on the list';
+      undo.addEventListener('click', e => { e.stopPropagation(); undoEnteredBatch(lastEnteredBatch); });
+      note.appendChild(undo);
+    }
+  }
+  const wrap = byId('entered-line-wrap');
+  const line = byId('entered-line');
+  const panel = byId('entered-panel');
+  if (!wrap || !line || !panel) return;
+  wrap.hidden = enteredList.length === 0;
+  if (!enteredList.length) enteredPanelOpen = false;
+  line.textContent = enteredList.length + ' entered, not on the report yet';
+  line.setAttribute('aria-expanded', enteredPanelOpen ? 'true' : 'false');
+  panel.hidden = !enteredPanelOpen;
+  panel.innerHTML = '';
+  if (!enteredPanelOpen) return;
+  enteredList.forEach(rec => {
+    const row = document.createElement('div');
+    row.className = 'entered-row';
+    row.dataset.label = rec.label;
+    row.innerHTML = '<span class="mono">' + ToolHelpers.escapeHtml(rec.label) + '</span>' +
+      '<span class="code-pill">' + ToolHelpers.escapeHtml(rec.code) + '</span>' +
+      '<span class="cat-text">' + ToolHelpers.escapeHtml(lifeTagText(rec)) + '</span>';
+    const undo = document.createElement('button');
+    undo.type = 'button';
+    undo.className = 'btn-undo-mini';
+    undo.textContent = 'Undo';
+    undo.title = 'Put this code back on the list';
+    undo.addEventListener('click', () => undoEnteredBatch([rec]));
+    row.appendChild(undo);
+    panel.appendChild(row);
+  });
+}
+
+function toggleEnteredPanel() { enteredPanelOpen = !enteredPanelOpen; renderCodeLifecycle(); }
+
+function afterLifecycleChange() {
+  renderResolvedSection();
+  refreshCodedRowTags();
+  persistCodes();
+}
+
+// The sort day a code is Entered on: the report on screen's, or with none on screen the device's date
+// (the code stays a day longer at most, it never ends early). markEntered takes the later of it and
+// the coded day.
+function enteredOnDay() { return loadedReportIsoDay() || missortLocalStamp().slice(0, 10); }
+
+// "✓ Entered (n)": exactly the copied codes still on the list leave it. Codes applied after the copy stay.
+function markCopiedEntered() {
+  pullCodes();
+  const moved = CodeLedger.markEntered(CodeLedger.copiedOnList(resolvedItems), Date.now(), enteredOnDay());
+  if (!moved.length) return 0;
+  lastEnteredBatch = moved;
+  afterLifecycleChange();
+  return moved.length;
+}
+// The row's own "✓ Entered", copied or not.
+function markOneEntered(label) {
+  pullCodes();
+  const rec = resolvedItems.find(r => r && r.label === label && CodeLedger.hasCode(r) && !CodeLedger.isEntered(r));
+  if (!rec) return 0;
+  lastEnteredBatch = CodeLedger.markEntered([rec], Date.now(), enteredOnDay());
+  afterLifecycleChange();
+  return 1;
+}
+function undoEnteredBatch(records) {
+  CodeLedger.undoEntered(records);
+  lastEnteredBatch = null;
+  afterLifecycleChange();
+}
+
+// Copy Coded takes only the codes not copied yet and stamps them AFTER the clipboard write
+// succeeded; a refused write stamps nothing. Copy all (n) takes every listed code again.
+// 503 exclusions are unchanged and an excluded row is never taken or stamped.
+function copyResolvedTable(mode) {
+  pullCodes();   // another tab may have copied them already
+  const all = mode === 'all';
+  const take = CodeLedger.copyable(resolvedItems, { mode: all ? 'all' : 'new', skip: is503Area });
+  const lines = take.map(i => copyValueFor(i.label, i.scanBarcode) + '\t' + i.code);
   if (!lines.length) return;
   const text = lines.join('\n');
   // #676 finding 1. This is the OPS2 clipboard: a refused write that still read
   // "✓ Copied!" is how an older batch gets pasted against this sort's packages.
-  const fb = copyButtonFeedback(() => document.getElementById('copy-resolved-btn'), '✓ Copied!',
-    (btn) => { btn.textContent = 'Copy Coded'; btn.className = 'btn btn-purple'; });
-  copyWithFeedback(text, fb.onCopied, fb.onFailed);
+  const btnId = all ? 'copy-all-resolved-btn' : 'copy-resolved-btn';
+  const fb = copyButtonFeedback(() => document.getElementById(btnId), '✓ Copied!', () => renderCodeLifecycle());
+  copyWithFeedback(text, () => {
+    CodeLedger.stampCopied(take, Date.now());
+    afterLifecycleChange();
+    fb.onCopied();
+  }, fb.onFailed);
 }
 
 function downloadResolvedTable() {
-  const rows = resolvedItems
-    .filter(i => !i.skipped && i.code)
-    // The FOURTH OPS2 export, and criterion 2 is "no code in ANY export"
-    // (#699). This button sits beside Copy Coded and writes the same pairs to
-    // a file instead of the clipboard, so the same exclusion applies — a 503
-    // downloaded and pasted into ITQA resolves the package while the address
-    // stays wrong, which is exactly the outcome #615 replaced.
-    .filter(i => !is503Area(i))
-    .map(i => [i.label, i.code]);
+  // The TSV takes everything on the list, and stamps it copied too (#1193).
+  pullCodes();
+  const take = CodeLedger.copyable(resolvedItems, { mode: 'all', skip: is503Area });
+  // The FOURTH OPS2 export, and criterion 2 is "no code in ANY export" (#699): the same 503
+  // exclusion as Copy Coded, because a 503 pasted into ITQA resolves the package while the address stays wrong.
+  const rows = take.map(i => [i.label, i.code]);
   if (!rows.length) return;
   const content = ToolHelpers.buildTSV([], rows).split('\n').slice(1).join('\n') + '\n';
   const today = ToolHelpers.isoDate();
   ToolHelpers.downloadTSV('ibno-resolved-' + today + '.tsv', content);
+  CodeLedger.stampCopied(take, Date.now());
+  afterLifecycleChange();
 }
 
 // ─── COPY ─────────────────────────────────────────────────────────────────────
@@ -27846,6 +28311,7 @@ function exportCleanCSV() {
 function applySnapshot(rows, opts) {
   opts = opts || {};
   lastCodedBatch = null;   // a new report: the batch Undo note was about the last one (#1183 review)
+  lastEnteredBatch = null;
   const snap = IbnoSession.applyRows(rows, { history: loadHistory(), excludedLabels:badBarcodeLabels });
   // The sort-day clock (#695) reads the report BEFORE anything renders, so the
   // rows paint against the right day's Goes To areas rather than flashing
@@ -27877,29 +28343,21 @@ function applySnapshot(rows, opts) {
   // load path started recording too.
   recordReportDrop((snap.auto || []).concat(snap.manual || []), IbnoNewSince.KIND_MAIN);
   lastRows = snap.rows;
+  // A merge adds rows to the report already on screen; it does not make that report newer.
+  if (!opts.archiveRows) reportLoadedAt = Date.now();
   lastRecurring = snap.recurring;
   refreshRawViewerIfOpen(); // #388: keep the Browse Report viewer on the new load
   renderResults(Object.assign({}, snap, { glitch: IbnoRules.glitchRowsOf(snap.rows) }), snap.recurring);
   return snap;
 }
 
-// Shared by rerunRules and handleMergeFile: both re-code the loaded report,
-// which would silently discard any resolved-but-unsynced work. Returns false
-// (and leaves resolvedItems untouched) when the user cancels.
-function confirmAndClearResolved(actionLabel) {
-  if (resolvedItems.length === 0) return true;
-  if (!confirm(actionLabel + ' will clear ' + resolvedItems.length + ' resolved item(s). Continue?')) return false;
-  resolvedItems = [];
-  document.getElementById('resolved-section').style.display = 'none';
-  syncJumpStrip();
-  document.getElementById('resolved-badge').textContent = '0';
-  return true;
-}
+// Re-run Rules and Merge re-code the loaded report and no longer clear the coded records (#1193):
+// renderResults judges each record against the report (confirmed, delivered, ended), so there is
+// nothing left to ask about.
 
 // ─── RERUN ────────────────────────────────────────────────────────────────────
 function rerunRules() {
   if (!lastRows) return;
-  if (!confirmAndClearResolved('Re-running rules')) return;
   // Re-apply the (possibly edited) rules to the same rows — the coding state
   // machine lives in lib/ibno-session.js; this page only renders. Deliberately
   // skips applySnapshot: history/archive are unchanged since lastRows itself
@@ -28954,9 +29412,6 @@ function handleMergeFile(file) {
         return;
       }
 
-      // Same wording pattern as rerunRules: merging re-codes everything, so any
-      // resolved-but-unsynced work would be silently rebuilt without asking.
-      if (!confirmAndClearResolved('Merging')) return;
 
       // Scoped to the apply/render stage only (F5): an exception here means the
       // session may already be half-mutated, which is a different failure than
@@ -29080,7 +29535,10 @@ function resetApp() {
   document.getElementById('file-label').textContent = 'No file loaded';
   setLastInbound(null);
   document.getElementById('file-input').value = '';
-  resolvedItems = [];
+  // The coded records are NOT emptied (#1193): a code he applied still has to be keyed in OPS2 and
+  // has to confirm against a later report. They stay in memory and in the ibno_codes store.
+  lastEnteredBatch = null;
+  lastClearedEarlier = null;
   misloadsCopyNote = '';   // the Copy for Teams note is about the report that just left
   lastCodedBatch = null;     // the batch Undo note is about the report that just left too
   renderCodedBatch();
@@ -29092,6 +29550,7 @@ function resetApp() {
   readyRangeAnchors.clearAll();
   readyScanView = 'pending';
   manualItems = [];
+  heldCodedRows = [];
   glitchHeldMain = [];   // #1143: held rows belong to the report that just left
   autoFilter = { codes: [], categories: [] };
   // Issue #662/#669 + #673 review finding 1: a lane's section can stay
@@ -29122,8 +29581,7 @@ function resetApp() {
   lastRecurring = {};
   currentRecurringMap = {};
   refreshRawViewerIfOpen(); // #388: drop the Browse Report viewer back to its empty state
-  document.getElementById('resolved-tbody').innerHTML = '';
-  document.getElementById('resolved-badge').textContent = '0';
+  paintResolvedSection();
   document.getElementById('repeat-tbody').innerHTML = '';
   document.getElementById('repeat-badge').textContent = '0';
   // Refresh EVERY lane's badge and stat card now that autoItems/manualItems
@@ -29963,7 +30421,11 @@ document.addEventListener('keydown', e => {
 // The early lane is offered the sort day of the persisted session FIRST, so a
 // lane from a superseded sort is refused on its own merits (INBOUND_DATE, not
 // the calendar) before it can claim a slot it has no right to.
-if (!restoreEarlyLane(persistedSessionSortDay())) restoreSession();
+loadCodes();
+const bootRestored = restoreEarlyLane(persistedSessionSortDay()) || restoreSession();
+// Codes with no report on screen (Load New File, then a refresh) still show and still copy.
+if (!bootRestored && resolvedItems.length) { renderResolvedSection(); updateStatTotal(); }
+if (codesRaw === null && resolvedItems.length) persistCodes();   // written across from an older page's values
 // The header's last-inbound line comes back only with a report that really restored (both restores show Load New File).
 if (document.getElementById('reset-btn').style.display === 'inline-flex') restoreLastInbound();
 

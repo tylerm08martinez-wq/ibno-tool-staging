@@ -1760,6 +1760,29 @@
       "mergedAt": null,
       "commit": null,
       "shippedAt": null
+    },
+    {
+      "id": "pr-1196",
+      "pr": 1196,
+      "issue": 1193,
+      "tool": "ibno-coder",
+      "title": "Codes you apply stay until the report shows them",
+      "summary": "A code you apply by hand now stays through Load New File, Post Sort, a refresh and the next sort day, until a report shows it arrived or the package delivered. Copy Coded takes only new codes and marks them, and Entered clears the batch you keyed in.",
+      "watchFor": [
+        "A package with a code on this list no longer comes back as open work, on either report or in any tab. To change its code, press Undo first.",
+        "Copy Coded copies only new codes and says copied with the time. Use Copy all to take every code again.",
+        "Entered clears only the codes you copied. They wait in the line under the heading until a report shows them.",
+        "A code the package already had, or one with no clear time on it, does not count as arrived. It stays until you are sure."
+      ],
+      "howToSee": [
+        "Code two packages, press Copy Coded, then code a third",
+        "Press Entered and see only the two copied codes leave the list",
+        "Press Load New File, choose the report again, and see all three codes still there",
+        "Open the entered line and use Undo to bring one back"
+      ],
+      "mergedAt": null,
+      "commit": null,
+      "shippedAt": null
     }
   ],
   "queueIssue": 1025
