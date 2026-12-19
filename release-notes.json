@@ -1783,6 +1783,27 @@
       "mergedAt": null,
       "commit": null,
       "shippedAt": null
+    },
+    {
+      "id": "pr-1199",
+      "pr": 1199,
+      "issue": null,
+      "tool": "ibno-coder",
+      "title": "Weekends: closure routes and the EMS copy use 11",
+      "summary": "On a Saturday or Sunday report, packages on closure routes 663 and 556 go to Ready to Enter as 11. The EMS copy button now picks up closed Express packages coded 11, not only 59.",
+      "watchFor": [
+        "A package on those routes that already has a code, a truck scan or a delivery is left out.",
+        "Hold to Match and misload packages on those routes keep their own code.",
+        "On a weekday report both routes and the EMS button work as they did before."
+      ],
+      "howToSee": [
+        "Load a Saturday or Sunday report and look at Ready to Enter",
+        "Pick the Closure Route chip to see only those packages",
+        "Open Settings to change which routes are on the list"
+      ],
+      "mergedAt": null,
+      "commit": null,
+      "shippedAt": null
     }
   ],
   "queueIssue": 1025

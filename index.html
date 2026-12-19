@@ -3657,6 +3657,9 @@
     <label for="flagged-areas-input">Flagged Work Areas</label>
     <div class="hint-text">One per line or comma-separated. Packages whose IB_WORK_AREA matches any of these are sent to Manual Review.</div>
     <textarea id="flagged-areas-input" spellcheck="false"></textarea>
+    <label for="closure-routes-input">Closure routes (weekends)</label>
+    <div class="hint-text">On a Saturday or Sunday report, uncoded packages on these routes go to Ready to Enter as 11. Applies to the next report you load.</div>
+    <input id="closure-routes-input" class="sync-field" type="text" spellcheck="false" autocomplete="off">
     <div class="settings-actions">
       <button class="btn btn-purple" onclick="saveSettings()">Save</button>
       <button class="btn btn-gray" onclick="resetSettings()">Reset to defaults</button>
@@ -4043,7 +4046,7 @@
       <label><input type="checkbox" id="ready-select-shown" onchange="selectReadyShown(this.checked)"> Select entry rows</label>
       <span class="filter-note">Shift-click a checkbox to select a range</span>
       <button class="btn btn-gray" id="ready-copy-selected" type="button" onclick="copyReadySelection(false)" title="Copy checked rows with their codes">Copy selected</button>
-      <button class="btn btn-purple" id="ready-copy-ems" type="button" style="display:none" onclick="copyReadySelection(true)" title="One Express code 59 tracking number per line">Copy Express 59s for EMS</button>
+      <button class="btn btn-purple" id="ready-copy-ems" type="button" style="display:none" onclick="copyReadySelection(true)" title="One Express tracking number per line: code 59 on weekdays, code 11 on weekends">Copy Express 59s for EMS</button>
     </div>
   </div>
   <div class="section-table-scroll">
@@ -6091,6 +6094,7 @@ function toggleSettings() {
   if (!open) {
     renderRoutingOwners();
     document.getElementById('flagged-areas-input').value = FLAGGED_WORK_AREAS.join('\n');
+    document.getElementById('closure-routes-input').value = IbnoRules.getClosureRoutes().join(', ');
     document.getElementById('device-name-input').value = deviceName;
     // The station config editor, gated and refilled on every open (#1001). Both
     // for the same reason fillDeskSettings is called here: the panel must show
@@ -6128,6 +6132,8 @@ function saveSettings() {
   FLAGGED_WORK_AREAS = raw.split(/[\n,]+/).map(v => v.trim()).filter(v => v.length > 0);
   IbnoRules.setFlaggedWorkAreas(FLAGGED_WORK_AREAS);
   toolStorage.set('ibno_flagged_areas', FLAGGED_WORK_AREAS);
+  toolStorage.set('ibno_closure_routes', IbnoRules.setClosureRoutes(IbnoRules.parseClosureRoutes(document.getElementById('closure-routes-input').value)));
+  document.getElementById('closure-routes-input').value = IbnoRules.getClosureRoutes().join(', ');
   if (!document.getElementById('scanner-panel').hidden) changeAssignmentFilter();
   // Flagged areas affect both the visible work lanes and routing evidence.
   refreshMisloadRoutingOwners();
@@ -6227,6 +6233,8 @@ function resetStationConfig() {
 function resetSettings() {
   FLAGGED_WORK_AREAS = IbnoRules.setFlaggedWorkAreas(DEFAULT_FLAGGED_WORK_AREAS);
   toolStorage.remove('ibno_flagged_areas');
+  toolStorage.remove('ibno_closure_routes');
+  document.getElementById('closure-routes-input').value = IbnoRules.setClosureRoutes().join(', ');
   if (!document.getElementById('scanner-panel').hidden) changeAssignmentFilter();
   refreshMisloadRoutingOwners();
   document.getElementById('flagged-areas-input').value = FLAGGED_WORK_AREAS.join('\n');
@@ -7438,7 +7446,7 @@ function paintScannerActivity() {
   if (!scannerView) { tbody.textContent = ''; totals.textContent = ''; return; }
   const period = document.getElementById('scanner-period').value;
   const showReady = period !== 'date' || document.getElementById('scanner-date').value === loadedReportDay;
-  const eligible = showReady ? autoItems.filter(item => item.code && !is503Area(item) && !readyHasScan(item)) : [];
+  const eligible = showReady ? autoItems.filter(item => item.code && !outOfReady(item) && !readyHasScan(item)) : [];
   const {people, totals: t} = IbnoScanActivity.withReady(scannerView, eligible);
   const displayed = adminTeamOnly ? people.filter(person => adminTeam.has(adminNameKey(person.name))) : people;
   const sum = metric => displayed.reduce((total, person) => total + person[metric], 0);
@@ -9761,7 +9769,7 @@ function otherDeskAllowed() {
 
 // supervisorSurfacesAllowed() -> may this device see the per-person oversight
 // surfaces? The Statistics / Scanner activity buttons and #scanner-panel, the
-// Copy Express 59s for EMS button, and the inbound scanner name in the queues.
+// Copy Express 59s / 11s for EMS button, and the inbound scanner name in the queues.
 // Same gate, same render-time read as otherDeskAllowed(); a UI permission, not
 // a boundary (lib/desk-roles.js header). An unnamed device is never allowed.
 function supervisorSurfacesAllowed() {
@@ -15903,7 +15911,7 @@ const MANUAL_LANES = [
 const MERGED_VIEW_CTX = {
   findMatches: item => readyFindQuery.matches(item),
   scannerMatches: item => readyScannerFilter === '*' || readyScannerKey(item) === readyScannerFilter,
-  filed503: item => is503Area(item),
+  filed503: item => outOfReady(item),
   scanEvidence: item => IbnoScanActivity.evidence(item),
   matchesFacets: IbnoRules.autoItemMatchesFilter,
   isExpress: (item) => itemIsExpress(item),
@@ -16785,7 +16793,8 @@ function renderResults({ auto, manual, dayType, glitch, scannedAuto = [], partia
   // Day banner
   const banner = document.getElementById('day-banner');
   if (dayType === 'weekend') {
-    banner.textContent = 'Weekend detected — Closure Portal coded as 11';
+    const routes = IbnoRules.getClosureRoutes();
+    banner.textContent = 'Weekend detected — Closure Portal' + (routes.length ? ' and closure routes ' + routes.join(', ') : '') + ' coded as 11';
     banner.className = 'day-banner weekend';
   } else {
     banner.textContent = 'Weekday detected — Closure Portal coded as 59 (default 1-day)';
@@ -17589,6 +17598,18 @@ function showReadyForScanner(name) {
   select.focus({preventScroll: true});
 }
 
+// outOfReady(item) -> filed 503, or already coded by hand: its code is in Manually Resolved, so
+// listing it here too would copy it twice (Tyler, 2026-12-19: "if it's already coded it doesn't
+// need to be on there"). Undo brings the row back.
+function handCoded(item) { return !!item && resolvedItems.some(r => r.label === item.label && CodeLedger.hasCode(r)); }
+function outOfReady(item) { return is503Area(item) || handCoded(item); }
+// Repaint Ready after a hand code lands or comes off, once its rows on screen are the current ones.
+function repaintReadyForCodes() {
+  if (!readyItems.length || document.querySelectorAll('#auto-section tbody tr[data-idx]').length !== readyItems.length) return;
+  renderAutoChips();
+  applyAutoFilter();
+}
+
 function readyMatches(item, lane) {
   return IbnoMergedView.readyMatches(item, lane, mergedFilters.ready, autoFilter, MERGED_VIEW_CTX);
 }
@@ -17626,15 +17647,16 @@ function setReadyChecked(item, checked) {
 
 function readyCopyScope(visible) {
   const checked = visible.filter(item => readyChecked.has(item));
-  const express = IbnoMergedView.emsTracking(checked.length ? checked : visible, itemIsExpress);
-  return {checked, express};
+  const scope = checked.length ? checked : visible;
+  return {checked, express: IbnoMergedView.emsTracking(scope, itemIsExpress),
+    emsCodes: IbnoMergedView.emsCodeName(scope, itemIsExpress, currentDayType)};
 }
 
 function updateReadySelection() {
   paintInboundStats();
   if (scannerView && !document.getElementById('scanner-panel').hidden) paintScannerActivity();
   const items = readyEntryItems();
-  const {checked, express} = readyCopyScope(items);
+  const {checked, express, emsCodes} = readyCopyScope(items);
   const select = document.getElementById('ready-select-shown');
   select.checked = items.length > 0 && checked.length === items.length;
   select.indeterminate = checked.length > 0 && checked.length !== items.length;
@@ -17644,8 +17666,8 @@ function updateReadySelection() {
   if (!selected.classList.contains('btn-success')) selected.textContent = 'Copy selected (' + checked.length + ')';
   const ems = document.getElementById('ready-copy-ems');
   ems.disabled = !express.length;
-  if (!ems.classList.contains('btn-success')) ems.textContent = (checked.length ? 'Copy selected Express 59s for EMS' : 'Copy Express 59s for EMS') + ' (' + express.length + ')';
-  ems.title = 'Copy ' + express.length + ' Express code 59 tracking numbers, one per line';
+  if (!ems.classList.contains('btn-success')) ems.textContent = (checked.length ? 'Copy selected Express ' : 'Copy Express ') + emsCodes + ' for EMS (' + express.length + ')';
+  ems.title = 'Copy ' + express.length + ' Express tracking numbers coded ' + emsCodes.replace(/s\b/g, '') + ', one per line';
 }
 
 function copyReadySelection(ems) {
@@ -17669,7 +17691,7 @@ function copyReadySelection(ems) {
 // is active (autoExportPairs), and every row when unfiltered.
 function renderAutoChips() {
   const host = document.getElementById('auto-chips');
-  const facets = IbnoRules.autoFilterFacets(readyItems.filter(item => !is503Area(item)));
+  const facets = IbnoRules.autoFilterFacets(readyItems.filter(item => !outOfReady(item)));
   // An override can remove the last row carrying a selected code. Keep its
   // zero-count chip visible so the operator can still turn that filter off.
   for (const kind of ['codes', 'categories']) {
@@ -17937,10 +17959,10 @@ function applyMergedReadyFilter(facets) {
       total++;
       const scan = IbnoScanActivity.evidence(item);
       const hasScan = scan.van || scan.delivery;
-      if (!is503Area(item)) { if (hasScan) scanned++; else pending++; }
+      if (!outOfReady(item)) { if (hasScan) scanned++; else pending++; }
       const visible = IbnoMergedView.matchesScanView(scan, readyScanView) && readyMatches(item);
       if (visible) shown++;
-      if (requested && !is503Area(item) && readyFindQuery.matches(item)) {
+      if (requested && !outOfReady(item) && readyFindQuery.matches(item)) {
         found.add(String(item.label).trim().toLowerCase());
         if (visible) visibleLabels.add(String(item.label).trim().toLowerCase());
       }
@@ -28122,6 +28144,7 @@ function refreshCodedRowTags() {
 }
 
 function renderCodeLifecycle() {
+  repaintReadyForCodes();
   const byId = id => document.getElementById(id);
   const skip = is503Area;
   const newN = CodeLedger.copyable(resolvedItems, { skip }).length;
@@ -30314,6 +30337,9 @@ function onDrop(e) {
 }
 // ─── INIT ─────────────────────────────────────────────────────────────────────
 (function initSettings() {
+  const savedRoutes = toolStorage.get('ibno_closure_routes', null);
+  if (Array.isArray(savedRoutes)) IbnoRules.setClosureRoutes(savedRoutes);
+  document.getElementById('closure-routes-input').value = IbnoRules.getClosureRoutes().join(', ');
   const saved = toolStorage.get('ibno_flagged_areas', null);
   if (Array.isArray(saved) && saved.length > 0) {
     FLAGGED_WORK_AREAS = IbnoRules.setFlaggedWorkAreas(saved);
