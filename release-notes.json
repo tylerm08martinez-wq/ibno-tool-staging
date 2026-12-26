@@ -1863,6 +1863,27 @@
       "mergedAt": null,
       "commit": null,
       "shippedAt": null
+    },
+    {
+      "id": "pr-1204",
+      "pr": 1204,
+      "issue": null,
+      "tool": "ibno-coder",
+      "title": "Pick 11, 59 or 34 for closed routes, any day",
+      "summary": "Closed routes today now has a code picker and shows on weekday reports too, so a holiday or a longer closure can be coded. Set code changes every checked closure package at once.",
+      "watchFor": [
+        "The picker starts on 11 on a weekend and 59 on a weekday. One code covers every route typed that day.",
+        "Set code leaves misloads and Hold to Match packages alone, even when they are checked.",
+        "Each EMS button copies one code. A button for 34s shows up only when there are Express 34s."
+      ],
+      "howToSee": [
+        "Load any full report and type a route in Closed routes today",
+        "Pick a code and click Apply",
+        "In Ready to Enter, drag over some rows, pick a code next to Set code and click Set"
+      ],
+      "mergedAt": null,
+      "commit": null,
+      "shippedAt": null
     }
   ],
   "queueIssue": 1025

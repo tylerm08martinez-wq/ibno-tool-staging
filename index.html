@@ -452,6 +452,8 @@
     .closed-routes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 8px; }
     .closed-routes[hidden] { display: none; }
     .closed-routes .sync-field { width: 220px; margin: 0; }
+    /* Tabbing into the box must not park it under the sticky header and Work mode bar. */
+    .closed-routes :is(input, select, button) { scroll-margin-top: 240px; }
     /* A click and drag down the checkboxes must not paint the rows blue as selected text. */
     body.drag-selecting, body.drag-selecting * { user-select: none; -webkit-user-select: none; cursor: ns-resize; }
     .day-banner.weekend { background: #fff3e0; color: #e65100; border: 1px solid #ffcc80; }
@@ -3934,7 +3936,9 @@
   <span id="day-banner-text"></span>
   <form class="closed-routes" id="closed-routes" hidden onsubmit="event.preventDefault();applyClosedRoutes()">
     <label for="closure-routes-input">Closed routes today</label>
-    <input id="closure-routes-input" class="sync-field" type="text" spellcheck="false" autocomplete="off" placeholder="Type route numbers" title="Blank for every new report day. Packages on these routes go to Ready to Enter as 11, scanned to the truck or not.">
+    <input id="closure-routes-input" class="sync-field" type="text" spellcheck="false" autocomplete="off" placeholder="Type route numbers" title="Blank for every new report day. Packages on these routes go to Ready to Enter with this code, scanned to the truck or not.">
+    <label for="closure-code">Code</label>
+    <select id="closure-code" class="sort-select" title="One code for every route typed today. Starts on 11 on a weekend and 59 on a weekday."><option>11</option><option>59</option><option>34</option></select>
     <button class="btn btn-purple" id="closure-routes-apply" type="submit">Apply</button>
     <span id="closure-routes-status" role="status"></span>
   </form>
@@ -4055,8 +4059,12 @@
       <label>Last scanner <select class="sort-select" id="ready-scanner" onchange="changeReadyScanner()"><option value="*">All scanners</option></select></label>
       <label><input type="checkbox" id="ready-select-shown" onchange="selectReadyShown(this.checked)"> Select entry rows</label>
       <span class="filter-note">Click and drag down the checkboxes, or shift-click, to select a range</span>
-      <button class="btn btn-gray" id="ready-copy-selected" type="button" onclick="copyReadySelection(false)" title="Copy checked rows with their codes">Copy selected</button>
-      <button class="btn btn-purple" id="ready-copy-ems" type="button" style="display:none" onclick="copyReadySelection(true)" title="One Express tracking number per line: code 59 on weekdays, code 11 on weekends">Copy Express 59s for EMS</button>
+      <button class="btn btn-gray" id="ready-copy-selected" type="button" onclick="copyReadySelection('')" title="Copy checked rows with their codes">Copy selected</button>
+      <label>Set code <select id="ready-set-code" class="sort-select" aria-label="Closure code for the checked rows"><option>34</option><option>59</option><option>11</option></select></label>
+      <button class="btn btn-gray" id="ready-set-code-btn" type="button" disabled onclick="setReadyCode()">Set (0)</button>
+      <button class="btn btn-purple" id="ready-copy-ems" type="button" style="display:none" onclick="copyReadySelection('day')">Copy Express 59s for EMS</button>
+      <button class="btn btn-purple" id="ready-copy-ems-other" type="button" style="display:none" onclick="copyReadySelection('other')"></button>
+      <button class="btn btn-purple" id="ready-copy-ems-34" type="button" style="display:none" onclick="copyReadySelection('34')"></button>
     </div>
   </div>
   <div class="section-table-scroll">
@@ -17430,7 +17438,7 @@ function buildAutoRow(item, idx) {
   const lastText = scan.kind ? [scan.kind, scan.time, (scan.kind === 'Inbound' && !supervisorSurfacesAllowed()) ? '' : (scan.name || 'scanner unreported')].filter(Boolean).join(' · ') : 'No scan reported';
   const lastLine = sameInbound ? '' : '<span class="ready-last-scan">' + ToolHelpers.escapeHtml(lastText) + '</span>';
   const status = IbnoScanActivity.readyStatus(item, evidence);
-  const isClosure = category === 'Closure Portal';
+  const isClosure = IbnoRules.isClosureItem(item);
   const tr = document.createElement('tr');
   tr.className = 'expandable';
   tr.dataset.idx = idx; // index into readyItems — the override + export read the model by this
@@ -17441,9 +17449,10 @@ function buildAutoRow(item, idx) {
   // is already 34 (#164). The active option is whichever equals item.code.
   let codeCellHtml;
   if (isClosure) {
-    const base = currentDayType === 'weekend' ? '11' : '59';
+    const base = IbnoRules.dayClosureCode(currentDayType);
     const opts = [];
-    [base, '34', code].forEach(function (v) { if (v && opts.indexOf(v) === -1) opts.push(v); });
+    // A typed route can carry any of the three (a holiday), so all three stay on offer.
+    [base, '34'].concat(item.closureRoute ? IbnoRules.CLOSURE_CODES : [], code).forEach(function (v) { if (v && opts.indexOf(v) === -1) opts.push(v); });
     const selCls = code === '34' ? 'code-select override-34' : 'code-select';
     codeCellHtml = '<select class="' + selCls + '" onchange="updateRowCode(this)">' +
       opts.map(function (v) {
@@ -17530,7 +17539,7 @@ function updateRowCode(sel) {
   if (tr) {
     // Write the override into the data model (the export reads this, not the DOM).
     const item = readyItems[tr.dataset.idx];
-    if (item) { item.code = sel.value; item.codeByHand = true; }
+    if (item && changeClosureCode([item], sel.value) > 1) { renderAutoSectionRows(); renderAutoChips(); persistSession(); return; }
     // Keep the per-row copy button in sync.
     const copyBtn = tr.querySelector('[data-code]');
     if (copyBtn) copyBtn.setAttribute('data-code', sel.value);
@@ -17653,15 +17662,17 @@ function setReadyChecked(item, checked) {
 function readyCopyScope(visible) {
   const checked = visible.filter(item => readyChecked.has(item));
   const scope = checked.length ? checked : visible;
-  return {checked, express: IbnoMergedView.emsTracking(scope, itemIsExpress),
-    emsCodes: IbnoMergedView.emsCodeName(scope, itemIsExpress, currentDayType)};
+  const day = IbnoRules.dayClosureCode(currentDayType);
+  const ems = { day: { id: 'ready-copy-ems', code: day }, other: { id: 'ready-copy-ems-other', code: day === '11' ? '59' : '11' }, '34': { id: 'ready-copy-ems-34', code: '34' } };
+  for (const key in ems) ems[key].labels = IbnoMergedView.emsTracking(scope, itemIsExpress, ems[key].code);
+  return {checked, ems};
 }
 
 function updateReadySelection() {
   paintInboundStats();
   if (scannerView && !document.getElementById('scanner-panel').hidden) paintScannerActivity();
   const items = readyEntryItems();
-  const {checked, express, emsCodes} = readyCopyScope(items);
+  const {checked, ems} = readyCopyScope(items);
   const select = document.getElementById('ready-select-shown');
   select.checked = items.length > 0 && checked.length === items.length;
   select.indeterminate = checked.length > 0 && checked.length !== items.length;
@@ -17669,18 +17680,43 @@ function updateReadySelection() {
   const selected = document.getElementById('ready-copy-selected');
   selected.disabled = !checked.length;
   if (!selected.classList.contains('btn-success')) selected.textContent = 'Copy selected (' + checked.length + ')';
-  const ems = document.getElementById('ready-copy-ems');
-  ems.disabled = !express.length;
-  if (!ems.classList.contains('btn-success')) ems.textContent = (checked.length ? 'Copy selected Express ' : 'Copy Express ') + emsCodes + ' for EMS (' + express.length + ')';
-  ems.title = 'Copy ' + express.length + ' Express tracking numbers coded ' + emsCodes.replace(/s\b/g, '') + ', one per line';
+  const codable = checked.filter(IbnoRules.isClosureItem).length;
+  const set = document.getElementById('ready-set-code-btn');
+  set.disabled = !codable;
+  set.textContent = 'Set (' + codable + ')';
+  set.title = codable < checked.length ? (checked.length - codable) + ' checked rows are not closures and keep their code' : 'Give the checked closure packages this code';
+  // One button per code, because the copy itself carries no code. The day's own is always there;
+  // the others only when there is something to copy.
+  for (const key in ems) {
+    const {id, code, labels} = ems[key];
+    const btn = document.getElementById(id);
+    btn.disabled = !labels.length;
+    if (key !== 'day') btn.style.display = labels.length && supervisorSurfacesAllowed() ? '' : 'none';
+    if (!btn.classList.contains('btn-success')) btn.textContent = (checked.length ? 'Copy selected Express ' : 'Copy Express ') + code + 's for EMS (' + labels.length + ')';
+    btn.title = 'Copy ' + labels.length + ' Express tracking numbers coded ' + code + ', one per line';
+  }
 }
 
+// setReadyCode() -> the picked closure code on every checked closure row. The rows stay checked, so
+// a wrong pick is fixed by picking again.
+function setReadyCode() {
+  const code = document.getElementById('ready-set-code').value;
+  const items = readyCopyScope(readyEntryItems()).checked.filter(IbnoRules.isClosureItem);
+  if (!items.length || !IbnoRules.CLOSURE_CODES.includes(code)) return;
+  changeClosureCode(items, code);
+  renderAutoSectionRows();
+  renderAutoChips();
+  applyAutoFilter();
+  persistSession();
+}
+
+// ems: '' for the checked rows with their codes, else which EMS button ('day', 'other', '34').
 function copyReadySelection(ems) {
   if (ems && !supervisorSurfacesAllowed()) return;
-  const {checked, express} = readyCopyScope(readyEntryItems());
-  const lines = ems ? express : checked.map(item => copyValueFor(item.label, item.scanBarcode) + '\t' + item.code);
+  const {checked, ems: byCode} = readyCopyScope(readyEntryItems());
+  const lines = ems ? byCode[ems].labels : checked.map(item => copyValueFor(item.label, item.scanBarcode) + '\t' + item.code);
   if (!lines.length) return;
-  const id = ems ? 'ready-copy-ems' : 'ready-copy-selected';
+  const id = ems ? byCode[ems].id : 'ready-copy-selected';
   const fb = copyButtonFeedback(() => document.getElementById(id), '✓ Copied!', btn => {
     btn.className = ems ? 'btn btn-purple' : 'btn btn-gray';
     updateReadySelection();
@@ -28441,29 +28477,61 @@ function exportCleanCSV() {
 // day's re-drop keeps it and any other day's report starts blank.
 const CLOSED_ROUTES_KEY = 'ibno_closure_routes';
 function useClosedRoutesFor(day) {
-  return IbnoRules.setClosureRoutes(IbnoRules.closureRoutesForDay(toolStorage.get(CLOSED_ROUTES_KEY, null), day));
+  const saved = toolStorage.get(CLOSED_ROUTES_KEY, null);
+  const routes = IbnoRules.closureRoutesForDay(saved, day);
+  return IbnoRules.setClosureRoutes(routes, routes.length ? saved.code : '');
 }
 
 function applyClosedRoutes() {
   if (!lastRows) return;
   const routes = IbnoRules.parseClosureRoutes(document.getElementById('closure-routes-input').value);
-  const saved = toolStorage.set(CLOSED_ROUTES_KEY, { day: IbnoSession.reportSortDate(lastRows), routes });
+  const saved = toolStorage.set(CLOSED_ROUTES_KEY, { day: IbnoSession.reportSortDate(lastRows), routes, code: document.getElementById('closure-code').value });
   if (!saved) { document.getElementById('closure-routes-status').textContent = 'Not saved, storage is full. Nothing changed.'; return; }
-  // Typing a route must not undo a code he changed on a Ready row.
-  rerunRules(new Map(autoItems.filter(item => item.codeByHand).map(item => [item.label, item.code])));
+  rerunRules();
+}
+
+// THE CLOSURE CODES HE CHANGED BY HAND, saved with their report day, so Apply, Re-run Rules and
+// the same day's re-drop (many a shift) keep them and the next day starts clean.
+const HAND_CODES_KEY = 'ibno_closure_hand_codes';
+function handCodesFor(day) {
+  const saved = toolStorage.get(HAND_CODES_KEY, null);
+  return saved && day && saved.day === day && saved.codes && typeof saved.codes === 'object' ? saved.codes : {};
+}
+function applyHandCodes(items, day) {
+  const codes = handCodesFor(day);
+  for (const item of items) {
+    const code = codes[item.label];
+    if (IbnoRules.CLOSURE_CODES.includes(code) && IbnoRules.isClosureItem(item)) item.code = code;
+  }
+}
+// changeClosureCode(items, code) -> how many rows changed: every closure row of those packages, so
+// one package never carries two codes. Back on its own code, a package is no longer hand-changed.
+function changeClosureCode(items, code) {
+  const labels = new Set(items.map(item => item.label)), day = loadedReportIsoDay();
+  const codes = Object.assign({}, handCodesFor(day));
+  const rows = readyItems.filter(item => labels.has(item.label) && IbnoRules.isClosureItem(item));
+  for (const item of rows) {
+    item.code = code;
+    const own = item.closureRoute ? IbnoRules.closureCodeFor(currentDayType) : IbnoRules.dayClosureCode(currentDayType);
+    if (code === own) delete codes[item.label]; else codes[item.label] = code;
+  }
+  toolStorage.set(HAND_CODES_KEY, { day, codes });
+  return rows.length;
 }
 
 // showClosedRoutes(dayType) -> the box and, per route, what it put on the list. A route with no
 // packages says so, because the likeliest reason is a mistyped number.
 function showClosedRoutes(dayType) {
   const form = document.getElementById('closed-routes');
-  form.hidden = dayType !== 'weekend';
-  if (form.hidden) return;
+  form.hidden = false;
   if (!lastRows) useClosedRoutesFor(loadedReportIsoDay());
   const routes = IbnoRules.getClosureRoutes();
   document.getElementById('closure-routes-input').value = routes.join(', ');
   document.getElementById('closure-routes-input').disabled = !lastRows;
   document.getElementById('closure-routes-apply').disabled = !lastRows;
+  const code = document.getElementById('closure-code');
+  code.value = IbnoRules.closureCodeFor(dayType);
+  code.disabled = !lastRows;
   const areaOf = value => String(value || '').trim().replace(/^CLOSED\s*-\s*/i, '');
   let onReport = null;
   const reportHas = route => {
@@ -28471,14 +28539,14 @@ function showClosedRoutes(dayType) {
     return onReport.has(route);
   };
   const counts = routes.map(route => {
-    if (IbnoRules.isWorkAreaFlagged(route)) return route + ': a flagged work area, not coded 11';
+    if (IbnoRules.isWorkAreaFlagged(route)) return route + ': a flagged work area, not coded';
     const items = readyItems.filter(item => item.closureRoute && !outOfReady(item) && !readyHasScan(item) &&
       areaOf(item.vanWork || item.reportedInboundArea) === route);
     const express = items.filter(itemIsExpress).length;
     return route + ': ' + (items.length ? (items.length - express) + ' Ground, ' + express + ' Express' : !lastRows || reportHas(route) ? 'nothing left to code' : 'not on this report, check the number');
   });
   if (!lastRows) counts.push('Reload the report to change these');
-  else if (!routes.length) counts.push('None. No route is coded 11 until you type it.');
+  else if (!routes.length) counts.push('None. No route is coded until you type it.');
   document.getElementById('closure-routes-status').textContent = counts.join(' · ');
 }
 
@@ -28488,6 +28556,7 @@ function applySnapshot(rows, opts) {
   lastCodedBatch = null;   // a new report: the batch Undo note was about the last one (#1183 review)
   lastEnteredBatch = null;
   const snap = IbnoSession.applyRows(rows, { history: loadHistory(), excludedLabels:badBarcodeLabels });
+  applyHandCodes(snap.auto, IbnoSession.reportSortDate(snap.rows));
   // The sort-day clock (#695) reads the report BEFORE anything renders, so the
   // rows paint against the right day's Goes To areas rather than flashing
   // yesterday's and then clearing them.
@@ -28531,7 +28600,7 @@ function applySnapshot(rows, opts) {
 // nothing left to ask about.
 
 // ─── RERUN ────────────────────────────────────────────────────────────────────
-function rerunRules(byHand) {
+function rerunRules() {
   if (!lastRows) return;
   // Re-apply the (possibly edited) rules to the same rows — the coding state
   // machine lives in lib/ibno-session.js; this page only renders. Deliberately
@@ -28539,10 +28608,7 @@ function rerunRules(byHand) {
   // didn't change.
   useClosedRoutesFor(IbnoSession.reportSortDate(lastRows));
   const results = IbnoSession.rerun(lastRows);
-  if (byHand) for (const item of results.auto) {
-    const code = byHand.get(item.label);
-    if (code) { item.code = code; item.codeByHand = true; }
-  }
+  applyHandCodes(results.auto, IbnoSession.reportSortDate(lastRows));
   renderResults(Object.assign({}, results, { glitch: IbnoRules.glitchRowsOf(lastRows) }), lastRecurring);
 }
 
