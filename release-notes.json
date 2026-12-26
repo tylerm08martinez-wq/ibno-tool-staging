@@ -1804,6 +1804,65 @@
       "mergedAt": null,
       "commit": null,
       "shippedAt": null
+    },
+    {
+      "id": "pr-1200",
+      "pr": 1200,
+      "issue": null,
+      "tool": "schedule",
+      "title": "Pause scheduling for an admin and add custom jobs",
+      "summary": "Availability lets you take someone off both grids and staffing counts while keeping their saved assignments. Areas & jobs lets you create short codes for new assignments.",
+      "watchFor": [
+        "The expected return date is a reminder. Choose Restore when the admin returns.",
+        "Renaming a job keeps its code and saved assignments."
+      ],
+      "howToSee": [
+        "Open Availability above the schedule to manage inactive admins",
+        "Open Areas & jobs to add a job name and code"
+      ],
+      "mergedAt": null,
+      "commit": null,
+      "shippedAt": null
+    },
+    {
+      "id": "pr-1202",
+      "pr": 1202,
+      "issue": null,
+      "tool": "schedule",
+      "title": "Get a cleared regular day off back",
+      "summary": "Typing a dash on a regular day off you cleared for one date now brings OFF back. Clearing one in Regular schedule tells you it changed every week and offers Undo.",
+      "watchFor": [
+        "OFF with a star now shows only on days that are not a regular day off.",
+        "The Undo in the message goes away after ten seconds or after your next change. The Undo button at the top still works."
+      ],
+      "howToSee": [
+        "Open Specific dates, click a regular day off and press Backspace, then press the dash key",
+        "Open Regular schedule, click a regular day off and press Backspace, then click Undo in the message"
+      ],
+      "mergedAt": null,
+      "commit": null,
+      "shippedAt": null
+    },
+    {
+      "id": "pr-1203",
+      "pr": 1203,
+      "issue": null,
+      "tool": "ibno-coder",
+      "title": "Type the closed routes each day, and drag to select",
+      "summary": "Closed routes now start blank for every new report day. Type them in the weekend banner and their packages go to Ready to Enter as 11, even when they were scanned to the truck.",
+      "watchFor": [
+        "Nothing on a route is coded 11 until you type that route. A route that is not on the report says to check the number.",
+        "Delivered and already coded packages stay off the list. A package scanned to a different truck follows that truck.",
+        "Dragging down the checkboxes selects a run of rows in Ready to Enter, Needs Manual Review, Misloads and Missorts."
+      ],
+      "howToSee": [
+        "Load a Saturday or Sunday full report",
+        "Type the route numbers in Closed routes today and click Apply",
+        "In Ready to Enter, press a checkbox and drag down"
+      ],
+      "mergedAt": null,
+      "commit": null,
+      "shippedAt": null
     }
   ],
   "queueIssue": 1025

@@ -449,6 +449,11 @@
       font-weight: 600;
       margin-bottom: 20px;
     }
+    .closed-routes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 8px; }
+    .closed-routes[hidden] { display: none; }
+    .closed-routes .sync-field { width: 220px; margin: 0; }
+    /* A click and drag down the checkboxes must not paint the rows blue as selected text. */
+    body.drag-selecting, body.drag-selecting * { user-select: none; -webkit-user-select: none; cursor: ns-resize; }
     .day-banner.weekend { background: #fff3e0; color: #e65100; border: 1px solid #ffcc80; }
     .day-banner.weekday { background: #e8f5e9; color: #1b5e20; border: 1px solid #a5d6a7; }
 
@@ -3657,9 +3662,6 @@
     <label for="flagged-areas-input">Flagged Work Areas</label>
     <div class="hint-text">One per line or comma-separated. Packages whose IB_WORK_AREA matches any of these are sent to Manual Review.</div>
     <textarea id="flagged-areas-input" spellcheck="false"></textarea>
-    <label for="closure-routes-input">Closure routes (weekends)</label>
-    <div class="hint-text">On a Saturday or Sunday report, uncoded packages on these routes go to Ready to Enter as 11. Applies to the next report you load.</div>
-    <input id="closure-routes-input" class="sync-field" type="text" spellcheck="false" autocomplete="off">
     <div class="settings-actions">
       <button class="btn btn-purple" onclick="saveSettings()">Save</button>
       <button class="btn btn-gray" onclick="resetSettings()">Reset to defaults</button>
@@ -3928,7 +3930,15 @@
   </button>
 </div>
 
-<div class="day-banner" id="day-banner"></div>
+<div class="day-banner" id="day-banner">
+  <span id="day-banner-text"></span>
+  <form class="closed-routes" id="closed-routes" hidden onsubmit="event.preventDefault();applyClosedRoutes()">
+    <label for="closure-routes-input">Closed routes today</label>
+    <input id="closure-routes-input" class="sync-field" type="text" spellcheck="false" autocomplete="off" placeholder="Type route numbers" title="Blank for every new report day. Packages on these routes go to Ready to Enter as 11, scanned to the truck or not.">
+    <button class="btn btn-purple" id="closure-routes-apply" type="submit">Apply</button>
+    <span id="closure-routes-status" role="status"></span>
+  </form>
+</div>
 
 <!-- POST SORT "EARLY" LANE (issue #634, third slice of #622; folded into the
      ground Needs Manual Review lane by #662) ───────────────────────────────
@@ -4044,7 +4054,7 @@
     <div class="ready-select-tools">
       <label>Last scanner <select class="sort-select" id="ready-scanner" onchange="changeReadyScanner()"><option value="*">All scanners</option></select></label>
       <label><input type="checkbox" id="ready-select-shown" onchange="selectReadyShown(this.checked)"> Select entry rows</label>
-      <span class="filter-note">Shift-click a checkbox to select a range</span>
+      <span class="filter-note">Click and drag down the checkboxes, or shift-click, to select a range</span>
       <button class="btn btn-gray" id="ready-copy-selected" type="button" onclick="copyReadySelection(false)" title="Copy checked rows with their codes">Copy selected</button>
       <button class="btn btn-purple" id="ready-copy-ems" type="button" style="display:none" onclick="copyReadySelection(true)" title="One Express tracking number per line: code 59 on weekdays, code 11 on weekends">Copy Express 59s for EMS</button>
     </div>
@@ -6094,7 +6104,6 @@ function toggleSettings() {
   if (!open) {
     renderRoutingOwners();
     document.getElementById('flagged-areas-input').value = FLAGGED_WORK_AREAS.join('\n');
-    document.getElementById('closure-routes-input').value = IbnoRules.getClosureRoutes().join(', ');
     document.getElementById('device-name-input').value = deviceName;
     // The station config editor, gated and refilled on every open (#1001). Both
     // for the same reason fillDeskSettings is called here: the panel must show
@@ -6132,8 +6141,6 @@ function saveSettings() {
   FLAGGED_WORK_AREAS = raw.split(/[\n,]+/).map(v => v.trim()).filter(v => v.length > 0);
   IbnoRules.setFlaggedWorkAreas(FLAGGED_WORK_AREAS);
   toolStorage.set('ibno_flagged_areas', FLAGGED_WORK_AREAS);
-  toolStorage.set('ibno_closure_routes', IbnoRules.setClosureRoutes(IbnoRules.parseClosureRoutes(document.getElementById('closure-routes-input').value)));
-  document.getElementById('closure-routes-input').value = IbnoRules.getClosureRoutes().join(', ');
   if (!document.getElementById('scanner-panel').hidden) changeAssignmentFilter();
   // Flagged areas affect both the visible work lanes and routing evidence.
   refreshMisloadRoutingOwners();
@@ -6233,8 +6240,6 @@ function resetStationConfig() {
 function resetSettings() {
   FLAGGED_WORK_AREAS = IbnoRules.setFlaggedWorkAreas(DEFAULT_FLAGGED_WORK_AREAS);
   toolStorage.remove('ibno_flagged_areas');
-  toolStorage.remove('ibno_closure_routes');
-  document.getElementById('closure-routes-input').value = IbnoRules.setClosureRoutes().join(', ');
   if (!document.getElementById('scanner-panel').hidden) changeAssignmentFilter();
   refreshMisloadRoutingOwners();
   document.getElementById('flagged-areas-input').value = FLAGGED_WORK_AREAS.join('\n');
@@ -16792,12 +16797,13 @@ function renderResults({ auto, manual, dayType, glitch, scannedAuto = [], partia
 
   // Day banner
   const banner = document.getElementById('day-banner');
+  const bannerText = document.getElementById('day-banner-text');
+  showClosedRoutes(dayType);
   if (dayType === 'weekend') {
-    const routes = IbnoRules.getClosureRoutes();
-    banner.textContent = 'Weekend detected — Closure Portal' + (routes.length ? ' and closure routes ' + routes.join(', ') : '') + ' coded as 11';
+    bannerText.textContent = 'Weekend detected — Closure Portal coded as 11';
     banner.className = 'day-banner weekend';
   } else {
-    banner.textContent = 'Weekday detected — Closure Portal coded as 59 (default 1-day)';
+    bannerText.textContent = 'Weekday detected — Closure Portal coded as 59 (default 1-day)';
     banner.className = 'day-banner weekday';
   }
   banner.style.display = 'block';
@@ -17524,7 +17530,7 @@ function updateRowCode(sel) {
   if (tr) {
     // Write the override into the data model (the export reads this, not the DOM).
     const item = readyItems[tr.dataset.idx];
-    if (item) item.code = sel.value;
+    if (item) { item.code = sel.value; item.codeByHand = true; }
     // Keep the per-row copy button in sync.
     const copyBtn = tr.querySelector('[data-code]');
     if (copyBtn) copyBtn.setAttribute('data-code', sel.value);
@@ -17537,8 +17543,7 @@ function updateRowCode(sel) {
 // The same service, code/category and filed-503 predicate drives the grid,
 // clipboard and downloads. The scanned view is for inspection only.
 function readyHasScan(item) {
-  const evidence = IbnoScanActivity.evidence(item);
-  return evidence.van || evidence.delivery;
+  return !IbnoMergedView.needsEntry(item, IbnoScanActivity.evidence(item));
 }
 
 function readyScannerKey(item) {
@@ -17791,7 +17796,7 @@ function mergedManualRows() {
 }
 
 function mergedSectionRows(section) {
-  return section === 'ready' ? readyItems.filter(item => IbnoMergedView.matchesScanView(IbnoScanActivity.evidence(item), readyScanView)) : mergedManualRows();
+  return section === 'ready' ? readyItems.filter(item => IbnoMergedView.matchesScanView(item, IbnoScanActivity.evidence(item), readyScanView)) : mergedManualRows();
 }
 
 // The bucket headings come from MANUAL_GROUPS, the tool's own screen vocabulary
@@ -17958,9 +17963,9 @@ function applyMergedReadyFilter(facets) {
       const item = readyItems[tr.dataset.idx];
       total++;
       const scan = IbnoScanActivity.evidence(item);
-      const hasScan = scan.van || scan.delivery;
+      const hasScan = !IbnoMergedView.needsEntry(item, scan);
       if (!outOfReady(item)) { if (hasScan) scanned++; else pending++; }
-      const visible = IbnoMergedView.matchesScanView(scan, readyScanView) && readyMatches(item);
+      const visible = IbnoMergedView.matchesScanView(item, scan, readyScanView) && readyMatches(item);
       if (visible) shown++;
       if (requested && !outOfReady(item) && readyFindQuery.matches(item)) {
         found.add(String(item.label).trim().toLowerCase());
@@ -25274,6 +25279,105 @@ function onManualCheckRangeClick(e) {
 
 document.addEventListener('click', onManualCheckRangeClick, true);
 
+// ─── DRAG SELECT, AND SHIFT-CLICK ON EVERY LIST (Tyler, 2026-12-26) ──────────
+// Press a row checkbox and drag: every row passed over takes the state of the first. Dragging
+// back gives a row its old state again. Which rows count is lib/row-range-select.js's answer
+// (rules 1 to 4), so a drag and a shift-click can never disagree. Mouse and pen only: a finger
+// drag scrolls the page.
+const SELECT_LISTS = [
+  { check: '.manual-check', scope: cb => laneBody(cb), onRow: rowSelectionApplier(true),
+    done: () => { updateBulkButtons(); updatePostSortCopyButton(); } },
+  { check: '.ready-row-check', scope: cb => cb.closest('table'), rows: 'tr[data-idx]', id: 'data-idx',
+    anchors: () => readyRangeAnchors, anchorKey: 'ready',
+    onRow: (entry, checked) => setReadyChecked(readyItems[entry.id], checked), done: () => updateReadySelection() },
+  { check: '.missort-check-box', scope: cb => cb.closest('tbody'), shift: true,
+    onRow: (entry, checked) => { if (checked) missortsChecked.add(entry.id); else missortsChecked.delete(entry.id); }, done: () => updateMissortsBar() },
+  { check: '.misload-check-box', scope: cb => cb.closest('tbody'), shift: true,
+    onRow: (entry, checked) => { if (checked) misloadsChecked.add(entry.id); else misloadsChecked.delete(entry.id); }, done: () => updateMisloadsBar() },
+];
+function selectListOf(cb) {
+  const list = cb && cb.matches && SELECT_LISTS.find(l => cb.matches(l.check));
+  const tr = list && cb.closest(list.rows || 'tr[data-label]');
+  const scope = tr && list.scope(cb);
+  if (!scope) return null;
+  return { list, scope, id: tr.getAttribute(list.id || 'data-label'),
+    opts: { rowSelector: list.rows || 'tr[data-label]', checkboxSelector: list.check + ':enabled', idAttr: list.id || 'data-label' } };
+}
+
+document.addEventListener('click', e => {
+  const at = selectListOf(e.target);
+  if (!at || !at.list.shift) return;       // Manual Review and Ready answer their own shift-click
+  const res = RowRangeSelect.handleClick({ anchors: rangeSelectAnchors, scopeKey: at.scope.id, scopeEl: at.scope,
+    id: at.id, shiftKey: e.shiftKey, opts: at.opts, onRow: at.list.onRow });
+  if (res.kind === 'range') at.list.done();
+}, true);
+
+let dragSelect = null;
+function dragSelectTo(y) {
+  const d = dragSelect;
+  const el = document.elementFromPoint(d.x, Math.max(1, Math.min(window.innerHeight - 2, y)));
+  const tr = el && el.closest && el.closest(d.opts.rowSelector);
+  const id = tr && d.scope.contains(tr) ? tr.getAttribute(d.opts.idAttr) : null;
+  if (id == null || id === d.last || (!d.on && id === d.id)) return;
+  if (!d.on) {
+    d.on = true;
+    d.rows = RowRangeSelect.scopeRows(d.scope, d.opts);
+    d.before = d.rows.map(r => r.cb.checked);
+    (d.list.anchors ? d.list.anchors() : rangeSelectAnchors).set(d.list.anchorKey || d.scope.id, d.id);
+    d.want = !d.cb.checked;                // the click has not landed yet, so this is what it would do
+    document.body.classList.add('drag-selecting');
+  }
+  const span = RowRangeSelect.rangeBetween(d.rows, d.id, id);
+  if (!span) return;                       // a row with no live checkbox
+  d.last = id;
+  const inSpan = new Set(span.rows);
+  d.rows.forEach((r, i) => {
+    const want = inSpan.has(r) ? d.want : d.before[i];
+    if (r.cb.checked !== want) RowRangeSelect.applyRange([r], want, d.list.onRow);
+  });
+  // The first tick opens the list's action bar, which pushes the rows down. Keep the row that is
+  // under the pointer under the pointer, or the drag lands a row short.
+  const top = d.cb.getBoundingClientRect().top;
+  d.list.done();
+  const shift = d.cb.getBoundingClientRect().top - top;
+  if (shift) window.scrollBy(0, shift);
+}
+function dragSelectTick() {
+  const d = dragSelect;
+  if (!d) return;
+  if (d.on) {
+    const edge = 70, low = window.innerHeight - edge;
+    const step = d.y < edge ? d.y - edge : d.y > low ? d.y - low : 0;
+    if (step) { window.scrollBy(0, Math.max(-24, Math.min(24, step / 3))); dragSelectTo(d.y); }
+  }
+  requestAnimationFrame(dragSelectTick);
+}
+function endDragSelect() {
+  const d = dragSelect;
+  dragSelect = null;
+  document.body.classList.remove('drag-selecting');
+  if (!d || !d.on) return;
+  // The browser may fire a click where the button came up. It belongs to the drag, not to a row.
+  const swallow = e => { e.stopPropagation(); e.preventDefault(); };
+  document.addEventListener('click', swallow, { capture: true, once: true });
+  setTimeout(() => document.removeEventListener('click', swallow, true), 0);
+}
+document.addEventListener('pointerdown', e => {
+  if (e.button !== 0 || e.shiftKey || e.pointerType === 'touch') return;
+  const at = selectListOf(e.target);
+  if (!at || e.target.disabled) return;
+  dragSelect = Object.assign(at, { cb: e.target, x: e.clientX, y: e.clientY, last: null, on: false });
+  requestAnimationFrame(dragSelectTick);
+}, true);
+document.addEventListener('pointermove', e => {
+  if (!dragSelect) return;
+  if (!e.buttons) { endDragSelect(); return; }   // the button came up outside the window
+  dragSelect.y = e.clientY;
+  dragSelectTo(e.clientY);
+});
+document.addEventListener('pointerup', endDragSelect);
+document.addEventListener('pointercancel', endDragSelect);
+
 // aModalIsOpen() -> is a dialog covering the page right now?
 //
 // Reads the tool's own barcode-dialog flag AND the element's painted display,
@@ -28331,8 +28435,56 @@ function exportCleanCSV() {
 // the two call sites can't drift. `archiveRows` lets a merge ingest only the
 // appended survivors into the archive instead of the whole re-coded report
 // (F6): the primary load already ingested everything else.
+// ─── CLOSED ROUTES TODAY (Tyler, 2026-12-26) ─────────────────────────────────
+// "i want it to reset every day and i have to retype in any closure routes so they dont
+// accidently get done". The list is saved WITH the report day it was typed for, so the same
+// day's re-drop keeps it and any other day's report starts blank.
+const CLOSED_ROUTES_KEY = 'ibno_closure_routes';
+function useClosedRoutesFor(day) {
+  return IbnoRules.setClosureRoutes(IbnoRules.closureRoutesForDay(toolStorage.get(CLOSED_ROUTES_KEY, null), day));
+}
+
+function applyClosedRoutes() {
+  if (!lastRows) return;
+  const routes = IbnoRules.parseClosureRoutes(document.getElementById('closure-routes-input').value);
+  const saved = toolStorage.set(CLOSED_ROUTES_KEY, { day: IbnoSession.reportSortDate(lastRows), routes });
+  if (!saved) { document.getElementById('closure-routes-status').textContent = 'Not saved, storage is full. Nothing changed.'; return; }
+  // Typing a route must not undo a code he changed on a Ready row.
+  rerunRules(new Map(autoItems.filter(item => item.codeByHand).map(item => [item.label, item.code])));
+}
+
+// showClosedRoutes(dayType) -> the box and, per route, what it put on the list. A route with no
+// packages says so, because the likeliest reason is a mistyped number.
+function showClosedRoutes(dayType) {
+  const form = document.getElementById('closed-routes');
+  form.hidden = dayType !== 'weekend';
+  if (form.hidden) return;
+  if (!lastRows) useClosedRoutesFor(loadedReportIsoDay());
+  const routes = IbnoRules.getClosureRoutes();
+  document.getElementById('closure-routes-input').value = routes.join(', ');
+  document.getElementById('closure-routes-input').disabled = !lastRows;
+  document.getElementById('closure-routes-apply').disabled = !lastRows;
+  const areaOf = value => String(value || '').trim().replace(/^CLOSED\s*-\s*/i, '');
+  let onReport = null;
+  const reportHas = route => {
+    if (!onReport) onReport = new Set((lastRows ? IbnoArchive.recordsFromRows(lastRows) : []).flatMap(r => [areaOf(r.IB_WORK_AREA), areaOf(r.VAN_WORK_AREA)]));
+    return onReport.has(route);
+  };
+  const counts = routes.map(route => {
+    if (IbnoRules.isWorkAreaFlagged(route)) return route + ': a flagged work area, not coded 11';
+    const items = readyItems.filter(item => item.closureRoute && !outOfReady(item) && !readyHasScan(item) &&
+      areaOf(item.vanWork || item.reportedInboundArea) === route);
+    const express = items.filter(itemIsExpress).length;
+    return route + ': ' + (items.length ? (items.length - express) + ' Ground, ' + express + ' Express' : !lastRows || reportHas(route) ? 'nothing left to code' : 'not on this report, check the number');
+  });
+  if (!lastRows) counts.push('Reload the report to change these');
+  else if (!routes.length) counts.push('None. No route is coded 11 until you type it.');
+  document.getElementById('closure-routes-status').textContent = counts.join(' · ');
+}
+
 function applySnapshot(rows, opts) {
   opts = opts || {};
+  useClosedRoutesFor(IbnoSession.reportSortDate(rows));
   lastCodedBatch = null;   // a new report: the batch Undo note was about the last one (#1183 review)
   lastEnteredBatch = null;
   const snap = IbnoSession.applyRows(rows, { history: loadHistory(), excludedLabels:badBarcodeLabels });
@@ -28379,13 +28531,18 @@ function applySnapshot(rows, opts) {
 // nothing left to ask about.
 
 // ─── RERUN ────────────────────────────────────────────────────────────────────
-function rerunRules() {
+function rerunRules(byHand) {
   if (!lastRows) return;
   // Re-apply the (possibly edited) rules to the same rows — the coding state
   // machine lives in lib/ibno-session.js; this page only renders. Deliberately
   // skips applySnapshot: history/archive are unchanged since lastRows itself
   // didn't change.
+  useClosedRoutesFor(IbnoSession.reportSortDate(lastRows));
   const results = IbnoSession.rerun(lastRows);
+  if (byHand) for (const item of results.auto) {
+    const code = byHand.get(item.label);
+    if (code) { item.code = code; item.codeByHand = true; }
+  }
   renderResults(Object.assign({}, results, { glitch: IbnoRules.glitchRowsOf(lastRows) }), lastRecurring);
 }
 
@@ -30337,9 +30494,6 @@ function onDrop(e) {
 }
 // ─── INIT ─────────────────────────────────────────────────────────────────────
 (function initSettings() {
-  const savedRoutes = toolStorage.get('ibno_closure_routes', null);
-  if (Array.isArray(savedRoutes)) IbnoRules.setClosureRoutes(savedRoutes);
-  document.getElementById('closure-routes-input').value = IbnoRules.getClosureRoutes().join(', ');
   const saved = toolStorage.get('ibno_flagged_areas', null);
   if (Array.isArray(saved) && saved.length > 0) {
     FLAGGED_WORK_AREAS = IbnoRules.setFlaggedWorkAreas(saved);
